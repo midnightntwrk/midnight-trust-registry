@@ -163,10 +163,10 @@ importers:
         version: link:../../packages/trust-registry-domain
       jose:
         specifier: ^6.1.0
-        version: 6.2.3
+        version: 6.2.17
       zod:
         specifier: ^4.6.6
-        version: 4.6.6
+        version: 4.6.7
     devDependencies:
       '@midnightntwrk/trust-registry-integration':
         specifier: workspace:0.1.0-rc3
@@ -182,7 +182,7 @@ importers:
         version: link:../../packages/trust-registry-domain
       zod:
         specifier: ^4.6.6
-        version: 4.6.6
+        version: 4.6.7
     devDependencies:
       '@midnightntwrk/trust-registry-integration':
         specifier: workspace:0.1.0-rc3
@@ -256,7 +256,7 @@ importers:
         version: link:../../adapters/trqp
       zod:
         specifier: ^4.6.6
-        version: 4.6.6
+        version: 4.6.7
     devDependencies:
       '@midnight-ntwrk/midnight-js-contracts':
         specifier: 5.0.1
@@ -291,7 +291,7 @@ importers:
         version: link:../trust-registry-integration
       zod:
         specifier: ^4.6.6
-        version: 4.6.6
+        version: 4.6.7
 
   packages/trust-registry-client:
     dependencies:
@@ -315,10 +315,10 @@ importers:
         version: 1.0.0-rc1
       '@noble/hashes':
         specifier: ^2.2.0
-        version: 2.2.0
+        version: 2.4.0
       zod:
         specifier: ^4.6.6
-        version: 4.6.6
+        version: 4.6.7
 
   packages/trust-registry-integration:
     dependencies:
@@ -369,7 +369,7 @@ importers:
         version: 16.5.6
       zod:
         specifier: ^4.6.6
-        version: 4.6.6
+        version: 4.6.7
     devDependencies:
       '@midnight-ntwrk/compact-runtime':
         specifier: 0.21.0
@@ -1336,10 +1336,6 @@ packages:
   '@noble/hashes@1.8.0':
     resolution: {integrity: sha512-jCs9ldd7NwzpgXDIf6P3+NrHh9/sD6CQdxHyjQI+h/6rDNo88ypBxxz45UDuZHz9r3tNz7N/VInSVoVdtXEI4A==}
     engines: {node: ^14.21.3 || >=16}
-
-  '@noble/hashes@2.2.0':
-    resolution: {integrity: sha512-IYqDGiTXab6FniAgnSdZwgWbomxpy9FtYvLKs7wCUs2a8RkITG+DFGO1DM9cr+E3/RgADRpFjrKVaJ1z6sjtEg==}
-    engines: {node: '>= 20.19.0'}
 
   '@noble/hashes@2.4.0':
     resolution: {integrity: sha512-X5XaVWZIBCT7HHZGm5I7ZQXDwLG+bGXuSrMQAW+7Zvl87h1kmc1ZB1VSRJcpUfoUrGQp4Fkoxm5kZ+Ms+aW+eA==}
@@ -3200,8 +3196,8 @@ packages:
     peerDependencies:
       ws: 8.21.0
 
-  jose@6.2.3:
-    resolution: {integrity: sha512-YYVDInQKFJfR/xa3ojUTl8c2KoTwiL1R5Wg9YCydwH0x0B9grbzlg5HC7mMjCtUJjbQ/YnGEZIhI5tCgfTb4Hw==}
+  jose@6.2.17:
+    resolution: {integrity: sha512-wOuK9V1yujQFH5S0ZWmLcDZN7+IKh9bUCC2ZPCf2HDlol3WWHy+PPyNjEI75FXRLMp3vDKQcupP59xhVU95hcg==}
 
   joycon@3.1.1:
     resolution: {integrity: sha512-34wB/Y7MW7bzjKRjUKTa46I2Z7eV62Rkhva+KkopW7Qvv/OSWBqvkSY7vusOPrNuZcUG3tApvdVgNB8POj3SPw==}
@@ -4139,8 +4135,8 @@ packages:
     resolution: {integrity: sha512-zK7YHHz4ZXpW89AHXUPbQVGKI7uvkd3hzusTdotCg1UxyaVtg0zFJSTfW/Dq5f7OBBVnq6cZIaC8Ti4hb6dtCA==}
     engines: {node: '>= 14'}
 
-  zod@4.6.6:
-    resolution: {integrity: sha512-4UmzQUF5fxvfcYHlbjBmejU+w+hbDnWFx4aS8kBx7nPBHcO2SqPbpAG8snbdg+Xse4pRefR98hgjFgIMCI/UhA==}
+  zod@4.6.7:
+    resolution: {integrity: sha512-g8W2D2kU6a8untc053fX1uVBKzM7yqAxW/3zwk83+6RyF2+SKOuV+c0wBDhUwzV1PaGapmZH+rmcUzPf+3CGwg==}
 
   zwitch@2.0.4:
     resolution: {integrity: sha512-bXE4cR/kVZhKZX/RjPEflHaKVhUVl85noU3v6b8apfQEc1x4A+zBxjZ4lN8LqGd6WZ3dl98pY4o717VFmoPp+A==}
@@ -4738,7 +4734,7 @@ snapshots:
     dependencies:
       '@midnight-ntwrk/compact-runtime': 0.21.0
       '@noble/hashes': 2.4.0
-      zod: 4.6.6
+      zod: 4.6.7
 
   '@midnight-ntwrk/midnight-did-jubjub-schnorr@1.0.0-rc1':
     dependencies:
@@ -4750,7 +4746,7 @@ snapshots:
     dependencies:
       '@midnight-ntwrk/midnight-did-contract': 1.0.0-rc1
       '@midnight-ntwrk/midnight-did-domain': 1.0.0-rc1
-      zod: 4.6.6
+      zod: 4.6.7
 
   '@midnight-ntwrk/midnight-js-compact@5.0.1':
     dependencies:
@@ -5160,8 +5156,6 @@ snapshots:
       '@noble/hashes': 2.4.0
 
   '@noble/hashes@1.8.0': {}
-
-  '@noble/hashes@2.2.0': {}
 
   '@noble/hashes@2.4.0': {}
 
@@ -7238,7 +7232,7 @@ snapshots:
     dependencies:
       ws: 8.21.0
 
-  jose@6.2.3: {}
+  jose@6.2.17: {}
 
   joycon@3.1.1: {}
 
@@ -8244,6 +8238,6 @@ snapshots:
       compress-commons: 6.0.2
       readable-stream: 4.8.0
 
-  zod@4.6.6: {}
+  zod@4.6.7: {}
 
   zwitch@2.0.4: {}
