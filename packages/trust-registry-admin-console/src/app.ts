@@ -205,7 +205,7 @@ export const createAdminConsoleApp = (
   const queryBase = initialUrl.searchParams.get("apiBase");
   const rememberedBase = storage.getItem(STORAGE_KEY);
 
-  const state: AppState = {
+  let state: AppState = {
     apiBase: sameOriginApi ? initialUrl.origin
       : normalizeApiBaseUrl(queryBase ?? rememberedBase ?? "http://127.0.0.1:4400"),
     board: undefined,
@@ -257,7 +257,7 @@ export const createAdminConsoleApp = (
     host.revision === hostRevision && host.apiBase === state.apiBase;
 
   const setState = (next: Partial<AppState>) => {
-    Object.assign(state, next);
+    state = { ...state, ...next };
     if (Object.hasOwn(next, "didSession")) {
       if (didExpiryTimer !== undefined) clearTimeout(didExpiryTimer);
       didExpiryTimer = undefined;
