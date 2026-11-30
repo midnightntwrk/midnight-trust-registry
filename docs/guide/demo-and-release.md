@@ -480,8 +480,10 @@ change or the reference expires.
    marked for npm in the manifest under `@midnightntwrk`. Committed
    `0.1.0-rcN` and `1.0.0-rcN` publish to `next`; only committed
    `1.0.0` can publish to `latest`. The dispatch input cannot select a version
-   or override its tag. An already published version with identical bytes is
-   skipped, not retagged.
+   or override its tag. The publisher verifies the expected tag on npm for
+   every published package. An already published version with identical bytes
+   is skipped, not retagged; a tag mismatch fails for explicit release-owner
+   review.
 
 The publishing job pauses at the protected
 `npm-publish-stable` environment, whose required reviewers are managed in

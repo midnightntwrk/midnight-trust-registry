@@ -75,14 +75,23 @@ while IFS= read -r workspace; do
     node scripts/check-publish-tarball.mjs "${manifest_path}" "${tarball}" "${package_name}" "${version}"
     node scripts/check-published-package-integrity.mjs "${tarball}" "${published_dist}"
     echo "[publish-npm-packages] ${package_name}@${version} already exists with matching bytes; skipping immutable npm publish."
-    continue
-  fi
-  if ! grep -Eq '^npm (error|ERR!) code E404$' "${lookup_error}"; then
-    echo "::error::Could not determine whether ${package_name}@${version} already exists; refusing publish." >&2
-    exit 1
+  else
+    if ! grep -Eq '^npm (error|ERR!) code E404$' "${lookup_error}"; then
+      echo "::error::Could not determine whether ${package_name}@${version} already exists; refusing publish." >&2
+      exit 1
+    fi
+    node scripts/check-publish-tarball.mjs "${manifest_path}" "${tarball}" "${package_name}" "${version}"
+    echo "[publish-npm-packages] Publishing tested tarball ${tarball} with npm tag ${npm_tag}"
+    npm publish "${tarball}" --ignore-scripts --access public --registry "${registry}" --tag "${npm_tag}"
   fi
 
-  node scripts/check-publish-tarball.mjs "${manifest_path}" "${tarball}" "${package_name}" "${version}"
-  echo "[publish-npm-packages] Publishing tested tarball ${tarball} with npm tag ${npm_tag}"
-  npm publish "${tarball}" --ignore-scripts --access public --registry "${registry}" --tag "${npm_tag}"
+  npm view "${package_name}" dist-tags --json --prefer-online --registry "${registry}" \
+    | node --input-type=module -e '
+        import { readFileSync } from "node:fs";
+        const [name, tag, version] = process.argv.slice(1);
+        const tags = JSON.parse(readFileSync(0, "utf8"));
+        if (tags?.[tag] !== version) {
+          throw new Error(`${name}: npm dist-tag ${tag} does not resolve to ${version}; no retag attempted`);
+        }
+      ' "${package_name}" "${npm_tag}" "${version}"
 done <<< "${workspaces}"

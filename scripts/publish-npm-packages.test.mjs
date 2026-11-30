@@ -34,6 +34,11 @@ const fakeNpm = `#!/usr/bin/env bash
 set -euo pipefail
 case "$1" in
   view)
+    if [[ "$3" == dist-tags ]]; then
+      printf 'tag-check\\n' >> "$FAKE_LOG"
+      cat "$FAKE_NPM_TAGS"
+      exit 0
+    fi
     printf 'view\\n' >> "$FAKE_LOG"
     case "$FAKE_NPM_VIEW" in
       existing) cat "$FAKE_NPM_DIST" ;;
@@ -49,7 +54,7 @@ esac
 // Stub registry I/O and catalog generation only; the published-byte integrity helper runs for real.
 async function runPublisher({ catalog = "populated", lookup = "missing", integrityBytes,
   sourceVersion = "1.0.0-rc1", version = sourceVersion, distTag = "next",
-  packageName = "@midnightntwrk/trust-registry-client",
+  packageName = "@midnightntwrk/trust-registry-client", observedTags = { [distTag]: version },
 } = {}) {
   const temp = await mkdtemp(join(tmpdir(), "tr-publish-runner-"));
   try {
@@ -69,6 +74,7 @@ async function runPublisher({ catalog = "populated", lookup = "missing", integri
     await writeFile(join(bin, "npm"), fakeNpm, { mode: 0o755 });
     const digest = createHash("sha512").update(integrityBytes ?? tarball).digest("base64");
     await writeFile(join(temp, "dist.json"), JSON.stringify({ integrity: `sha512-${digest}` }));
+    await writeFile(join(temp, "tags.json"), JSON.stringify(observedTags));
     const result = spawnSync("bash", [publisher], {
       cwd: temp,
       encoding: "utf8",
@@ -80,6 +86,7 @@ async function runPublisher({ catalog = "populated", lookup = "missing", integri
         FAKE_CATALOG: catalog,
         FAKE_NPM_VIEW: lookup,
         FAKE_NPM_DIST: join(temp, "dist.json"),
+        FAKE_NPM_TAGS: join(temp, "tags.json"),
         FAKE_PACKAGE_NAME: packageName,
         VERSION: version,
         NPM_TAG: distTag,
@@ -107,13 +114,13 @@ test("catalog failure or empty catalog cannot succeed without publishing", async
 test("a missing version publishes only after a manifest recheck", async () => {
   const { result, calls } = await runPublisher();
   assert.equal(result.status, 0, result.stderr);
-  assert.deepEqual(calls, ["catalog", "view", "manifest-check", "publish:next"]);
+  assert.deepEqual(calls, ["catalog", "view", "manifest-check", "publish:next", "tag-check"]);
 });
 
 test("only the committed final release can publish to latest", async () => {
   const final = await runPublisher({ sourceVersion: "1.0.0", distTag: "latest" });
   assert.equal(final.result.status, 0, final.result.stderr);
-  assert.deepEqual(final.calls, ["catalog", "view", "manifest-check", "publish:latest"]);
+  assert.deepEqual(final.calls, ["catalog", "view", "manifest-check", "publish:latest", "tag-check"]);
   for (const options of [{ distTag: "latest" }, { sourceVersion: "1.0.0" },
     { sourceVersion: "1.0.0", version: "1.0.0-rc1", distTag: "latest" }, { distTag: "" }]) {
     const { result, calls } = await runPublisher(options);
@@ -135,8 +142,19 @@ test("publisher refuses legacy or unrelated package coordinates before npm looku
 test("an identical existing version is skipped after byte verification", async () => {
   const { result, calls } = await runPublisher({ lookup: "existing" });
   assert.equal(result.status, 0, result.stderr);
-  assert.deepEqual(calls, ["catalog", "view", "manifest-check"]);
+  assert.deepEqual(calls, ["catalog", "view", "manifest-check", "tag-check"]);
   assert.match(result.stdout, /already exists with matching bytes/u);
+});
+
+test("resume refuses stale or missing dist-tags without retagging", async () => {
+  for (const observedTags of [{}, { latest: "0.1.0-rc3" }]) {
+    const { result, calls } = await runPublisher({
+      sourceVersion: "1.0.0", distTag: "latest", lookup: "existing", observedTags,
+    });
+    assert.notEqual(result.status, 0);
+    assert.deepEqual(calls, ["catalog", "view", "manifest-check", "tag-check"]);
+    assert.match(result.stderr, /latest does not resolve to 1\.0\.0; no retag attempted/u);
+  }
 });
 
 test("changed registry bytes or an uncertain lookup fail closed", async () => {
