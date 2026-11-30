@@ -16,9 +16,10 @@
       "groupSlug": "tr-pnpm-toolchain"
     },
     {
-      "description": "Review workspace override changes separately and require lockfile regeneration",
+      "description": "Review workspace overrides separately from scheduled lockfile maintenance",
       "matchManagers": ["npm"],
       "matchFileNames": ["pnpm-workspace.yaml"],
+      "matchDepTypes": ["pnpm-workspace.overrides"],
       "groupName": "Trust Registry workspace overrides",
       "groupSlug": "tr-workspace-overrides",
       "dependencyDashboardApproval": true
