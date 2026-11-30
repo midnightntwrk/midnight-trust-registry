@@ -10,25 +10,13 @@
   "internalChecksFilter": "strict",
   "packageRules": [
     {
-      "description": "Keep the organization cooldown above the built-in npm default",
-      "matchDatasources": ["npm"],
-      "matchUpdateTypes": ["major", "minor", "patch"],
-      "minimumReleaseAge": "14 days"
-    },
-    {
-      "description": "Align routine internal npm updates with the pnpm workspace's seven-day cooldown",
-      "matchDatasources": ["npm"],
-      "matchPackageNames": ["@midnight-ntwrk/**", "@midnightntwrk/**"],
-      "matchUpdateTypes": ["major", "minor", "patch"],
-      "minimumReleaseAge": "7 days"
-    },
-    {
       "description": "Update the pnpm executable separately from the dependencies it resolves",
       "matchManagers": ["npm"],
       "matchDepTypes": ["packageManager"],
       "matchPackageNames": ["pnpm"],
       "groupName": "Trust Registry pnpm toolchain",
-      "groupSlug": "tr-pnpm-toolchain"
+      "groupSlug": "tr-pnpm-toolchain",
+      "minimumReleaseAge": null
     },
     {
       "description": "Review workspace overrides separately from scheduled lockfile maintenance",
@@ -37,7 +25,8 @@
       "matchDepTypes": ["pnpm-workspace.overrides"],
       "groupName": "Trust Registry workspace overrides",
       "groupSlug": "tr-workspace-overrides",
-      "dependencyDashboardApproval": true
+      "dependencyDashboardApproval": true,
+      "minimumReleaseAge": null
     },
     {
       "description": "Keep legacy DID and VC changes out of routine updates while the stable SSI scope migration is pending",
@@ -53,7 +42,21 @@
       ],
       "groupName": "Trust Registry legacy SSI cohort",
       "groupSlug": "tr-legacy-ssi-cohort",
-      "dependencyDashboardApproval": true
+      "dependencyDashboardApproval": true,
+      "minimumReleaseAge": null
+    },
+    {
+      "description": "Keep the organization cooldown above the built-in npm default",
+      "matchDatasources": ["npm"],
+      "matchUpdateTypes": ["major", "minor", "patch"],
+      "minimumReleaseAge": "14 days"
+    },
+    {
+      "description": "Align routine internal npm updates with the pnpm workspace's seven-day cooldown",
+      "matchDatasources": ["npm"],
+      "matchPackageNames": ["@midnight-ntwrk/**", "@midnightntwrk/**"],
+      "matchUpdateTypes": ["major", "minor", "patch"],
+      "minimumReleaseAge": "7 days"
     }
   ]
 }
