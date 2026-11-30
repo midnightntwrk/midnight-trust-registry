@@ -29,6 +29,7 @@ jobs:
     timeout-minutes: 10
     outputs:
       version: ${{ steps.release.outputs.version }}
+      dist_tag: ${{ steps.release.outputs.dist_tag }}
       manifest_sha256: ${{ steps.manifest.outputs.sha256 }}
     steps:
       - name: Checkout exact release source
@@ -41,7 +42,7 @@ jobs:
         with:
           node-version-file: .nvmrc
 
-      - name: Select committed release candidate
+      - name: Select committed release context
         id: release
         run: node scripts/select-publish-version.mjs --github-output
 
@@ -79,12 +80,13 @@ jobs:
         id: manifest
         env:
           VERSION: ${{ steps.release.outputs.version }}
+          DIST_TAG: ${{ steps.release.outputs.dist_tag }}
           PREPARE_RUN_ID: ${{ inputs.prepare_run_id }}
         run: |
           digest="$(sha256sum "$RUNNER_TEMP/npm-release/npm-release.manifest.json" | cut -d ' ' -f 1)"
           printf 'sha256=%s\n' "$digest" >> "$GITHUB_OUTPUT"
-          printf 'Source: `%s`\nVersion: `%s`\nPreparation run: `%s`\nManifest SHA-256: `%s`\n' \
-            "$GITHUB_SHA" "$VERSION" "$PREPARE_RUN_ID" "$digest" >> "$GITHUB_STEP_SUMMARY"
+          printf 'Source: `%s`\nVersion: `%s`\nDist-tag: `%s`\nPreparation run: `%s`\nManifest SHA-256: `%s`\n' \
+            "$GITHUB_SHA" "$VERSION" "$DIST_TAG" "$PREPARE_RUN_ID" "$digest" >> "$GITHUB_STEP_SUMMARY"
 
   publish:
     name: Publish reviewed core packages
@@ -133,7 +135,7 @@ jobs:
       - name: Publish packages to npm
         env:
           NPM_CONFIG_PROVENANCE: "true"
-          NPM_TAG: next
+          NPM_TAG: ${{ needs.prepare.outputs.dist_tag }}
           REGISTRY: https://registry.npmjs.org
           VERSION: ${{ needs.prepare.outputs.version }}
           KEYLESS_NPM_REQUIRED: "true"

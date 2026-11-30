@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { mkdtemp, mkdir, readFile, rm, writeFile } from "node:fs/promises";
+import { copyFile, mkdtemp, mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import test from "node:test";
@@ -13,6 +13,7 @@ const publisher = join(root, "scripts/publish-npm-packages.sh");
 const fakeNode = `#!/usr/bin/env bash
 set -euo pipefail
 case "$1" in
+  scripts/select-publish-version.mjs) exec "$REAL_NODE" "$@" ;;
   scripts/release-candidate-manifest.mjs) exit 0 ;;
   scripts/trust-registry-workspace-catalog.mjs)
     printf 'catalog\\n' >> "$FAKE_LOG"
@@ -20,9 +21,9 @@ case "$1" in
     if [[ "$FAKE_CATALOG" == populated ]]; then printf 'workspace-a\\n'; fi
     ;;
   --input-type=module)
-    if [[ "$*" == *workspace-a* ]]; then printf '@example/a'; fi
+    if [[ "$*" == *workspace-a* ]]; then printf '%s' "$FAKE_PACKAGE_NAME"; else exec "$REAL_NODE" "$@"; fi
     ;;
-  -e) printf 'example-a-0.1.0.tgz' ;;
+  -e) exec "$REAL_NODE" "$@" ;;
   scripts/check-publish-tarball.mjs) printf 'manifest-check\\n' >> "$FAKE_LOG" ;;
   scripts/check-published-package-integrity.mjs) exec "$REAL_NODE" "$@" ;;
   *) printf 'unexpected node call: %s\\n' "$1" >&2; exit 30 ;;
@@ -40,28 +41,36 @@ case "$1" in
       failure) printf 'npm error code E503\\n' >&2; exit 1 ;;
     esac
     ;;
-  publish) printf 'publish\\n' >> "$FAKE_LOG" ;;
+  publish) printf 'publish:%s\\n' "\${!#}" >> "$FAKE_LOG" ;;
   *) printf 'unexpected npm call: %s\\n' "$1" >&2; exit 30 ;;
 esac
 `;
 
 // Stub registry I/O and catalog generation only; the published-byte integrity helper runs for real.
-async function runPublisher({ catalog = "populated", lookup = "missing", integrityBytes } = {}) {
+async function runPublisher({ catalog = "populated", lookup = "missing", integrityBytes,
+  sourceVersion = "1.0.0-rc1", version = sourceVersion, distTag = "next",
+  packageName = "@midnightntwrk/trust-registry-client",
+} = {}) {
   const temp = await mkdtemp(join(tmpdir(), "tr-publish-runner-"));
   try {
     const bin = join(temp, "bin");
     const tarballDir = join(temp, "tarballs");
     await mkdir(bin);
     await mkdir(tarballDir);
+    await mkdir(join(temp, "scripts"));
+    await copyFile(join(root, "scripts/select-publish-version.mjs"), join(temp, "scripts/select-publish-version.mjs"));
+    await copyFile(join(root, "scripts/check-published-package-integrity.mjs"),
+      join(temp, "scripts/check-published-package-integrity.mjs"));
+    await writeFile(join(temp, "package.json"), JSON.stringify({ version: sourceVersion }));
     const tarball = Buffer.from("reviewed tarball bytes");
-    await writeFile(join(tarballDir, "example-a-0.1.0.tgz"), tarball);
-    await writeFile(join(temp, "manifest.json"), "{}\n");
+    await writeFile(join(tarballDir, `${packageName.slice(1).replace("/", "-")}-${version}.tgz`), tarball);
+    await writeFile(join(temp, "manifest.json"), JSON.stringify({ packageVersion: sourceVersion }));
     await writeFile(join(bin, "node"), fakeNode, { mode: 0o755 });
     await writeFile(join(bin, "npm"), fakeNpm, { mode: 0o755 });
     const digest = createHash("sha512").update(integrityBytes ?? tarball).digest("base64");
     await writeFile(join(temp, "dist.json"), JSON.stringify({ integrity: `sha512-${digest}` }));
     const result = spawnSync("bash", [publisher], {
-      cwd: root,
+      cwd: temp,
       encoding: "utf8",
       env: {
         ...process.env,
@@ -71,7 +80,9 @@ async function runPublisher({ catalog = "populated", lookup = "missing", integri
         FAKE_CATALOG: catalog,
         FAKE_NPM_VIEW: lookup,
         FAKE_NPM_DIST: join(temp, "dist.json"),
-        VERSION: "0.1.0",
+        FAKE_PACKAGE_NAME: packageName,
+        VERSION: version,
+        NPM_TAG: distTag,
         MANIFEST_PATH: join(temp, "manifest.json"),
         TARBALL_DIR: tarballDir,
         REGISTRY: "https://registry.invalid",
@@ -96,7 +107,29 @@ test("catalog failure or empty catalog cannot succeed without publishing", async
 test("a missing version publishes only after a manifest recheck", async () => {
   const { result, calls } = await runPublisher();
   assert.equal(result.status, 0, result.stderr);
-  assert.deepEqual(calls, ["catalog", "view", "manifest-check", "publish"]);
+  assert.deepEqual(calls, ["catalog", "view", "manifest-check", "publish:next"]);
+});
+
+test("only the committed final release can publish to latest", async () => {
+  const final = await runPublisher({ sourceVersion: "1.0.0", distTag: "latest" });
+  assert.equal(final.result.status, 0, final.result.stderr);
+  assert.deepEqual(final.calls, ["catalog", "view", "manifest-check", "publish:latest"]);
+  for (const options of [{ distTag: "latest" }, { sourceVersion: "1.0.0" },
+    { sourceVersion: "1.0.0", version: "1.0.0-rc1", distTag: "latest" }, { distTag: "" }]) {
+    const { result, calls } = await runPublisher(options);
+    assert.notEqual(result.status, 0);
+    assert.deepEqual(calls, []);
+    assert.match(result.stderr, /differs from (?:the committed release context|committed source)/u);
+  }
+});
+
+test("publisher refuses legacy or unrelated package coordinates before npm lookup", async () => {
+  for (const packageName of ["@midnight-ntwrk/trust-registry-client", "@midnightntwrk/midnight-did"]) {
+    const { result, calls } = await runPublisher({ packageName });
+    assert.notEqual(result.status, 0);
+    assert.deepEqual(calls, ["catalog"]);
+    assert.match(result.stderr, /not an official-scope Trust Registry package/u);
+  }
 });
 
 test("an identical existing version is skipped after byte verification", async () => {

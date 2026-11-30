@@ -472,20 +472,23 @@ change or the reference expires.
    successful exact-source CI, Quality, and Scan push runs, and the downloaded
    artifact and manifest. It requests no npm credentials and uploads nothing
    to npm.
-3. Review the source SHA, package version, preparation run, and manifest
+3. Review the source SHA, package version, intended npm dist-tag, preparation run, and manifest
    SHA-256 in the summary. Dispatch again with the same `prepare_run_id` and
    `publish: true`. The protected job downloads and verifies the exact same
    bytes again after approval; it never rebuilds or repacks. If `develop`
    advances, prepare a new candidate. The workflow publishes only packages
-   marked for npm in the manifest, to the `next` dist-tag.
+   marked for npm in the manifest under `@midnightntwrk`. Committed
+   `0.1.0-rcN` and `1.0.0-rcN` publish to `next`; only committed
+   `1.0.0` can publish to `latest`. The dispatch input cannot select a version
+   or override its tag. An already published version with identical bytes is
+   skipped, not retagged.
 
 The publishing job pauses at the protected
 `npm-publish-stable` environment, whose required reviewers are managed in
-`midnightntwrk/midnight-iac`. The first publication uses the
-temporary `MIDNIGHTCI_NPMJS_TOKEN` secret to create the packages. After npm
-Trusted Publishers are configured for the packages, the token can be removed
-and npm can exchange the job's OIDC token (`id-token: write`) for a publish
-credential. The workflow requests provenance in either case.
+`midnightntwrk/midnight-iac`. Each npm package must trust this repository,
+the `publish.yml` workflow, and the protected environment. npm exchanges
+the job's OIDC token (`id-token: write`) for a publish credential and
+attaches provenance. The publisher no longer uses the bootstrap token.
 
 `Published Package Smoke` reruns only the final published-package import smoke
 for a specified version.

@@ -2,7 +2,7 @@
 set -euo pipefail
 
 registry="${REGISTRY:-https://registry.npmjs.org}"
-npm_tag="${NPM_TAG:-next}"
+npm_tag="${NPM_TAG:-}"
 version="${VERSION:-}"
 tarball_dir="${TARBALL_DIR:-artifacts/npm-release}"
 manifest_path="${MANIFEST_PATH:-}"
@@ -12,6 +12,11 @@ manifest_path="${MANIFEST_PATH:-}"
 
 if [[ -z "${version}" ]]; then
   echo "::error::VERSION is required to publish packages." >&2
+  exit 1
+fi
+expected_tag="$(node scripts/select-publish-version.mjs --dist-tag "${version}")"
+if [[ "${npm_tag}" != "${expected_tag}" ]]; then
+  echo "::error::Publish dist-tag differs from the committed release context." >&2
   exit 1
 fi
 
@@ -56,6 +61,10 @@ while IFS= read -r workspace; do
       process.stdout.write(name);
     ' "${workspace}"
   )"
+  if [[ "${package_name}" != @midnightntwrk/trust-registry-* ]]; then
+    echo "::error::Workspace is not an official-scope Trust Registry package." >&2
+    exit 1
+  fi
   tarball="${tarball_dir}/$(node -e 'const [name, version] = process.argv.slice(1); process.stdout.write(`${name.replace(/^@/, "").replace("/", "-")}-${version}.tgz`)' "${package_name}" "${version}")"
   if [[ ! -s "${tarball}" ]]; then
     echo "::error::Packed tarball is missing or empty: ${tarball}" >&2

@@ -171,7 +171,14 @@ test("manual package workflows cannot redirect credentials or select uncommitted
     assert.match(source, /select-publish-version\.mjs --github-output/u);
     assert.match(source, /REGISTRY: https:\/\/registry\.npmjs\.org/u);
   }
-  assert.match(workflow, /NPM_TAG: next/u);
+  const { prepare, publish } = yaml.load(workflow).jobs;
+  assert.equal(prepare.outputs.dist_tag, "${{ steps.release.outputs.dist_tag }}");
+  const review = prepare.steps.find((step) => step.name === "Record manifest digest for release review");
+  assert.equal(review.env.DIST_TAG, "${{ steps.release.outputs.dist_tag }}");
+  assert.match(review.run, /Dist-tag:.*\$DIST_TAG/su);
+  const publishStep = publish.steps.find((step) => step.name === "Publish packages to npm");
+  assert.equal(publishStep.env.NPM_TAG, "${{ needs.prepare.outputs.dist_tag }}");
+  assert.equal(publishStep.env.VERSION, "${{ needs.prepare.outputs.version }}");
   assert.match(workflow, /registry-url: https:\/\/registry\.npmjs\.org/u);
 });
 
