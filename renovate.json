@@ -10,6 +10,12 @@
   "internalChecksFilter": "strict",
   "packageRules": [
     {
+      "description": "Keep the organization cooldown above the built-in npm default",
+      "matchDatasources": ["npm"],
+      "matchUpdateTypes": ["!lockFileMaintenance"],
+      "minimumReleaseAge": "14 days"
+    },
+    {
       "description": "Align routine internal npm updates with the pnpm workspace's seven-day cooldown",
       "matchDatasources": ["npm"],
       "matchPackageNames": ["@midnight-ntwrk/**", "@midnightntwrk/**"],
