@@ -37,8 +37,8 @@ describe("admin console browser handlers", () => {
   it("renders registry and record labels as text", async () => {
     const root = document.createElement("div");
     document.body.replaceChildren(root);
-    const registryLabel = 'R&D < West > "Core"';
-    const label = "Compliance < Internal > 'Operations'";
+    const registryLabel = 'R&D &copy; <em>West</em> "Core"';
+    const label = "Compliance <em>Internal</em> 'Operations'";
     const fetchImpl = vi.fn(async (input: RequestInfo | URL): Promise<Response> => {
       const path = new URL(String(input)).pathname;
       if (path === "/health") return Response.json({ status: "ok", sourceMode: "workspace", registryId: "registry:local" });

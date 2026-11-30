@@ -11,7 +11,7 @@ describe("trust registry applicant portal app", () => {
   it("renders the API registry label as text", async () => {
     const root = document.createElement("div");
     document.body.replaceChildren(root);
-    const registryLabel = 'R&D < West > "Core"';
+    const registryLabel = 'R&D &copy; <em>West</em> "Core"';
     const fetchImpl = vi.fn(async (input: RequestInfo | URL): Promise<Response> => {
       const path = new URL(String(input)).pathname;
       if (path === "/health") return Response.json({ status: "ok", sourceMode: "workspace", registryId: "registry:local" });
