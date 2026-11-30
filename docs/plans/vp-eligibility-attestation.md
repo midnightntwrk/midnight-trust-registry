@@ -24,10 +24,9 @@ and expired credentials before challenge consumption.
 
 ## Published Package Boundary
 
-Use `@midnight-ntwrk/credential-compact@0.2.0` for the family-neutral
-Compact proof types and pure verification circuits,
-`@midnight-ntwrk/credential-did-midnight@0.2.0` for Midnight DID method
-binding, and `@midnight-ntwrk/midnight-did@0.7.0` for DID resolution. Do not
+Use the versions of `credential-compact`, `credential-did-midnight`, and
+`midnight-did` pinned in the workspace for Compact proof verification, DID
+method binding, and DID resolution, respectively. Do not
 import source, generated output, or private packages from the VC repository.
 The oracle VC protocol agent and status-registry packages are currently
 private; their APIs are not an npm dependency of this registry.

@@ -487,17 +487,18 @@ Implemented functional baseline on `develop`:
 Trust Registry consumes published Midnight DID and VC packages from npm. No
 VC package tarballs are tracked or seeded into clean-consumer tests.
 
-Current DID package baseline:
+Historical Ledger 8 DID package baseline:
 
 - `@midnight-ntwrk/midnight-did@0.7.0`
 - `@midnight-ntwrk/midnight-did-contract@0.7.0`
 - `@midnight-ntwrk/midnight-did-domain@0.7.0`
 - `@midnight-ntwrk/midnight-did-jubjub-schnorr@0.7.0`
 
-Current VC dependency posture:
+The Ledger 9 `develop` baseline uses the exact DID and VC versions pinned in
+the root package manifest and workspace overrides. The Ledger 8 VC slice used:
 
 - `@midnight-ntwrk/credential-compact@0.2.0` and
-  `@midnight-ntwrk/credential-did-midnight@0.2.0` provide the current VC core
+  `@midnight-ntwrk/credential-did-midnight@0.2.0` provided the VC core
   signer-authorization and DID-binding surface for #73
 - retired VC 0.1.0 status helpers are not part of the new VC core; status
   authority evidence and a live TR-to-VC anchor still require follow-up work
