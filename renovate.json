@@ -6,7 +6,16 @@
   "baseBranchPatterns": [
     "develop"
   ],
+  "minimumReleaseAge": "14 days",
+  "internalChecksFilter": "strict",
   "packageRules": [
+    {
+      "description": "Align routine internal npm updates with the pnpm workspace's seven-day cooldown",
+      "matchDatasources": ["npm"],
+      "matchPackageNames": ["@midnight-ntwrk/**", "@midnightntwrk/**"],
+      "matchUpdateTypes": ["!lockFileMaintenance"],
+      "minimumReleaseAge": "7 days"
+    },
     {
       "description": "Update the pnpm executable separately from the dependencies it resolves",
       "matchManagers": ["npm"],

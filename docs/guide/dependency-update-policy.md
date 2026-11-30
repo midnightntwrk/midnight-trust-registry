@@ -15,6 +15,11 @@ update must not silently narrow their consumer compatibility.
   published version. A frozen install of an already reviewed lockfile remains
   reproducible.
 
+Renovate separately waits 14 days for routine third-party updates. Routine
+Midnight npm updates wait at least seven days under both Renovate and pnpm.
+Scheduled lockfile maintenance and security alerts keep the organization
+preset's Renovate exceptions; they do not disable pnpm's resolution policy.
+
 For an urgent security update, propose an exact `package@version` entry in
 `minimumReleaseAgeExclude` in a reviewed PR. Link the advisory, identify the
 release owner, explain why waiting is unsafe, and record when the exception
