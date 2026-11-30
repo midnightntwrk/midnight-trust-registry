@@ -4,9 +4,10 @@ Trust Registry uses **Registry Build and Test Gate** as the stable CI result for
 pull requests. It is published by GitHub Actions even when Light is intentionally
 skipped. The existing **scan** check is independent and stays required.
 
-The CI workflow compares the exact pull request merge with its base. Only the
-listed root Markdown files and Markdown under `docs/` may skip Light. The
-documentation site, which supplies embedded application content, is not exempt.
+The CI workflow compares the exact pull request merge with its base. Allowlisted
+root Markdown files and Markdown under `docs/` may skip Light, except for the
+standalone local journey guide checked by a Light test. The documentation site,
+which supplies embedded application content, is not exempt.
 Release inputs, workflows, deletions or renames outside the allowlist, and
 unclassified files require Light. Failed classification, cancellation of a
 required job, or unexpected skipped Light does not pass the gate. Quality and

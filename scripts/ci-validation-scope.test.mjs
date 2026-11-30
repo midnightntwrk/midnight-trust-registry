@@ -5,7 +5,8 @@ import { classifyMerge, requiresLight } from "./ci-validation-scope.mjs";
 test("only allowlisted Markdown can skip Light", () => {
   assert.equal(requiresLight(["README.md", "docs/guide/quickstart.md"]), false);
   for (const path of ["pnpm-lock.yaml", ".github/workflows/ci.yaml", "docs/tool.sh",
-    "docs-site/guide/registry-manual.md", "packages/example/README.md", "unexpected"]) {
+    "docs-site/guide/registry-manual.md", "docs/guide/standalone-local-journey.md",
+    "packages/example/README.md", "unexpected"]) {
     assert.equal(requiresLight(["README.md", path]), true, path);
   }
   assert.equal(requiresLight([]), true);

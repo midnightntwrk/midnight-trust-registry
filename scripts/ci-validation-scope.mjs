@@ -3,11 +3,12 @@ import { appendFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 
 const ROOT_DOCS = new Set(["README.md", "CONTRIBUTING.md", "CODE_OF_CONDUCT.md", "SECURITY.md"]);
+const LIGHT_DOCS = new Set(["docs/guide/standalone-local-journey.md"]);
 const SHA = /^[0-9a-f]{40}$/u;
 
 export function requiresLight(paths) {
   return paths.length === 0 || paths.some((path) =>
-    !ROOT_DOCS.has(path) && !/^docs\/(?:[\w.-]+\/)*[\w.-]+\.md$/u.test(path));
+    LIGHT_DOCS.has(path) || (!ROOT_DOCS.has(path) && !/^docs\/(?:[\w.-]+\/)*[\w.-]+\.md$/u.test(path)));
 }
 
 export function classifyMerge({ base, head, git }) {
