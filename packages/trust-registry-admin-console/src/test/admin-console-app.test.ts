@@ -34,6 +34,25 @@ const auditor = {
 };
 
 describe("admin console browser handlers", () => {
+  it("renders registry and record labels as text", async () => {
+    const root = document.createElement("div");
+    document.body.replaceChildren(root);
+    const registryLabel = 'R&D < West > "Core"';
+    const label = "Compliance < Internal > 'Operations'";
+    const fetchImpl = vi.fn(async (input: RequestInfo | URL): Promise<Response> => {
+      const path = new URL(String(input)).pathname;
+      if (path === "/health") return Response.json({ status: "ok", sourceMode: "workspace", registryId: "registry:local" });
+      if (path === "/v1/registry/summary") return Response.json({ registryId: "registry:local", registryLabel,
+        issuerCounts: counts(), verifierCounts: counts(), auditorCounts: { ...counts(), active: 1 }, recognitionCounts: counts() });
+      return Response.json({ entries: path === "/v1/authorizations/auditor" ? [{ ...auditor, label }] : [] });
+    });
+    createAdminConsoleApp(root, { initialUrl: new URL("http://127.0.0.1:4173/?apiBase=http://127.0.0.1:4400"),
+      storage: window.localStorage, fetchImpl: fetchImpl as typeof fetch, confirm: () => false });
+    await vi.waitFor(() => expect(root.querySelector(".registry-context strong")?.textContent).toBe(registryLabel));
+    expect(root.querySelector(".card h3")?.textContent).toBe(label);
+    expect(root.querySelector(".card h3")?.children).toHaveLength(0);
+  });
+
   it("keeps DID sign-in in Settings as identity, not governance authority", async () => {
     const root = document.createElement("div");
     document.body.replaceChildren(root);

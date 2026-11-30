@@ -8,6 +8,24 @@ const localHealth = { status: "ok", sourceMode: "local-ledger", registryId: "reg
   generatedAt: "2026-10-25T00:00:00Z" };
 
 describe("trust registry applicant portal app", () => {
+  it("renders the API registry label as text", async () => {
+    const root = document.createElement("div");
+    document.body.replaceChildren(root);
+    const registryLabel = 'R&D < West > "Core"';
+    const fetchImpl = vi.fn(async (input: RequestInfo | URL): Promise<Response> => {
+      const path = new URL(String(input)).pathname;
+      if (path === "/health") return Response.json({ status: "ok", sourceMode: "workspace", registryId: "registry:local" });
+      if (path === "/v1/registry/summary") return Response.json({ registryLabel, registryId: "registry:local" });
+      return Response.json({ entries: [] });
+    });
+    createApplicantPortalApp(root, { initialUrl: new URL("http://127.0.0.1:4175/"),
+      storage: window.localStorage, fetchImpl: fetchImpl as typeof fetch });
+    const registryLabelNode = () => [...root.querySelectorAll("#connection-details dd")]
+      .find((node) => node.textContent === registryLabel);
+    await vi.waitFor(() => expect(registryLabelNode()).toBeDefined());
+    expect(registryLabelNode()?.children).toHaveLength(0);
+  });
+
   it("keeps DID sign-in in Settings and does not imply a role when signed out", async () => {
     const root = document.createElement("div");
     document.body.replaceChildren(root);
