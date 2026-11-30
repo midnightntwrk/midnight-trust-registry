@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { LedgerTransaction, type FinalizedTx } from "@midnight-ntwrk/midnight-js-types";
+import { LedgerTransaction, type FinalizedTx } from "@midnightntwrk/midnight-js-types";
 
 import { createPinnedLocalSubmissionProvider } from "../local-pinned-submission-provider.js";
 
@@ -16,7 +16,7 @@ vi.mock("@polkadot/api", () => ({
     disconnect = mocks.disconnect;
   },
 }));
-vi.mock("@midnight-ntwrk/midnight-js-indexer-public-data-provider", () => ({
+vi.mock("@midnightntwrk/midnight-js-indexer-public-data-provider", () => ({
   indexerPublicDataProvider: mocks.indexer,
 }));
 

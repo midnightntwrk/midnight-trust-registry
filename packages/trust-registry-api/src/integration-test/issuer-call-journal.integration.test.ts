@@ -35,8 +35,8 @@ import {
 const mocks = vi.hoisted(() => ({
   submitCallTx: vi.fn(), createApi: vi.fn(), connect: vi.fn(), disconnect: vi.fn(), indexer: vi.fn(),
 }));
-vi.mock("@midnight-ntwrk/midnight-js-contracts", async (importOriginal) => ({
-  ...await importOriginal<typeof import("@midnight-ntwrk/midnight-js-contracts")>(),
+vi.mock("@midnightntwrk/midnight-js-contracts", async (importOriginal) => ({
+  ...await importOriginal<typeof import("@midnightntwrk/midnight-js-contracts")>(),
   submitCallTx: mocks.submitCallTx,
 }));
 vi.mock("../../../trust-registry-integration/node_modules/@polkadot/api", () => ({
@@ -47,7 +47,7 @@ vi.mock("../../../trust-registry-integration/node_modules/@polkadot/api", () => 
     disconnect = mocks.disconnect;
   },
 }));
-vi.mock("../../../trust-registry-integration/node_modules/@midnight-ntwrk/midnight-js-indexer-public-data-provider", () => ({
+vi.mock("../../../trust-registry-integration/node_modules/@midnightntwrk/midnight-js-indexer-public-data-provider", () => ({
   indexerPublicDataProvider: mocks.indexer,
 }));
 
@@ -243,7 +243,7 @@ describe("issuer SDK handoff with private journal", () => {
       data: { block: { height: 0, hash: genesisHash.slice(2) } },
     })));
     try {
-      const { LedgerTransaction } = await import("../../../trust-registry-integration/node_modules/@midnight-ntwrk/midnight-js-types/dist/index.js");
+      const { LedgerTransaction } = await import("../../../trust-registry-integration/node_modules/@midnightntwrk/midnight-js-types/dist/index.js");
       vi.spyOn(LedgerTransaction, "require").mockImplementation((value) => value as never);
       const config = {
         nodeWsUrl: "ws://node:9944", indexerHttpUrl: "http://node:8088/graphql",

@@ -26,7 +26,7 @@ export async function createLocalNetworkDeploymentActionReader(
   const httpUrl = localNetworkEndpoint(config.indexerHttpUrl, config.allowedHosts, ["http:", "https:"]);
   const wsUrl = localNetworkEndpoint(config.indexerWsUrl, config.allowedHosts, ["ws:", "wss:"]);
   const { indexerPublicDataProvider } = await import(
-    "@midnight-ntwrk/midnight-js-indexer-public-data-provider"
+    "@midnightntwrk/midnight-js-indexer-public-data-provider"
   );
   return createLocalCheckpointedDeploymentActionReader({
     publicDataProvider: indexerPublicDataProvider(httpUrl, wsUrl),

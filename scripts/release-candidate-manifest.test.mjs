@@ -269,7 +269,7 @@ test("candidate manifest binds signed source inputs and exact package bytes", ()
   }, input.artifactDir, input.workspaces), /non-canonical archive paths/u);
   packDomain(root);
   manifest = buildReleaseCandidateManifest(input);
-  packDomain(root, false, "@midnight-ntwrk/other-package");
+  packDomain(root, false, "@example/other-package");
   assert.throws(() => buildReleaseCandidateManifest(input), /Packed package identity differs/u);
   const substitutedDomain = { ...manifest.packages[1], sizeBytes: statSync(domainTarball).size,
     sha256: createHash("sha256").update(readFileSync(domainTarball)).digest("hex") };

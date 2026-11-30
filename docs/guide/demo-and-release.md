@@ -499,9 +499,10 @@ pnpm install --lockfile-only
 node scripts/release-set-version.mjs --version <version> --check
 ```
 
-The first publication needs the npm token secret; later tokenless publication
-requires the Trusted Publisher setup. The default registry is
-`https://registry.npmjs.org`.
+The Ledger 9 release path uses npm Trusted Publishing with OIDC and
+provenance. It publishes only the official `@midnightntwrk` names to
+`https://registry.npmjs.org`; it does not require a legacy-scope publish or a
+long-lived npm token.
 The keyless manifest binds the exact tested tarballs to the signed source and
 the embedded keyless circuit inventory. Runtime image digests and independent local
 deployment/security approval remain separate release evidence, not a result of
@@ -509,17 +510,12 @@ publishing npm packages.
 
 ## Dependency Refresh
 
-Current supported DID baseline:
-
-- `@midnight-ntwrk/midnight-did@0.7.0`
-- `@midnight-ntwrk/midnight-did-contract@0.7.0`
-- `@midnight-ntwrk/midnight-did-domain@0.7.0`
-- `@midnight-ntwrk/midnight-did-jubjub-schnorr@0.7.0`
-
-Current VC baseline is `@midnight-ntwrk/credential-compact@0.2.0` and
-`@midnight-ntwrk/credential-did-midnight@0.2.0` from npm. The retired private
-VC/status package tarballs are not supported. VC `0.2.0` does not include the
-old status-helper API; live status-registry evidence needs a separate adapter.
+The Ledger 9 baseline pins the DID quartet and the VC Compact/DID pair to
+`1.0.0-rc1` in the root package manifest and workspace overrides. Before
+moving those pins to the official scope, verify that the published VC package
+consumes the matching official DID cohort and authenticate the upstream
+artifacts. Retired private VC/status tarballs are not supported. Live
+status-registry evidence needs a separate adapter.
 Issuer evidence now includes a governed status-policy commitment in its signed
 authorization leaf and a client-verified preimage naming the accepted registry
 and authority method. The legacy `referencedStatusRegistryId` hint is rejected
@@ -527,15 +523,6 @@ for issuer decisions. This does not prove a credential is unrevoked: a separate
 adapter must verify status-authority DID state and a fresh authenticated VC
 status proof before consumers accept a non-revocation claim.
 
-Refresh the published DID and VC versions with validation:
-
-```bash
-pnpm run refresh:identity-dependencies -- --did-version 0.7.0 --vc-version 0.2.0 --validate light
-```
-
-Useful variants:
-
-```bash
-pnpm run refresh:identity-dependencies -- --did-version latest --skip-vc --validate none
-pnpm run refresh:identity-dependencies -- --skip-did --vc-version 0.2.0 --validate integration
-```
+Use exact versions rather than mutable npm tags. Change the manifests,
+overrides, imports, and lockfile in one reviewed update, then verify a frozen
+install, audit, and DID/VC integration before preparing release artifacts.

@@ -29,8 +29,8 @@ import { createMaintainerAuthorizationScopeFixture, createMaintainerScenarioFixt
 import { LocalTrustRegistryIntegrationHarness } from "../local-simulator-harness.js";
 
 const mocks = vi.hoisted(() => ({ submitCallTx: vi.fn(), compiledContract: { circuit: "maintainer" } }));
-vi.mock("@midnight-ntwrk/midnight-js-contracts", async (importOriginal) => ({
-  ...await importOriginal<typeof import("@midnight-ntwrk/midnight-js-contracts")>(),
+vi.mock("@midnightntwrk/midnight-js-contracts", async (importOriginal) => ({
+  ...await importOriginal<typeof import("@midnightntwrk/midnight-js-contracts")>(),
   submitCallTx: mocks.submitCallTx,
 }));
 vi.mock("../public-network-deployment.js", async (importOriginal) => ({

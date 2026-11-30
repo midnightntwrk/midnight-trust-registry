@@ -7,7 +7,7 @@ const mocks = vi.hoisted(() => ({
   queryContractState: vi.fn(),
 }));
 
-vi.mock("@midnight-ntwrk/midnight-js-indexer-public-data-provider", () => ({
+vi.mock("@midnightntwrk/midnight-js-indexer-public-data-provider", () => ({
   indexerPublicDataProvider: mocks.indexerPublicDataProvider,
 }));
 

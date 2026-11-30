@@ -6,7 +6,7 @@ import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { sampleSigningKey } from "@midnight-ntwrk/compact-runtime";
-import { TxFailedError, type Ledger9FinalizedMaintenanceTxData } from "@midnight-ntwrk/midnight-js-contracts";
+import { TxFailedError, type Ledger9FinalizedMaintenanceTxData } from "@midnightntwrk/midnight-js-contracts";
 import { bytes32Commitment, bytes32Hex } from "@midnightntwrk/trust-registry-client";
 import {
   deriveJubjubPublicKeyFromSeed, MaintainerStatus,
@@ -42,8 +42,8 @@ vi.mock("../verifier-asset-preflight.js", async (importOriginal) => ({
   ...await importOriginal<typeof import("../verifier-asset-preflight.js")>(),
   readPinnedInstalledVerifierKey: mocks.readPinnedKey,
 }));
-vi.mock("@midnight-ntwrk/midnight-js-contracts", async (importOriginal) => ({
-  ...await importOriginal<typeof import("@midnight-ntwrk/midnight-js-contracts")>(),
+vi.mock("@midnightntwrk/midnight-js-contracts", async (importOriginal) => ({
+  ...await importOriginal<typeof import("@midnightntwrk/midnight-js-contracts")>(),
   submitInsertVerifierKeyTx: mocks.submitInsert,
 }));
 

@@ -3,7 +3,7 @@ import { fileURLToPath } from "node:url";
 
 import { CompiledContract } from "@midnight-ntwrk/compact-js";
 import { ContractState, type JubjubPoint, type SigningKey } from "@midnight-ntwrk/compact-runtime";
-import { deployContract, type ContractProviders } from "@midnight-ntwrk/midnight-js-contracts";
+import { deployContract, type ContractProviders } from "@midnightntwrk/midnight-js-contracts";
 import { bytes32Commitment, bytes32Hex } from "@midnightntwrk/trust-registry-client";
 import { MaintainerStatus, TrustRegistryContract, trustRegistryWitnesses, type TrustRegistryPrivateState } from "@midnightntwrk/trust-registry-contract";
 

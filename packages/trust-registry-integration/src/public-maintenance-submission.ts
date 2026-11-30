@@ -4,8 +4,8 @@ import { lstat, open } from "node:fs/promises";
 import { dirname, resolve } from "node:path";
 
 import type { Signature } from "@midnightntwrk/ledger-v9";
-import { submitTxAsync, type ContractProviders } from "@midnight-ntwrk/midnight-js-contracts";
-import { LedgerTransaction } from "@midnight-ntwrk/midnight-js-types";
+import { submitTxAsync, type ContractProviders } from "@midnightntwrk/midnight-js-contracts";
+import { LedgerTransaction } from "@midnightntwrk/midnight-js-types";
 import { z } from "zod";
 import { TrustRegistryContract, type TrustRegistryPrivateState } from "@midnightntwrk/trust-registry-contract";
 

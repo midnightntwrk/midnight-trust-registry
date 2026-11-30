@@ -27,8 +27,8 @@ import {
 import { compiledStagedVerifierKeyContract } from "../public-network-deployment.js";
 
 const mocks = vi.hoisted(() => ({ submitCallTx: vi.fn(), compiledContract: { circuit: "issuer" } }));
-vi.mock("@midnight-ntwrk/midnight-js-contracts", async (importOriginal) => ({
-  ...await importOriginal<typeof import("@midnight-ntwrk/midnight-js-contracts")>(),
+vi.mock("@midnightntwrk/midnight-js-contracts", async (importOriginal) => ({
+  ...await importOriginal<typeof import("@midnightntwrk/midnight-js-contracts")>(),
   submitCallTx: mocks.submitCallTx,
 }));
 vi.mock("../public-network-deployment.js", async (importOriginal) => ({
