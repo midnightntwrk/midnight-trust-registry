@@ -280,7 +280,7 @@ export const createApplicantPortalApp = (
   let lookupActive: "authorization" | "recognition" = initialUrl.hash === "#current-recognition-lookup"
     ? "recognition" : "authorization";
 
-  const state: AppState = {
+  let state: AppState = {
     apiBase: sameOriginApi ? initialUrl.origin
       : normalizeApiBaseUrl(queryBase ?? storage.getItem(STORAGE_KEY) ?? "http://127.0.0.1:4400"),
     error: undefined,
@@ -380,7 +380,7 @@ export const createApplicantPortalApp = (
 
   const setState = (next: Partial<AppState>) => {
     const priorDidToken = state.didSession?.accessToken;
-    Object.assign(state, next);
+    state = { ...state, ...next };
     if (Object.hasOwn(next, "didSession")) {
       if (priorDidToken !== state.didSession?.accessToken) {
         myApplicationsRequestId += 1;
