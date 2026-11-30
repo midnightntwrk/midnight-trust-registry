@@ -5,5 +5,39 @@
   ],
   "baseBranchPatterns": [
     "develop"
+  ],
+  "packageRules": [
+    {
+      "description": "Update the pnpm executable separately from the dependencies it resolves",
+      "matchManagers": ["npm"],
+      "matchDepTypes": ["packageManager"],
+      "matchPackageNames": ["pnpm"],
+      "groupName": "Trust Registry pnpm toolchain",
+      "groupSlug": "tr-pnpm-toolchain"
+    },
+    {
+      "description": "Review workspace override changes separately and require lockfile regeneration",
+      "matchManagers": ["npm"],
+      "matchFileNames": ["pnpm-workspace.yaml"],
+      "groupName": "Trust Registry workspace overrides",
+      "groupSlug": "tr-workspace-overrides",
+      "dependencyDashboardApproval": true
+    },
+    {
+      "description": "Keep legacy DID and VC changes out of routine updates while the stable SSI scope migration is pending",
+      "matchManagers": ["npm"],
+      "matchPackageNames": [
+        "@midnight-ntwrk/midnight-did",
+        "@midnight-ntwrk/midnight-did-contract",
+        "@midnight-ntwrk/midnight-did-domain",
+        "@midnight-ntwrk/midnight-did-jubjub-schnorr",
+        "@midnight-ntwrk/credential-compact",
+        "@midnight-ntwrk/credential-did-midnight",
+        "@midnight-ntwrk/credential-model"
+      ],
+      "groupName": "Trust Registry legacy SSI cohort",
+      "groupSlug": "tr-legacy-ssi-cohort",
+      "dependencyDashboardApproval": true
+    }
   ]
 }
