@@ -36,8 +36,8 @@ import {
 import type { PendingApplicationRecord } from "../pending-application-registration.js";
 
 const submitCallTx = vi.hoisted(() => vi.fn());
-vi.mock("@midnight-ntwrk/midnight-js-contracts", async (importOriginal) => ({
-  ...await importOriginal<typeof import("@midnight-ntwrk/midnight-js-contracts")>(),
+vi.mock("@midnightntwrk/midnight-js-contracts", async (importOriginal) => ({
+  ...await importOriginal<typeof import("@midnightntwrk/midnight-js-contracts")>(),
   submitCallTx,
 }));
 

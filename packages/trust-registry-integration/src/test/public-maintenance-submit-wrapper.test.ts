@@ -5,7 +5,7 @@ import { join } from "node:path";
 
 import { afterEach, expect, it, vi } from "vitest";
 import { Transaction } from "@midnightntwrk/ledger-v9";
-import { LedgerTransaction } from "@midnight-ntwrk/midnight-js-types";
+import { LedgerTransaction } from "@midnightntwrk/midnight-js-types";
 
 import {
   FileMaintenanceTransitionJournal,
@@ -19,8 +19,8 @@ vi.mock("../public-maintenance-transition.js", () => ({
   preparePublicNetworkCommitteeTransition: mocks.prepare,
   prepareLocalNetworkCommitteeTransition: mocks.prepareLocal,
 }));
-vi.mock("@midnight-ntwrk/midnight-js-contracts", async (importOriginal) => ({
-  ...await importOriginal<typeof import("@midnight-ntwrk/midnight-js-contracts")>(),
+vi.mock("@midnightntwrk/midnight-js-contracts", async (importOriginal) => ({
+  ...await importOriginal<typeof import("@midnightntwrk/midnight-js-contracts")>(),
   submitTxAsync: mocks.submit,
 }));
 

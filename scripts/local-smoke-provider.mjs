@@ -1,14 +1,14 @@
 import { sampleSigningKey } from "@midnight-ntwrk/compact-runtime";
-import { httpClientProofProvider } from "@midnight-ntwrk/midnight-js-http-client-proof-provider";
-import { indexerPublicDataProvider } from "@midnight-ntwrk/midnight-js-indexer-public-data-provider";
-import { NodeZkConfigProvider } from "@midnight-ntwrk/midnight-js-node-zk-config-provider";
+import { httpClientProofProvider } from "@midnightntwrk/midnight-js-http-client-proof-provider";
+import { indexerPublicDataProvider } from "@midnightntwrk/midnight-js-indexer-public-data-provider";
+import { NodeZkConfigProvider } from "@midnightntwrk/midnight-js-node-zk-config-provider";
 import {
   FluentWalletBuilder,
   inMemoryPrivateStateProvider,
   MidnightWalletProvider,
   syncWallet,
   waitForFunds,
-} from "@midnight-ntwrk/testkit-js";
+} from "@midnightntwrk/testkit-js";
 import { bytes32Commitment } from "@midnightntwrk/trust-registry-client";
 import { deriveJubjubPublicKeyFromSeed } from "@midnightntwrk/trust-registry-contract";
 import { open, lstat, readFile, realpath } from "node:fs/promises";

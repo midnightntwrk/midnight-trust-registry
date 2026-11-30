@@ -1,7 +1,7 @@
 import { Buffer } from "node:buffer";
 import { createHash } from "node:crypto";
 
-import type { PublicDataProvider } from "@midnight-ntwrk/midnight-js-types";
+import type { PublicDataProvider } from "@midnightntwrk/midnight-js-types";
 import { ContractState, type JubjubPoint } from "@midnight-ntwrk/compact-runtime";
 import type { Ledger } from "@midnightntwrk/trust-registry-contract/managed/trust-registry/contract/index.js";
 import type {

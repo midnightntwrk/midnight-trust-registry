@@ -1,6 +1,6 @@
 import { Buffer } from "node:buffer";
 
-import { submitCallTx, type ContractProviders } from "@midnight-ntwrk/midnight-js-contracts";
+import { submitCallTx, type ContractProviders } from "@midnightntwrk/midnight-js-contracts";
 import { bytes32Commitment } from "@midnightntwrk/trust-registry-client";
 import {
   buildCanonicalMaintainerAuthorizationBundle,

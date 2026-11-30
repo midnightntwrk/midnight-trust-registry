@@ -5,7 +5,7 @@ import { getLocalNetworkProfile } from "../network-profiles.js";
 import { createPublicNetworkDeploymentActionReader } from "../public-network-deployment-action-reader.js";
 
 const mocks = vi.hoisted(() => ({ provider: vi.fn(), query: vi.fn() }));
-vi.mock("@midnight-ntwrk/midnight-js-indexer-public-data-provider", () => ({
+vi.mock("@midnightntwrk/midnight-js-indexer-public-data-provider", () => ({
   indexerPublicDataProvider: mocks.provider,
 }));
 

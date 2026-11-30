@@ -25,8 +25,8 @@ const mocks = vi.hoisted(() => ({
   verifyInstalledVerifierKeyAssets: vi.fn(),
 }));
 
-vi.mock("@midnight-ntwrk/midnight-js-contracts", () => ({ deployContract: mocks.deployContract }));
-vi.mock("@midnight-ntwrk/midnight-js-indexer-public-data-provider", () => ({
+vi.mock("@midnightntwrk/midnight-js-contracts", () => ({ deployContract: mocks.deployContract }));
+vi.mock("@midnightntwrk/midnight-js-indexer-public-data-provider", () => ({
   indexerPublicDataProvider: mocks.indexerPublicDataProvider,
 }));
 vi.mock("../verifier-asset-preflight.js", () => ({

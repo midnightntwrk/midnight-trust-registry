@@ -11,7 +11,7 @@ import {
   sampleSigningKey,
   signatureVerifyingKey,
 } from "@midnight-ntwrk/compact-runtime";
-import { SerializedContractState, type PublicDataProvider } from "@midnight-ntwrk/midnight-js-types";
+import { SerializedContractState, type PublicDataProvider } from "@midnightntwrk/midnight-js-types";
 import {
   bytes32Hex,
   prepareFinalizedDeploymentActionDigest,

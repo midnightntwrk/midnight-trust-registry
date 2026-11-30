@@ -1,5 +1,5 @@
 import { validateMaintenancePolicy } from "@midnightntwrk/trust-registry-integration";
-import { ContractMaintenanceAuthority } from "@midnight-ntwrk/midnight-js-protocol/v9";
+import { ContractMaintenanceAuthority } from "@midnightntwrk/midnight-js-protocol/v9";
 
 import { exactFields } from "./standalone-exact-fields-policy.mjs";
 

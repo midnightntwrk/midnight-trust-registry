@@ -8,8 +8,8 @@ import { ContractState, type SigningKey } from "@midnight-ntwrk/compact-runtime"
 import {
   submitInsertVerifierKeyTx, type TxFailedError, type ContractProviders,
   type Ledger9FinalizedMaintenanceTxData,
-} from "@midnight-ntwrk/midnight-js-contracts";
-import { createVerifierKey, type FinalizedTxRead } from "@midnight-ntwrk/midnight-js-types";
+} from "@midnightntwrk/midnight-js-contracts";
+import { createVerifierKey, type FinalizedTxRead } from "@midnightntwrk/midnight-js-types";
 import { TrustRegistryContract, type TrustRegistryPrivateState } from "@midnightntwrk/trust-registry-contract";
 import { z } from "zod";
 
