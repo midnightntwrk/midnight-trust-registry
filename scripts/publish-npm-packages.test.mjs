@@ -54,6 +54,7 @@ esac
 // Stub registry I/O and catalog generation only; the published-byte integrity helper runs for real.
 async function runPublisher({ catalog = "populated", lookup = "missing", integrityBytes,
   sourceVersion = "1.0.0-rc1", version = sourceVersion, distTag = "next",
+  ref = sourceVersion === "1.0.0" ? "refs/heads/main" : "refs/heads/develop",
   packageName = "@midnightntwrk/trust-registry-client", observedTags = { [distTag]: version },
 } = {}) {
   const temp = await mkdtemp(join(tmpdir(), "tr-publish-runner-"));
@@ -89,6 +90,7 @@ async function runPublisher({ catalog = "populated", lookup = "missing", integri
         FAKE_NPM_TAGS: join(temp, "tags.json"),
         FAKE_PACKAGE_NAME: packageName,
         VERSION: version,
+        GITHUB_REF: ref,
         NPM_TAG: distTag,
         MANIFEST_PATH: join(temp, "manifest.json"),
         TARBALL_DIR: tarballDir,
@@ -136,6 +138,18 @@ test("publisher refuses legacy or unrelated package coordinates before npm looku
     assert.notEqual(result.status, 0);
     assert.deepEqual(calls, ["catalog"]);
     assert.match(result.stderr, /not an official-scope Trust Registry package/u);
+  }
+});
+
+test("publisher refuses a release from its opposite channel ref before npm lookup", async () => {
+  for (const options of [
+    { sourceVersion: "1.0.0", distTag: "latest", ref: "refs/heads/develop" },
+    { ref: "refs/heads/main" },
+  ]) {
+    const { result, calls } = await runPublisher(options);
+    assert.notEqual(result.status, 0);
+    assert.deepEqual(calls, []);
+    assert.match(result.stderr, /requires refs\/heads\/(main|develop)/u);
   }
 });
 

@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       prepare_run_id:
-        description: Successful manual Prepare Keyless Release run ID for this develop commit
+        description: Successful manual Prepare Keyless Release run ID for this branch and commit
         type: string
         required: true
       publish:
@@ -24,12 +24,13 @@ concurrency:
 jobs:
   prepare:
     name: Verify previously tested release bytes
-    if: github.ref == 'refs/heads/develop'
+    if: github.ref == 'refs/heads/develop' || github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     outputs:
       version: ${{ steps.release.outputs.version }}
       dist_tag: ${{ steps.release.outputs.dist_tag }}
+      release_ref: ${{ steps.release.outputs.release_ref }}
       manifest_sha256: ${{ steps.manifest.outputs.sha256 }}
     steps:
       - name: Checkout exact release source
@@ -57,16 +58,16 @@ jobs:
         run: |
           set -euo pipefail
           for workflow in ci.yaml quality.yaml scan.yaml; do
-            gh run list -R "$GITHUB_REPOSITORY" --workflow "$workflow" --branch develop \
+            gh run list -R "$GITHUB_REPOSITORY" --workflow "$workflow" --branch "$GITHUB_REF_NAME" \
               --event push --commit "$GITHUB_SHA" --limit 100 --json event,headBranch,headSha,conclusion \
-              | node scripts/check-release-push-run.mjs "$GITHUB_SHA" "$workflow"
+              | node scripts/check-release-push-run.mjs "$GITHUB_SHA" "$workflow" "$GITHUB_REF_NAME"
           done
 
       - name: Download previously tested release tarballs
         env:
           GH_TOKEN: ${{ github.token }}
           PREPARE_RUN_ID: ${{ inputs.prepare_run_id }}
-        run: bash scripts/download-keyless-npm-artifact.sh "$RUNNER_TEMP/npm-release" "$PREPARE_RUN_ID" "$GITHUB_SHA"
+        run: bash scripts/download-keyless-npm-artifact.sh "$RUNNER_TEMP/npm-release" "$PREPARE_RUN_ID" "$GITHUB_SHA" "$GITHUB_REF_NAME"
 
       - name: Verify manifest and exact release tarballs
         env:
@@ -85,15 +86,36 @@ jobs:
         run: |
           digest="$(sha256sum "$RUNNER_TEMP/npm-release/npm-release.manifest.json" | cut -d ' ' -f 1)"
           printf 'sha256=%s\n' "$digest" >> "$GITHUB_OUTPUT"
-          printf 'Source: `%s`\nVersion: `%s`\nDist-tag: `%s`\nPreparation run: `%s`\nManifest SHA-256: `%s`\n' \
-            "$GITHUB_SHA" "$VERSION" "$DIST_TAG" "$PREPARE_RUN_ID" "$digest" >> "$GITHUB_STEP_SUMMARY"
+          printf 'Ref: `%s`\nSource: `%s`\nVersion: `%s`\nDist-tag: `%s`\nPreparation run: `%s`\nManifest SHA-256: `%s`\n' \
+            "$GITHUB_REF" "$GITHUB_SHA" "$VERSION" "$DIST_TAG" "$PREPARE_RUN_ID" "$digest" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Require independent npm environment approval policy
+        if: inputs.publish == true
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PUBLISH_ENVIRONMENT: ${{ github.ref == 'refs/heads/main' && 'npm-publish-stable' || 'npm-publish-canary' }}
+        run: |
+          set -euo pipefail
+          endpoint="repos/$GITHUB_REPOSITORY/environments/$PUBLISH_ENVIRONMENT"
+          gh api "$endpoint" | jq -e '
+            .can_admins_bypass == false
+            and .deployment_branch_policy == {protected_branches: false, custom_branch_policies: true}
+            and any(.protection_rules[]; .type == "required_reviewers"
+              and .prevent_self_review == true and (.reviewers | length) > 0)
+          ' > /dev/null
+          gh api -H "X-GitHub-Api-Version: 2026-03-10" "$endpoint/deployment-branch-policies" | jq -e --arg branch "$GITHUB_REF_NAME" '
+            .total_count == 1 and (.branch_policies | length) == 1
+            and .branch_policies[0].type == "branch" and .branch_policies[0].name == $branch
+          ' > /dev/null
 
   publish:
     name: Publish reviewed core packages
     needs: prepare
-    if: github.ref == 'refs/heads/develop' && inputs.publish == true
+    if: >-
+      inputs.publish == true && github.ref == needs.prepare.outputs.release_ref
+      && (github.ref == 'refs/heads/develop' || github.ref == 'refs/heads/main')
     environment:
-      name: npm-publish-stable
+      name: ${{ github.ref == 'refs/heads/main' && 'npm-publish-stable' || 'npm-publish-canary' }}
       url: https://www.npmjs.com/
     permissions:
       contents: read
@@ -117,7 +139,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           PREPARE_RUN_ID: ${{ inputs.prepare_run_id }}
-        run: bash scripts/download-keyless-npm-artifact.sh "$RUNNER_TEMP/npm-release" "$PREPARE_RUN_ID" "$GITHUB_SHA"
+        run: bash scripts/download-keyless-npm-artifact.sh "$RUNNER_TEMP/npm-release" "$PREPARE_RUN_ID" "$GITHUB_SHA" "$GITHUB_REF_NAME"
 
       - name: Match reviewed manifest digest
         env:

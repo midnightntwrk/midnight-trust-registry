@@ -105,7 +105,7 @@ test("release bytes are prepared before the protected publish approval", () => {
   const publish = parsed.jobs.publish;
   assert.equal(prepare.environment, undefined);
   assert.equal(publish.needs, "prepare");
-  assert.equal(publish.environment.name, "npm-publish-stable");
+  assert.equal(publish.environment.name, "${{ github.ref == 'refs/heads/main' && 'npm-publish-stable' || 'npm-publish-canary' }}");
   assert.match(prepare.outputs.manifest_sha256, /steps\.manifest\.outputs\.sha256/u);
   const preparedSteps = prepare.steps.map((step) => step.name);
   assert.ok(preparedSteps.indexOf("Verify manifest and exact release tarballs")
@@ -173,6 +173,7 @@ test("manual package workflows cannot redirect credentials or select uncommitted
   }
   const { prepare, publish } = yaml.load(workflow).jobs;
   assert.equal(prepare.outputs.dist_tag, "${{ steps.release.outputs.dist_tag }}");
+  assert.equal(prepare.outputs.release_ref, "${{ steps.release.outputs.release_ref }}");
   const review = prepare.steps.find((step) => step.name === "Record manifest digest for release review");
   assert.equal(review.env.DIST_TAG, "${{ steps.release.outputs.dist_tag }}");
   assert.match(review.run, /Dist-tag:.*\$DIST_TAG/su);
@@ -188,34 +189,48 @@ test("publication is opt-in and preparation cannot obtain npm credentials", () =
   assert.equal(parsed.on.workflow_dispatch.inputs.prepare_run_id.required, true);
   assert.equal(parsed.on.workflow_dispatch.inputs.publish.type, "boolean");
   assert.equal(parsed.on.workflow_dispatch.inputs.publish.default, false);
-  assert.equal(parsed.jobs.prepare.if, "github.ref == 'refs/heads/develop'");
-  assert.equal(parsed.jobs.publish.if, "github.ref == 'refs/heads/develop' && inputs.publish == true");
+  assert.equal(parsed.jobs.prepare.if, "github.ref == 'refs/heads/develop' || github.ref == 'refs/heads/main'");
+  assert.equal(parsed.jobs.publish.if,
+    "inputs.publish == true && github.ref == needs.prepare.outputs.release_ref && (github.ref == 'refs/heads/develop' || github.ref == 'refs/heads/main')");
   assert.equal(parsed.permissions["id-token"], undefined);
   assert.equal(parsed.jobs.prepare.permissions?.["id-token"], undefined);
   const prepare = JSON.stringify(parsed.jobs.prepare);
   assert.doesNotMatch(prepare, /NODE_AUTH_TOKEN|secrets\.|npm publish|publish-npm-packages/u);
+  const policy = parsed.jobs.prepare.steps.find((step) => step.name === "Require independent npm environment approval policy");
+  assert.equal(policy.if, "inputs.publish == true");
+  assert.equal(policy.env.PUBLISH_ENVIRONMENT, parsed.jobs.publish.environment.name);
+  assert.match(policy.run, /can_admins_bypass == false/u);
+  assert.match(policy.run, /prevent_self_review == true/u);
+  assert.match(policy.run, /\.branch_policies\[0\]\.type == "branch" and \.branch_policies\[0\]\.name == \$branch/u);
 });
 
-test("release gate queries trusted workflows and CI covers docs-only develop pushes", () => {
+test("release gate queries trusted workflows and CI covers docs-only release branch pushes", () => {
   const ci = yaml.load(readFileSync(join(root, ".github/workflows/ci.yaml"), "utf8"));
-  assert.ok(ci.on.push.branches.includes("develop"));
+  assert.ok(["develop", "main"].every((branch) => ci.on.push.branches.includes(branch)));
   assert.equal(ci.on.push.paths, undefined);
   assert.equal(ci.on.push["paths-ignore"], undefined);
   const command = yaml.load(workflow).jobs.prepare.steps
     .find((step) => step.name === "Require green exact-source CI, Quality, and Scan").run;
   assert.match(command, /set -euo pipefail/u);
   assert.match(command, /for workflow in ci\.yaml quality\.yaml scan\.yaml/u);
-  assert.match(command, /--workflow "\$workflow" --branch develop/u);
+  assert.match(command, /--workflow "\$workflow" --branch "\$GITHUB_REF_NAME"/u);
   assert.match(command, /--event push --commit "\$GITHUB_SHA"/u);
+  for (const job of Object.values(yaml.load(workflow).jobs)) {
+    const download = job.steps.find((step) => step.run?.includes("download-keyless-npm-artifact.sh"));
+    assert.match(download.run, /"\$GITHUB_SHA" "\$GITHUB_REF_NAME"/u);
+  }
 });
 
-test("release gate requires a successful push for the exact develop commit", () => {
+test("release gate requires a successful push for the exact branch and commit", () => {
   const revision = "a".repeat(40);
   const matching = { event: "push", headBranch: "develop", headSha: revision, conclusion: "success" };
-  const check = (input) => spawnSync(process.execPath,
-    [join(root, "scripts/check-release-push-run.mjs"), revision, "ci.yaml"],
+  const check = (input, branch = "develop") => spawnSync(process.execPath,
+    [join(root, "scripts/check-release-push-run.mjs"), revision, "ci.yaml", branch],
     { encoding: "utf8", input });
   assert.equal(check(JSON.stringify([matching])).status, 0);
+  assert.equal(check(JSON.stringify([{ ...matching, headBranch: "main" }]), "main").status, 0);
+  assert.equal(check(JSON.stringify([matching]), "main").status, 1);
+  assert.equal(check(JSON.stringify([matching]), "feature/main").status, 1);
   for (const runs of [
     [],
     [{ ...matching, headSha: "b".repeat(40) }],
@@ -237,6 +252,10 @@ test("keyless prepare verifies twelve exact cache hits and has no publish job", 
   assert.deepEqual(candidate.permissions, { contents: "read", actions: "read" });
   assert.deepEqual(candidate.jobs.restore.strategy.matrix.shard, Array.from({ length: 12 }, (_, i) => i));
   const restore = candidate.jobs.restore.steps.find((step) => step.id === "proving-cache");
+  const context = candidate.jobs.restore.steps.find((step) => step.name === "Require committed version on the release ref");
+  assert.equal(context.if, "github.event_name == 'workflow_dispatch'");
+  assert.equal(context.run, "node scripts/select-publish-version.mjs --github-output");
+  assert.ok(candidate.jobs.restore.steps.indexOf(context) < candidate.jobs.restore.steps.indexOf(restore));
   assert.equal(restore.with["fail-on-cache-miss"], true);
   assert.equal(restore.with["restore-keys"], undefined);
   assert.equal(candidate.jobs.prepare.needs, "restore");
@@ -257,8 +276,11 @@ test("publish only accepts a successful exact-source manual preparation and an i
     status: "completed", conclusion: "success" };
   const artifact = { id: 234, name: "trust-registry-keyless-prepare-only",
     expired: false, digest: `sha256:${"b".repeat(64)}` };
-  const check = (input, list = [artifact]) => validatePrepareRun(input, { artifacts: list }, repository, "123", revision);
+  const check = (input, list = [artifact], branch = "develop") =>
+    validatePrepareRun(input, { artifacts: list }, repository, "123", revision, branch);
   assert.deepEqual(check(run), { id: 234, sha256: "b".repeat(64) });
+  assert.deepEqual(check({ ...run, head_branch: "main" }, [artifact], "main"), { id: 234, sha256: "b".repeat(64) });
+  assert.throws(() => check(run, [artifact], "main"), /successful manual/u);
   for (const changes of [{ id: 122 }, { path: ".github/workflows/ci.yaml" }, { event: "pull_request" },
     { head_branch: "main" }, { head_sha: "b".repeat(40) }, { conclusion: "failure" },
     { head_repository: { full_name: "fork/registry" } }]) {
