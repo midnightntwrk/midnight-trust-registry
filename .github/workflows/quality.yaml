@@ -337,7 +337,7 @@ jobs:
             exit 1
           fi
 
-      - name: Upload development candidate for independent comparison
+      - name: Upload keyless reference candidate for independent comparison
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # ratchet:actions/upload-artifact@v4
         with:
           name: ledger9-linux-keyless-${{ github.sha }}
@@ -345,4 +345,4 @@ jobs:
             artifacts/ledger9-linux-keyless/
             artifacts/ledger9-linux-keyless-result.json
           if-no-files-found: error
-          retention-days: 7
+          retention-days: ${{ (github.ref == 'refs/heads/develop' || github.ref == 'refs/heads/main') && 30 || 7 }}

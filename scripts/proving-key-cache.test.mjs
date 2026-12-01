@@ -42,6 +42,9 @@ test("Quality covers every proving-key shard exactly once", () => {
   assert.equal(generate.env.COMPACT_VERSION, "${{ steps.compact-version.outputs.version }}");
   assert.ok(generate.run.includes('"$COMPACT_VERSION"'));
   assert.ok(!generate.run.includes("${{"));
+  const upload = keyless.steps.find((step) => step.name === "Upload keyless reference candidate for independent comparison");
+  assert.equal(upload.with["retention-days"],
+    "${{ (github.ref == 'refs/heads/develop' || github.ref == 'refs/heads/main') && 30 || 7 }}");
 });
 
 test("reuses matching circuits and regenerates only changed or corrupted keys", () => {
