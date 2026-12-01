@@ -337,6 +337,16 @@ jobs:
             exit 1
           fi
 
+      - name: Select keyless reference retention
+        id: reference-retention
+        shell: bash
+        run: |
+          case "$GITHUB_REF" in
+            refs/heads/develop|refs/heads/main) days=30 ;;
+            *) days=7 ;;
+          esac
+          printf 'days=%s\n' "$days" >> "$GITHUB_OUTPUT"
+
       - name: Upload keyless reference candidate for independent comparison
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # ratchet:actions/upload-artifact@v4
         with:
@@ -345,4 +355,4 @@ jobs:
             artifacts/ledger9-linux-keyless/
             artifacts/ledger9-linux-keyless-result.json
           if-no-files-found: error
-          retention-days: ${{ (github.ref == 'refs/heads/develop' || github.ref == 'refs/heads/main') && 30 || 7 }}
+          retention-days: ${{ steps.reference-retention.outputs.days }}
