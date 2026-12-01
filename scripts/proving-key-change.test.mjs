@@ -21,10 +21,10 @@ test("workspace proving comparison uses the entire push base", () => {
   };
   try {
     git("init", "-q");
-    writeFileSync(path.join(cwd, "pnpm-workspace.yaml"), "packages:\n  - 'contracts/*'\noverrides:\n  '@midnight-ntwrk/example': 0.1.0\n");
+    writeFileSync(path.join(cwd, "pnpm-workspace.yaml"), "packages:\n  - 'contracts/*'\noverrides:\n  '@midnightntwrk/example': 0.1.0\n");
     commit("base");
     const before = git("rev-parse", "HEAD");
-    writeFileSync(path.join(cwd, "pnpm-workspace.yaml"), "packages:\n  - 'contracts/*'\noverrides:\n  '@midnight-ntwrk/example': 0.2.0\n");
+    writeFileSync(path.join(cwd, "pnpm-workspace.yaml"), "packages:\n  - 'contracts/*'\noverrides:\n  '@midnightntwrk/example': 0.2.0\n");
     commit("override");
     writeFileSync(path.join(cwd, "README.md"), "docs\n");
     commit("docs");
@@ -68,6 +68,24 @@ test("docs-only workspace additions do not trigger proving, but Midnight overrid
     packages: [...before.packages, "dependencies/*"],
   }), true);
   assert.equal(provingInputsChanged(["pnpm-workspace.yaml"], "pull_request", true), true);
+});
+
+test("adding, removing, updating, or moving either Midnight override scope requires proving", () => {
+  const empty = { overrides: {} };
+  const changed = (before, after) =>
+    provingInputsChanged(["pnpm-workspace.yaml"], "pull_request", workspaceConfigAffectsProving(before, after));
+  const current = ["@midnight-ntwrk", "@midnightntwrk"].map((scope) => {
+    const name = `${scope}/midnight-did-jubjub-schnorr`;
+    const before = { overrides: { [name]: "1.0.0-rc1" } };
+    assert.equal(changed(empty, before), true, `add ${scope}`);
+    assert.equal(changed(before, empty), true, `remove ${scope}`);
+    assert.equal(changed(before, { overrides: { [name]: "1.0.0-rc3" } }), true, `update ${scope}`);
+    assert.equal(changed(before, { overrides: { ...before.overrides } }), false, `unchanged ${scope}`);
+    return before;
+  });
+  assert.equal(changed(current[0], current[1]), true);
+  assert.equal(changed(current[1], current[0]), true);
+  assert.equal(changed(empty, { overrides: { "@midnightntwrk-other/example": "1.0.0" } }), false);
 });
 
 test("manual and scheduled runs always validate proving keys", () => {

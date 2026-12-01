@@ -12,7 +12,8 @@ const provingInputs = new Set([
 ]);
 
 const relevantOverrides = (config) => Object.fromEntries(
-  Object.entries(config?.overrides ?? {}).filter(([name]) => name.startsWith("@midnight-ntwrk/")),
+  Object.entries(config?.overrides ?? {}).filter(([name]) =>
+    name.startsWith("@midnight-ntwrk/") || name.startsWith("@midnightntwrk/")),
 );
 
 export const workspaceConfigAffectsProving = (before, after) =>
