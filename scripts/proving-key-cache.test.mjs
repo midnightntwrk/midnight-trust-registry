@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
 import { mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
@@ -42,6 +43,33 @@ test("Quality covers every proving-key shard exactly once", () => {
   assert.equal(generate.env.COMPACT_VERSION, "${{ steps.compact-version.outputs.version }}");
   assert.ok(generate.run.includes('"$COMPACT_VERSION"'));
   assert.ok(!generate.run.includes("${{"));
+});
+
+test("keyless retention compares full release refs case-sensitively", () => {
+  const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
+  const { steps } = yaml.load(readFileSync(join(root, ".github/workflows/quality.yaml"), "utf8"))
+    .jobs["keyless-linux"];
+  const policy = steps.find((step) => step.id === "reference-retention");
+  const upload = steps.find((step) => step.name === "Upload keyless reference candidate for independent comparison");
+  assert.equal(upload.with["retention-days"], "${{ steps.reference-retention.outputs.days }}");
+  assert.ok(steps.indexOf(policy) < steps.indexOf(upload));
+  const dir = mkdtempSync(join(tmpdir(), "tr-keyless-retention-"));
+  const output = join(dir, "output");
+  try {
+    for (const [ref, days] of [
+      ["refs/heads/develop", 30], ["refs/heads/main", 30],
+      ["refs/heads/Develop", 7], ["refs/heads/MAIN", 7],
+      ["refs/heads/topic/main", 7], ["refs/tags/main", 7], ["", 7],
+    ]) {
+      writeFileSync(output, "");
+      execFileSync("bash", ["-c", policy.run], {
+        env: { ...process.env, GITHUB_REF: ref, GITHUB_OUTPUT: output },
+      });
+      assert.equal(readFileSync(output, "utf8"), `days=${days}\n`, ref);
+    }
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
 });
 
 test("reuses matching circuits and regenerates only changed or corrupted keys", () => {
