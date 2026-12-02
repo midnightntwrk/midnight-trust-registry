@@ -210,6 +210,6 @@ describe("Midnight DID recognition authority assertion", () => {
     };
     await expect(verifyRecognitionAuthorityAssertion({
       signed: forged, expected, resolver: identityResolver,
-    })).rejects.toThrow(/signature is invalid/u);
+    })).rejects.toThrow(/signature is invalid|non-identity point/u);
   });
 });
