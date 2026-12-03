@@ -68,8 +68,8 @@ const VERIFIER_SCOPE = {
 const KEY = {
   kty: "EC" as const,
   crv: "Jubjub" as const,
-  x: `${"A".repeat(42)}Q`,
-  y: `${"B".repeat(42)}g`,
+  x: "CMDAv-iMOlRBRri5B4XolF16-KTSS_fRExMqU7w2CIE",
+  y: "Mu2yluP21UaUJ03HY6FAj9sTCZJuDO2OF3femSe-PAg",
 };
 
 function fixture(

@@ -1,5 +1,4 @@
 import { describe, expect, it } from "vitest";
-import { encodeJubjubJwkCoordinate } from "@midnightntwrk/midnight-did-domain";
 
 import {
   AuthorizationRecordSchema,
@@ -113,7 +112,9 @@ const issuerEvidence = () => ({
     methodId: `${DID}#key-1`,
     methodType: "JsonWebKey",
     controller: DID,
-    publicKeyJwk: { kty: "EC", crv: "Jubjub", x: `${"A".repeat(42)}Q`, y: `${"B".repeat(42)}g` },
+    publicKeyJwk: { kty: "EC", crv: "Jubjub",
+      x: "CMDAv-iMOlRBRri5B4XolF16-KTSS_fRExMqU7w2CIE",
+      y: "Mu2yluP21UaUJ03HY6FAj9sTCZJuDO2OF3femSe-PAg" },
     stateVersion: "3",
     relationship: "assertionMethod",
     stateEvidence: { evidenceType: "ledger-observation", blockHash: D, transactionHash: E },
@@ -310,7 +311,7 @@ describe("decision evidence envelope", () => {
 
   it("accepts canonical native coordinates outside the former four-suffix subset", () => {
     const evidence = issuerEvidence();
-    const coordinate = encodeJubjubJwkCoordinate(1n);
+    const coordinate = evidence.didMethod.publicKeyJwk.x;
     expect(coordinate.endsWith("E")).toBe(true);
     expect(DecisionEvidenceSchema.safeParse({
       ...evidence,

@@ -206,6 +206,10 @@ describe("application evidence commitment signing", () => {
   it("rejects noncanonical wire encodings before decoding a signature", () => {
     const signature = signApplicationEvidenceCommitmentFromSeed(seed, keyIdCommitment, commitment);
     const encoded = `0x${Buffer.from(encodeJubjubSignature(signature)).toString("hex")}`;
+    // The stable encoder rejects malformed signatures, so construct their wire bytes directly.
+    const rawSignatureHex = (candidate: typeof signature): string => `0x${[
+      candidate.announcement.x, candidate.announcement.y, candidate.response,
+    ].map((value) => value.toString(16).padStart(64, "0")).join("")}`;
 
     expect(decodeCanonicalJubjubSignatureHex(encoded)).toEqual(signature);
     expect(() => decodeCanonicalJubjubSignatureHex(null as unknown as string)).toThrow(/encoding is invalid/);
@@ -217,28 +221,28 @@ describe("application evidence commitment signing", () => {
     ]) {
       expect(() => decodeCanonicalJubjubSignatureHex(malformed)).toThrow(/encoding is invalid/);
     }
-    const highResponse = `0x${Buffer.from(encodeJubjubSignature({
+    const highResponse = rawSignatureHex({
       ...signature,
       response: signature.response + JUBJUB_ORDER,
-    })).toString("hex")}`;
+    });
     expect(() => decodeCanonicalJubjubSignatureHex(highResponse)).toThrow(/encoding is invalid/);
-    const offCurve = `0x${Buffer.from(encodeJubjubSignature({
+    const offCurve = rawSignatureHex({
       announcement: { x: 3n, y: 5n },
       response: signature.response,
-    })).toString("hex")}`;
+    });
     expect(() => decodeCanonicalJubjubSignatureHex(offCurve)).toThrow(/encoding is invalid/);
-    const identityAnnouncement = `0x${Buffer.from(encodeJubjubSignature({
+    const identityAnnouncement = rawSignatureHex({
       announcement: { x: 0n, y: 1n },
       response: signature.response,
-    })).toString("hex")}`;
+    });
     expect(() => decodeCanonicalJubjubSignatureHex(identityAnnouncement)).toThrow(/encoding is invalid/);
-    const lowOrderAnnouncement = `0x${Buffer.from(encodeJubjubSignature({
+    const lowOrderAnnouncement = rawSignatureHex({
       announcement: {
         x: 0n,
         y: 52435875175126190479447740508185965837690552500527637822603658699938581184512n,
       },
       response: signature.response,
-    })).toString("hex")}`;
+    });
     expect(() => decodeCanonicalJubjubSignatureHex(lowOrderAnnouncement)).toThrow(/encoding is invalid/);
   });
 
@@ -272,12 +276,12 @@ describe("application evidence commitment signing", () => {
     expect(verify(null as unknown as typeof signature)).toBe(false);
   });
 
-  it("rejects a forged identity-key signature that passes the raw Schnorr equation", () => {
+  it("rejects a forged identity-key signature at both verification boundaries", () => {
     const identity = { x: 0n, y: 1n };
     const forged = { announcement: ecMulGenerator(1n), response: 1n };
     const digest = applicationEvidenceSignatureDigest(keyIdCommitment, commitment);
 
-    expect(verifyJubjubDigest(identity, digest, forged)).toBe(true);
+    expect(verifyJubjubDigest(identity, digest, forged)).toBe(false);
     expect(verifyApplicationEvidenceCommitmentSignature(
       identity, keyIdCommitment, commitment, forged,
     )).toBe(false);
