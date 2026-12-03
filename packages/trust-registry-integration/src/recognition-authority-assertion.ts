@@ -1,8 +1,9 @@
+import { parseMidnightDID } from "@midnightntwrk/midnight-did";
 import { Buffer } from "node:buffer";
 
-import { resolveMidnightDIDMethodBinding } from "@midnight-ntwrk/credential-did-midnight";
-import { parseMidnightDIDString, type MidnightDIDResolverInterface } from "@midnight-ntwrk/midnight-did";
-import type { JubjubDigest } from "@midnight-ntwrk/midnight-did-jubjub-schnorr";
+import { resolveMidnightDIDMethodBinding } from "@midnightntwrk/credential-did-midnight";
+import { parseMidnightDIDString, type MidnightDIDResolverInterface } from "@midnightntwrk/midnight-did";
+import type { JubjubDigest } from "@midnightntwrk/midnight-did-jubjub-schnorr";
 import {
   HashHexSchema,
   RecognitionAuthorityAssertionSchema,
@@ -99,6 +100,7 @@ export async function verifyRecognitionAuthorityAssertion(input: {
     },
   };
   const method = await resolveMidnightDIDMethodBinding({
+    expectedNetwork: parseMidnightDID(parseMidnightDIDString(statement.authorityDid)).network,
     resolver: observedResolver,
     did: parseMidnightDIDString(statement.authorityDid),
     verificationMethodId: methodId,

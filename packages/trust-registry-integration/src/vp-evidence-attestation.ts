@@ -1,8 +1,9 @@
+import { parseMidnightDID } from "@midnightntwrk/midnight-did";
 import { Buffer } from "node:buffer";
 
 import type { JubjubPoint } from "@midnight-ntwrk/compact-runtime";
-import { resolveMidnightDIDMethodBinding } from "@midnight-ntwrk/credential-did-midnight";
-import { parseMidnightDIDString, type MidnightDIDResolverInterface } from "@midnight-ntwrk/midnight-did";
+import { resolveMidnightDIDMethodBinding } from "@midnightntwrk/credential-did-midnight";
+import { parseMidnightDIDString, type MidnightDIDResolverInterface } from "@midnightntwrk/midnight-did";
 import {
   decodeCanonicalJubjubSignatureHex,
   encodeJubjubSignature,
@@ -43,6 +44,7 @@ export async function createApplicationVpIntakePorts<Submission>(config: {
   }
   const assertCurrentSignerMethod = async () => {
     const signerMethod = await resolveMidnightDIDMethodBinding({
+      expectedNetwork: parseMidnightDID(parseMidnightDIDString(signer.did)).network,
       resolver: config.resolver,
       did: parseMidnightDIDString(signer.did),
       verificationMethodId: signer.keyId,

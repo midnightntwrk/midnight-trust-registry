@@ -1,7 +1,8 @@
+import { parseMidnightDID } from "@midnightntwrk/midnight-did";
 import { Buffer } from "node:buffer";
 
-import { createMidnightDIDHolderBinding, resolveMidnightDIDMethodBinding } from "@midnight-ntwrk/credential-did-midnight";
-import { parseMidnightDIDString, type MidnightDIDResolverInterface } from "@midnight-ntwrk/midnight-did";
+import { createMidnightDIDHolderBinding, resolveMidnightDIDMethodBinding } from "@midnightntwrk/credential-did-midnight";
+import { parseMidnightDIDString, type MidnightDIDResolverInterface } from "@midnightntwrk/midnight-did";
 import {
   HashHexSchema,
   RecognitionAccreditationClaimsSchema,
@@ -161,12 +162,14 @@ export async function verifyRecognitionAccreditationVp(input: {
   };
   const [holderMethod, statusMethod] = await Promise.all([
     resolveMidnightDIDMethodBinding({
+      expectedNetwork: parseMidnightDID(parseMidnightDIDString(claims.authorityDid)).network,
       resolver: input.resolver,
       did: parseMidnightDIDString(claims.authorityDid),
       verificationMethodId: credential.holderMethodId,
       relationship: "authentication",
     }),
     resolveMidnightDIDMethodBinding({
+      expectedNetwork: parseMidnightDID(parseMidnightDIDString(anchor.statusAuthorityDid)).network,
       resolver: statusResolver,
       did: parseMidnightDIDString(anchor.statusAuthorityDid),
       verificationMethodId: anchor.statusAuthorityMethodId,

@@ -10,7 +10,7 @@ import {
   encodeJubjubSignature,
   payloadToJubjubDigest,
   signJubjubDigest,
-} from "@midnight-ntwrk/midnight-did-jubjub-schnorr";
+} from "@midnightntwrk/midnight-did-jubjub-schnorr";
 import {
   deriveJubjubPublicKeyFromSeed,
   encodeJubjubSignature as encodeGovernanceSignature,

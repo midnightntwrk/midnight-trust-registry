@@ -9,7 +9,7 @@ import {
   encodeJubjubSignature,
   payloadToJubjubDigest,
   signJubjubDigest,
-} from "@midnight-ntwrk/midnight-did-jubjub-schnorr";
+} from "@midnightntwrk/midnight-did-jubjub-schnorr";
 
 import { createOperatorWorkspace } from "../packages/trust-registry-cli/dist/index.js";
 import { sha256Hex } from "../packages/trust-registry-domain/dist/index.js";

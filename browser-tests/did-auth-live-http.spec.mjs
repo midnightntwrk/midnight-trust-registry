@@ -10,8 +10,8 @@ import {
   deriveJubjubPublicKeyFromSeed,
   encodeJubjubSignature,
   signJubjubPayloadFromSeed,
-} from "@midnight-ntwrk/midnight-did-jubjub-schnorr";
-import { createLongFormOffchainMidnightDIDString, CurveType, KeyType } from "@midnight-ntwrk/midnight-did-domain";
+} from "@midnightntwrk/midnight-did-jubjub-schnorr";
+import { createLongFormOffchainMidnightDIDString, CurveType, KeyType } from "@midnightntwrk/midnight-did-domain";
 
 import { test, expect } from "./offline-browser-fixture.mjs";
 import { createStaticAssetHandler } from "../scripts/serve-static.mjs";

@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 
 import { ecMulGenerator } from "@midnight-ntwrk/compact-runtime";
-import { payloadToJubjubDigest, verifyJubjubDigest } from "@midnight-ntwrk/midnight-did-jubjub-schnorr";
+import { payloadToJubjubDigest, verifyJubjubDigest } from "@midnightntwrk/midnight-did-jubjub-schnorr";
 import { describe, expect, it } from "vitest";
 
 import {

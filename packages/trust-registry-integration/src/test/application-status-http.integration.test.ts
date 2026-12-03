@@ -2,7 +2,7 @@ import { Buffer } from "node:buffer";
 import { once } from "node:events";
 import { createServer } from "node:http";
 
-import { signJubjubDigest } from "@midnight-ntwrk/midnight-did-jubjub-schnorr";
+import { signJubjubDigest } from "@midnightntwrk/midnight-did-jubjub-schnorr";
 import { encodeJubjubSignature } from "@midnightntwrk/trust-registry-contract";
 import { describe, expect, it, vi } from "vitest";
 

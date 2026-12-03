@@ -1,6 +1,6 @@
 import { Buffer } from "node:buffer";
 
-import { signJubjubDigest } from "@midnight-ntwrk/midnight-did-jubjub-schnorr";
+import { signJubjubDigest } from "@midnightntwrk/midnight-did-jubjub-schnorr";
 import { deriveJubjubPublicKey, encodeJubjubSignature } from "@midnightntwrk/trust-registry-contract";
 import { sha256Hex } from "@midnightntwrk/trust-registry-domain";
 import { describe, expect, it } from "vitest";

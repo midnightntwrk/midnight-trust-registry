@@ -1,11 +1,12 @@
+import { parseMidnightDID } from "@midnightntwrk/midnight-did";
 import {
   pureCircuits,
   type ExplicitHolderBinding,
   type Proof,
   type RegistryBoundStatusBinding,
-} from "@midnight-ntwrk/credential-compact";
-import { resolveMidnightDIDMethodBinding } from "@midnight-ntwrk/credential-did-midnight";
-import { parseMidnightDIDString, type MidnightDIDResolverInterface } from "@midnight-ntwrk/midnight-did";
+} from "@midnightntwrk/credential-compact";
+import { resolveMidnightDIDMethodBinding } from "@midnightntwrk/credential-did-midnight";
+import { parseMidnightDIDString, type MidnightDIDResolverInterface } from "@midnightntwrk/midnight-did";
 import { sha256Hex } from "@midnightntwrk/trust-registry-domain";
 
 export type MidnightVcVpProofMaterial = {
@@ -45,12 +46,14 @@ export async function verifyMidnightVcVpProofs(input: {
   };
   const [issuerMethod, holderMethod] = await Promise.all([
     resolveMidnightDIDMethodBinding({
+      expectedNetwork: parseMidnightDID(parseMidnightDIDString(material.issuerDid)).network,
       resolver: observedResolver,
       did: parseMidnightDIDString(material.issuerDid),
       verificationMethodId: material.issuerMethodId,
       relationship: "assertionMethod",
     }),
     resolveMidnightDIDMethodBinding({
+      expectedNetwork: parseMidnightDID(parseMidnightDIDString(material.subjectDid)).network,
       resolver: observedResolver,
       did: parseMidnightDIDString(material.subjectDid),
       verificationMethodId: material.holderMethodId,

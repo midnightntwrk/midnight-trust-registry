@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { Buffer } from "node:buffer";
 import { test } from "node:test";
 
-import { signJubjubDigestFromSeed } from "@midnight-ntwrk/midnight-did-jubjub-schnorr";
+import { signJubjubDigestFromSeed } from "@midnightntwrk/midnight-did-jubjub-schnorr";
 import { deriveJubjubPublicKeyFromSeed, encodeJubjubSignature } from "../contracts/trust-registry/dist/index.js";
 import { sha256Hex } from "../packages/trust-registry-domain/dist/index.js";
 import {

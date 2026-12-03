@@ -1,6 +1,6 @@
 import { Buffer } from "node:buffer";
 
-import { pureCircuits, type SchemaRef } from "@midnight-ntwrk/credential-compact";
+import { pureCircuits, type SchemaRef } from "@midnightntwrk/credential-compact";
 import {
   computeAuthorizationScopeCommitment,
   IssuerScopeSchema,

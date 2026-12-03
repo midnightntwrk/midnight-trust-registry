@@ -1,4 +1,4 @@
-import type { MidnightDIDResolverInterface } from "@midnight-ntwrk/midnight-did";
+import type { MidnightDIDResolverInterface } from "@midnightntwrk/midnight-did";
 import {
   ApplicationEvidenceEvaluationTimeSchema,
   HashHexSchema,

@@ -1,6 +1,6 @@
 import type { IncomingMessage } from "node:http";
 
-import type { MidnightDIDResolverInterface } from "@midnight-ntwrk/midnight-did";
+import type { MidnightDIDResolverInterface } from "@midnightntwrk/midnight-did";
 import {
   SignedRecognitionAuthorityAssertionSchema,
   resolveGovernedRecognitionAccreditorAnchor,

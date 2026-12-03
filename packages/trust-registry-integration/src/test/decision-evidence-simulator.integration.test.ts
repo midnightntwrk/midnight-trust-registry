@@ -1,3 +1,4 @@
+import { parseMidnightDID } from "@midnightntwrk/midnight-did";
 import { Buffer } from "node:buffer";
 import { spawnSync } from "node:child_process";
 import { randomBytes } from "node:crypto";
@@ -11,19 +12,19 @@ import {
   pureCircuits,
   VerificationRelationship,
   type Proof,
-} from "@midnight-ntwrk/credential-compact";
+} from "@midnightntwrk/credential-compact";
 import {
   resolveMidnightDIDMethodBinding,
   signMidnightDIDCredentialProof,
-} from "@midnight-ntwrk/credential-did-midnight";
+} from "@midnightntwrk/credential-did-midnight";
 import { createCircuitContext, createConstructorContext, encodeContractAddress, sampleContractAddress } from "@midnight-ntwrk/compact-runtime";
-import { parseMidnightDIDString } from "@midnight-ntwrk/midnight-did-domain";
+import { parseMidnightDIDString } from "@midnightntwrk/midnight-did-domain";
 import {
   deriveJubjubPublicKey,
   deriveJubjubPublicKeyFromSeed,
   normalizeScalar,
   seedBytesToJubjubSecretScalar,
-} from "@midnight-ntwrk/midnight-did-jubjub-schnorr";
+} from "@midnightntwrk/midnight-did-jubjub-schnorr";
 import {
   AuthorizationStatus,
   IssuerResourceType,
@@ -586,6 +587,7 @@ describe("simulator-backed VC decision evidence composition", () => {
     })).rejects.toMatchObject({ category: "ineligible" });
 
     const binding = await resolveMidnightDIDMethodBinding({
+      expectedNetwork: parseMidnightDID(parseMidnightDIDString(issuer.subjectDid)).network,
       resolver,
       did: parseMidnightDIDString(issuer.subjectDid),
       verificationMethodId: "#assertion-1",
@@ -1103,6 +1105,7 @@ describe("simulator-backed VC decision evidence composition", () => {
       verifierEvidence.grant.authorizationId,
     )).toBeNull();
     const verifierBinding = await resolveMidnightDIDMethodBinding({
+      expectedNetwork: parseMidnightDID(parseMidnightDIDString(verifier.subjectDid)).network,
       resolver: verifierResolver,
       did: parseMidnightDIDString(verifier.subjectDid),
       verificationMethodId: "#request-1",
@@ -1129,7 +1132,7 @@ describe("simulator-backed VC decision evidence composition", () => {
     const output = await mkdtemp(join(cacheRoot, "vc-authority-consumer-"));
     try {
       const vcCompactRoot = dirname(fileURLToPath(import.meta.resolve(
-        "@midnight-ntwrk/credential-compact/credentials/composable.compact",
+        "@midnightntwrk/credential-compact/credentials/composable.compact",
       )));
       const compile = spawnSync(process.execPath, [
         resolve(packageRoot, "../../scripts/compile-compact.mjs"),

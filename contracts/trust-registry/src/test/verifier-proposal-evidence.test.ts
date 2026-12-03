@@ -1,7 +1,7 @@
 import { Buffer } from "node:buffer";
 
 import { encodeContractAddress } from "@midnight-ntwrk/compact-runtime";
-import { signJubjubDigestFromSeed, type JubjubDigest } from "@midnight-ntwrk/midnight-did-jubjub-schnorr";
+import { signJubjubDigestFromSeed, type JubjubDigest } from "@midnightntwrk/midnight-did-jubjub-schnorr";
 import { describe, expect, it } from "vitest";
 
 import {

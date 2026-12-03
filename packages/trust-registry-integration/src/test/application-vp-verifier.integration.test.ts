@@ -1,10 +1,11 @@
+import { parseMidnightDID } from "@midnightntwrk/midnight-did";
 import { Buffer } from "node:buffer";
 
 import {
   resolveMidnightDIDMethodBinding,
   signMidnightDIDPresentationProof,
-} from "@midnight-ntwrk/credential-did-midnight";
-import { parseMidnightDIDString } from "@midnight-ntwrk/midnight-did";
+} from "@midnightntwrk/credential-did-midnight";
+import { parseMidnightDIDString } from "@midnightntwrk/midnight-did";
 import {
   deriveJubjubPublicKey,
   deriveJubjubPublicKeyFromSeed,
@@ -171,6 +172,7 @@ describe("published VC proof and DID application verifier port", () => {
     const scenario = await createApplicationVpScenarioFixture();
     const did = parseMidnightDIDString(scenario.input.expectedSubjectDid);
     const holderMethod = await resolveMidnightDIDMethodBinding({
+      expectedNetwork: parseMidnightDID(did).network,
       resolver: scenario.input.resolver,
       did,
       verificationMethodId: "#auth-1",
@@ -180,6 +182,7 @@ describe("published VC proof and DID application verifier port", () => {
       holderMethod.verificationMethodRef,
     );
     const assertionMethod = await resolveMidnightDIDMethodBinding({
+      expectedNetwork: parseMidnightDID(did).network,
       resolver: scenario.input.resolver,
       did,
       verificationMethodId: "#assertion-1",
@@ -187,12 +190,14 @@ describe("published VC proof and DID application verifier port", () => {
     });
     expect(scenario.subjectAssertion.method).toEqual(assertionMethod);
     await expect(resolveMidnightDIDMethodBinding({
+      expectedNetwork: parseMidnightDID(did).network,
       resolver: scenario.input.resolver,
       did,
       verificationMethodId: "#auth-1",
       relationship: "assertionMethod",
     })).rejects.toThrow(/not authorized/u);
     await expect(resolveMidnightDIDMethodBinding({
+      expectedNetwork: parseMidnightDID(did).network,
       resolver: scenario.input.resolver,
       did,
       verificationMethodId: "#assertion-1",
@@ -495,6 +500,7 @@ describe("published VC proof and DID application verifier port", () => {
     const futureProof = { ...material.presentationProof, createdAt: BigInt(NOW + 1) };
     // The signature must cover the altered timestamp; re-sign with the fixture holder key.
     const holderMethod = await resolveMidnightDIDMethodBinding({
+      expectedNetwork: parseMidnightDID(parseMidnightDIDString(material.subjectDid)).network,
       resolver: input.resolver,
       did: parseMidnightDIDString(material.subjectDid),
       verificationMethodId: material.holderMethodId,

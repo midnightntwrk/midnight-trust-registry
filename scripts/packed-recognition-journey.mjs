@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { Buffer } from "node:buffer";
 
-import { signJubjubDigestFromSeed } from "@midnight-ntwrk/midnight-did-jubjub-schnorr";
+import { signJubjubDigestFromSeed } from "@midnightntwrk/midnight-did-jubjub-schnorr";
 import {
   deriveJubjubPublicKeyFromSeed,
   encodeJubjubSignature,

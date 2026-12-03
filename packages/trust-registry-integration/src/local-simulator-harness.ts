@@ -1,6 +1,6 @@
 import { Buffer } from "node:buffer";
 
-import { MidnightNetwork, type MidnightDIDResolverInterface } from "@midnight-ntwrk/midnight-did";
+import { MidnightNetwork, type MidnightDIDResolverInterface } from "@midnightntwrk/midnight-did";
 
 import {
   compareMaintainerKeyIds,

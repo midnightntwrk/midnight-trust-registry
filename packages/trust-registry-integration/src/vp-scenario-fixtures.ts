@@ -1,3 +1,4 @@
+import { parseMidnightDID } from "@midnightntwrk/midnight-did";
 import { Buffer } from "node:buffer";
 
 import {
@@ -5,9 +6,9 @@ import {
   resolveMidnightDIDMethodBinding,
   signMidnightDIDCredentialProof,
   signMidnightDIDPresentationProof,
-} from "@midnight-ntwrk/credential-did-midnight";
-import { parseMidnightDIDString } from "@midnight-ntwrk/midnight-did";
-import { signJubjubDigest } from "@midnight-ntwrk/midnight-did-jubjub-schnorr";
+} from "@midnightntwrk/credential-did-midnight";
+import { parseMidnightDIDString } from "@midnightntwrk/midnight-did";
+import { signJubjubDigest } from "@midnightntwrk/midnight-did-jubjub-schnorr";
 import { deriveJubjubPublicKey, deriveJubjubPublicKeyFromSeed, encodeJubjubSignature, signApplicationEvidenceCommitmentFromSeed } from "@midnightntwrk/trust-registry-contract";
 import {
   AuthorizationScopeSchema,
@@ -192,24 +193,28 @@ export async function createApplicationVpScenarioFixture(
     }),
   ]);
   const issuerMethod = await resolveMidnightDIDMethodBinding({
+    expectedNetwork: parseMidnightDID(parseMidnightDIDString(issuerDid)).network,
     resolver,
     did: parseMidnightDIDString(issuerDid),
     verificationMethodId: "#assertion-1",
     relationship: "assertionMethod",
   });
   const statusMethod = await resolveMidnightDIDMethodBinding({
+    expectedNetwork: parseMidnightDID(parseMidnightDIDString(issuerDid)).network,
     resolver,
     did: parseMidnightDIDString(issuerDid),
     verificationMethodId: statusAuthorityMethod,
     relationship: "assertionMethod",
   });
   const holderMethod = await resolveMidnightDIDMethodBinding({
+    expectedNetwork: parseMidnightDID(parseMidnightDIDString(subjectDid)).network,
     resolver,
     did: parseMidnightDIDString(subjectDid),
     verificationMethodId: "#auth-1",
     relationship: "authentication",
   });
   const subjectAssertionMethod = await resolveMidnightDIDMethodBinding({
+    expectedNetwork: parseMidnightDID(parseMidnightDIDString(subjectDid)).network,
     resolver,
     did: parseMidnightDIDString(subjectDid),
     verificationMethodId: "#assertion-1",

@@ -4,7 +4,7 @@ import {
   createMidnightDIDString,
   MidnightNetwork,
   parseContractAddress,
-} from "@midnight-ntwrk/midnight-did";
+} from "@midnightntwrk/midnight-did";
 import {
   createScopedIdentifier,
   issuerGovernedResourceId,

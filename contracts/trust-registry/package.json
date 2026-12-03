@@ -85,7 +85,7 @@
   },
   "dependencies": {
     "@midnight-ntwrk/compact-runtime": "0.21.0",
-    "@midnight-ntwrk/midnight-did-jubjub-schnorr": "1.0.0-rc1"
+    "@midnightntwrk/midnight-did-jubjub-schnorr": "1.0.0"
   },
   "files": [
     "dist/**",

@@ -1,5 +1,5 @@
-import { parseMidnightDIDString } from "@midnight-ntwrk/midnight-did";
-import { verifyJubjubPayload } from "@midnight-ntwrk/midnight-did-jubjub-schnorr";
+import { parseMidnightDIDString } from "@midnightntwrk/midnight-did";
+import { verifyJubjubPayload } from "@midnightntwrk/midnight-did-jubjub-schnorr";
 import { decodeCanonicalJubjubSignatureHex, isPrimeOrderJubjubPoint } from "@midnightntwrk/trust-registry-contract";
 import {
   MutationIntentSchema,

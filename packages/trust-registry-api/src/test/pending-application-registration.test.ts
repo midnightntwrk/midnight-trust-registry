@@ -1,7 +1,7 @@
 import { Buffer } from "node:buffer";
 
 import { createOperatorWorkspace } from "@midnightntwrk/trust-registry-cli";
-import { deriveJubjubPublicKeyFromSeed, encodeJubjubSignature, signJubjubPayloadFromSeed } from "@midnight-ntwrk/midnight-did-jubjub-schnorr";
+import { deriveJubjubPublicKeyFromSeed, encodeJubjubSignature, signJubjubPayloadFromSeed } from "@midnightntwrk/midnight-did-jubjub-schnorr";
 import {
   computeAuthorizationScopeCommitment,
   computePendingApplicationPayloadCommitment,

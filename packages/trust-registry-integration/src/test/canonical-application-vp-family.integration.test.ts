@@ -1,12 +1,13 @@
+import { parseMidnightDID } from "@midnightntwrk/midnight-did";
 import { Buffer } from "node:buffer";
 
 import {
   resolveMidnightDIDMethodBinding,
   signMidnightDIDCredentialProof,
   signMidnightDIDPresentationProof,
-} from "@midnight-ntwrk/credential-did-midnight";
-import { parseMidnightDIDString } from "@midnight-ntwrk/midnight-did";
-import { signJubjubDigest } from "@midnight-ntwrk/midnight-did-jubjub-schnorr";
+} from "@midnightntwrk/credential-did-midnight";
+import { parseMidnightDIDString } from "@midnightntwrk/midnight-did";
+import { signJubjubDigest } from "@midnightntwrk/midnight-did-jubjub-schnorr";
 import { encodeJubjubSignature } from "@midnightntwrk/trust-registry-contract";
 import { canonicalizeJson, computeAuthorizationScopeCommitment, issuerGovernedResourceId, sha256Hex } from "@midnightntwrk/trust-registry-domain";
 import { describe, expect, it, vi } from "vitest";
@@ -48,6 +49,7 @@ async function signedSubmission(credentialChanges: Record<string, unknown> = {})
     origin: oldPresentation.audience,
   });
   const issuerMethod = await resolveMidnightDIDMethodBinding({
+    expectedNetwork: parseMidnightDID(parseMidnightDIDString(fixture.material.issuerDid)).network,
     resolver: fixture.input.resolver,
     did: parseMidnightDIDString(fixture.material.issuerDid),
     verificationMethodId: fixture.material.issuerMethodId,

@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- migrate Registry's direct DID and VC dependencies to the published official-scope
+  1.0.0 cohort, keeping exact workspace overrides, the Ledger 9 Compact
+  composition, installed-runtime verification, and runtime image proof-artifact
+  stripping aligned. The 0.1.0 Ledger 8 bundle remains unchanged; this change
+  does not publish Trust Registry 1.0.0 or qualify a deployed VP journey.
+
 ## [0.1.0]
 
 ### Release scope

@@ -1,6 +1,6 @@
 import { Buffer } from "node:buffer";
 
-import type { MidnightDIDResolverInterface } from "@midnight-ntwrk/midnight-did";
+import type { MidnightDIDResolverInterface } from "@midnightntwrk/midnight-did";
 
 import { createAttestedApplicationStatusSource } from "./application-status-attestation.js";
 import { ApplicationVpDependencyUnavailableError } from "./application-vp-verifier.js";

@@ -1,12 +1,12 @@
 import { Buffer } from "node:buffer";
 
-import { MidnightNetwork } from "@midnight-ntwrk/midnight-did";
+import { MidnightNetwork } from "@midnightntwrk/midnight-did";
 import {
   deriveJubjubPublicKey,
   deriveJubjubPublicKeyFromSeed,
   encodeJubjubSignature,
   signJubjubPayloadFromSeed,
-} from "@midnight-ntwrk/midnight-did-jubjub-schnorr";
+} from "@midnightntwrk/midnight-did-jubjub-schnorr";
 import { mutationIntentDigestBytes, type MutationIntent } from "@midnightntwrk/trust-registry-domain";
 import {
   createMidnightDid,

@@ -108,12 +108,12 @@
   },
   "dependencies": {
     "@midnight-ntwrk/compact-runtime": "0.21.0",
-    "@midnight-ntwrk/credential-compact": "1.0.0-rc1",
-    "@midnight-ntwrk/credential-did-midnight": "1.0.0-rc1",
-    "@midnight-ntwrk/midnight-did": "1.0.0-rc1",
-    "@midnight-ntwrk/midnight-did-contract": "1.0.0-rc1",
-    "@midnight-ntwrk/midnight-did-domain": "1.0.0-rc1",
-    "@midnight-ntwrk/midnight-did-jubjub-schnorr": "1.0.0-rc1",
+    "@midnightntwrk/credential-compact": "1.0.0",
+    "@midnightntwrk/credential-did-midnight": "1.0.0",
+    "@midnightntwrk/midnight-did": "1.0.0",
+    "@midnightntwrk/midnight-did-contract": "1.0.0",
+    "@midnightntwrk/midnight-did-domain": "1.0.0",
+    "@midnightntwrk/midnight-did-jubjub-schnorr": "1.0.0",
     "@midnightntwrk/ledger-v9": "1.0.2",
     "@midnightntwrk/onchain-runtime-v4": "4.0.2"
   },

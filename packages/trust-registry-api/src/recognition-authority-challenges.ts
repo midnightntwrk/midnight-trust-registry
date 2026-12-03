@@ -1,6 +1,6 @@
 import { randomBytes } from "node:crypto";
 
-import type { MidnightDIDResolverInterface } from "@midnight-ntwrk/midnight-did";
+import type { MidnightDIDResolverInterface } from "@midnightntwrk/midnight-did";
 import {
   compareRfc3339Instants,
   DidSchema,

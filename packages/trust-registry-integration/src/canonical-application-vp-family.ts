@@ -1,7 +1,8 @@
+import { parseMidnightDID } from "@midnightntwrk/midnight-did";
 import { Buffer } from "node:buffer";
 
-import { createMidnightDIDHolderBinding, resolveMidnightDIDMethodBinding } from "@midnight-ntwrk/credential-did-midnight";
-import { parseMidnightDIDString, type MidnightDIDResolverInterface } from "@midnight-ntwrk/midnight-did";
+import { createMidnightDIDHolderBinding, resolveMidnightDIDMethodBinding } from "@midnightntwrk/credential-did-midnight";
+import { parseMidnightDIDString, type MidnightDIDResolverInterface } from "@midnightntwrk/midnight-did";
 import type { TrustedDecisionEvidenceReaders } from "@midnightntwrk/trust-registry-client";
 import {
   AuthorizationScopeSchema,
@@ -127,10 +128,12 @@ export function createCanonicalApplicationVpFamilyAdapter(input: {
       const statusAuthorityDid = credential.statusAuthorityMethod.split("#", 1)[0]!;
       const [holderMethod, statusMethod] = await Promise.all([
         resolveMidnightDIDMethodBinding({
+          expectedNetwork: parseMidnightDID(parseMidnightDIDString(credential.subjectDid)).network,
           resolver, did: parseMidnightDIDString(credential.subjectDid),
           verificationMethodId: credential.holderMethodId, relationship: "authentication",
         }),
         resolveMidnightDIDMethodBinding({
+          expectedNetwork: parseMidnightDID(parseMidnightDIDString(statusAuthorityDid)).network,
           resolver, did: parseMidnightDIDString(statusAuthorityDid),
           verificationMethodId: credential.statusAuthorityMethod, relationship: "assertionMethod",
         }),

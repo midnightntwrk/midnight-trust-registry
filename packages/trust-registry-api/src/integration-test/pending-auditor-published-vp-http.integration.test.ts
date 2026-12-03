@@ -2,7 +2,7 @@ import { Buffer } from "node:buffer";
 import type { Server } from "node:http";
 
 import { createOperatorWorkspace } from "@midnightntwrk/trust-registry-cli";
-import { encodeJubjubSignature, payloadToJubjubDigest, signJubjubDigest } from "@midnight-ntwrk/midnight-did-jubjub-schnorr";
+import { encodeJubjubSignature, payloadToJubjubDigest, signJubjubDigest } from "@midnightntwrk/midnight-did-jubjub-schnorr";
 import {
   ActorAuthenticationChallengeSchema,
   actorAuthenticationDigestBytes,

@@ -7,7 +7,7 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 const packageRoot = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const repoRoot = resolve(packageRoot, "../..");
 const vcCompactRoot = dirname(fileURLToPath(import.meta.resolve(
-  "@midnight-ntwrk/credential-compact/credentials/composable.compact",
+  "@midnightntwrk/credential-compact/credentials/composable.compact",
 )));
 // Keep interrupted probe output out of Turbo's cached dist tree.
 const generatedRoot = resolve(packageRoot, "node_modules/.cache");

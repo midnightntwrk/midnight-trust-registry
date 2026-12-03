@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { encodeJubjubJwkCoordinate } from "@midnight-ntwrk/midnight-did-domain";
+import { encodeJubjubJwkCoordinate } from "@midnightntwrk/midnight-did-domain";
 
 import {
   AuthorizationRecordSchema,

@@ -6,8 +6,8 @@ import {
   deriveJubjubPublicKeyFromSeed,
   encodeJubjubSignature,
   signJubjubPayloadFromSeed,
-} from "@midnight-ntwrk/midnight-did-jubjub-schnorr";
-import { createLongFormOffchainMidnightDIDString, CurveType, KeyType } from "@midnight-ntwrk/midnight-did-domain";
+} from "@midnightntwrk/midnight-did-jubjub-schnorr";
+import { createLongFormOffchainMidnightDIDString, CurveType, KeyType } from "@midnightntwrk/midnight-did-domain";
 import { createOperatorWorkspace } from "@midnightntwrk/trust-registry-cli";
 import { actorAuthenticationDigestBytes, computeAuthorizationScopeCommitment,
   computePendingApplicationPayloadCommitment, type ActorAuthenticationChallenge } from "@midnightntwrk/trust-registry-domain";
