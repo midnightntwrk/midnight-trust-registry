@@ -1,4 +1,4 @@
-import { parseMidnightDID } from "@midnightntwrk/midnight-did";
+import type { MidnightNetwork } from "@midnightntwrk/midnight-did";
 import {
   pureCircuits,
   type ExplicitHolderBinding,
@@ -27,6 +27,7 @@ export type MidnightVcVpProofMaterial = {
 export async function verifyMidnightVcVpProofs(input: {
   material: MidnightVcVpProofMaterial;
   resolver: Pick<MidnightDIDResolverInterface, "resolveResult">;
+  expectedNetwork: MidnightNetwork;
 }): Promise<{
   presentationHash: string;
   issuerDidStateVersionId: string | null;
@@ -46,14 +47,14 @@ export async function verifyMidnightVcVpProofs(input: {
   };
   const [issuerMethod, holderMethod] = await Promise.all([
     resolveMidnightDIDMethodBinding({
-      expectedNetwork: parseMidnightDID(parseMidnightDIDString(material.issuerDid)).network,
+      expectedNetwork: input.expectedNetwork,
       resolver: observedResolver,
       did: parseMidnightDIDString(material.issuerDid),
       verificationMethodId: material.issuerMethodId,
       relationship: "assertionMethod",
     }),
     resolveMidnightDIDMethodBinding({
-      expectedNetwork: parseMidnightDID(parseMidnightDIDString(material.subjectDid)).network,
+      expectedNetwork: input.expectedNetwork,
       resolver: observedResolver,
       did: parseMidnightDIDString(material.subjectDid),
       verificationMethodId: material.holderMethodId,

@@ -1,4 +1,4 @@
-import { parseMidnightDID } from "@midnightntwrk/midnight-did";
+import type { MidnightNetwork } from "@midnightntwrk/midnight-did";
 import { Buffer } from "node:buffer";
 
 import { createMidnightDIDHolderBinding, resolveMidnightDIDMethodBinding } from "@midnightntwrk/credential-did-midnight";
@@ -90,6 +90,7 @@ function hex(bytes: Uint8Array): string {
 /** Binds schema-specific signed bodies to the published VC proofs; trust decisions remain host-owned. */
 export function createCanonicalApplicationVpFamilyAdapter(input: {
   resolver: Pick<MidnightDIDResolverInterface, "resolveResult">;
+  expectedNetwork: MidnightNetwork;
   /** Must be the schema ID in the host-selected active issuer grant. */
   expectedCredentialSchemaId: string;
   /** Must commit to the full host-selected issuer scope, not only its schema ID. */
@@ -128,12 +129,12 @@ export function createCanonicalApplicationVpFamilyAdapter(input: {
       const statusAuthorityDid = credential.statusAuthorityMethod.split("#", 1)[0]!;
       const [holderMethod, statusMethod] = await Promise.all([
         resolveMidnightDIDMethodBinding({
-          expectedNetwork: parseMidnightDID(parseMidnightDIDString(credential.subjectDid)).network,
+          expectedNetwork: input.expectedNetwork,
           resolver, did: parseMidnightDIDString(credential.subjectDid),
           verificationMethodId: credential.holderMethodId, relationship: "authentication",
         }),
         resolveMidnightDIDMethodBinding({
-          expectedNetwork: parseMidnightDID(parseMidnightDIDString(statusAuthorityDid)).network,
+          expectedNetwork: input.expectedNetwork,
           resolver, did: parseMidnightDIDString(statusAuthorityDid),
           verificationMethodId: credential.statusAuthorityMethod, relationship: "assertionMethod",
         }),
@@ -216,6 +217,7 @@ export function createCanonicalApplicationVpFamilyAdapter(input: {
 /** Composes a signed schema match with independently authenticated issuer and status decisions. */
 export function createGovernedCanonicalApplicationVpFamilyAdapter(input: {
   resolver: Pick<MidnightDIDResolverInterface, "resolveResult">;
+  expectedNetwork: MidnightNetwork;
   selection: Omit<DecisionEvidenceSelection, "evaluationTime">;
   readers: TrustedDecisionEvidenceReaders;
   loadEvidence: () => Promise<unknown>;
@@ -229,6 +231,7 @@ export function createGovernedCanonicalApplicationVpFamilyAdapter(input: {
   }
   return createCanonicalApplicationVpFamilyAdapter({
     resolver: input.resolver,
+    expectedNetwork: input.expectedNetwork,
     expectedCredentialSchemaId: scope.schemaId,
     expectedIssuerScopeCommitment: computeAuthorizationScopeCommitment(scope),
     issuerEligibility: createGovernedApplicationIssuerEligibility(input),

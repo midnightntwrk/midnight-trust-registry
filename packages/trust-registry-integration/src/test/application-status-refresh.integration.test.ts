@@ -1,3 +1,4 @@
+import { MidnightNetwork } from "@midnightntwrk/midnight-did";
 import { Buffer } from "node:buffer";
 
 import { signJubjubDigest } from "@midnightntwrk/midnight-did-jubjub-schnorr";
@@ -60,6 +61,7 @@ async function fixture() {
     },
     binding: scenario.fixtureStatusPolicyBinding,
     resolver: scenario.input.resolver,
+    expectedNetwork: MidnightNetwork.Undeployed,
     fetchFreshAttestation,
     freshNonce,
     trustedTimeMs: VP_FIXTURE_TIME_MS + 1000,

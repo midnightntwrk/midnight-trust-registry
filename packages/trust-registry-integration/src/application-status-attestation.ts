@@ -1,4 +1,4 @@
-import { parseMidnightDID } from "@midnightntwrk/midnight-did";
+import type { MidnightNetwork } from "@midnightntwrk/midnight-did";
 import { Buffer } from "node:buffer";
 
 import { resolveMidnightDIDMethodBinding } from "@midnightntwrk/credential-did-midnight";
@@ -135,6 +135,7 @@ export function applicationStatusAttestationDigest(statement: ApplicationStatusS
 /** The caller must obtain this binding from a verified governed issuer authorization. */
 export function createAttestedApplicationStatusSource(input: {
   resolver: Pick<MidnightDIDResolverInterface, "resolveResult">;
+  expectedNetwork: MidnightNetwork;
   fetchAttestation: (request: {
     statusRegistryId: string;
     statusHandleCommitment: string;
@@ -192,7 +193,7 @@ export function createAttestedApplicationStatusSource(input: {
     const authorityDid = methodId.slice(0, methodId.indexOf("#"));
     let didStateVersionId: string | undefined;
     const method = await resolveMidnightDIDMethodBinding({
-      expectedNetwork: parseMidnightDID(parseMidnightDIDString(authorityDid)).network,
+      expectedNetwork: input.expectedNetwork,
       resolver: {
         resolveResult: async (did) => {
           const result = await input.resolver.resolveResult(did);
@@ -235,6 +236,7 @@ export async function verifyApplicationStatusDecisionWitness(input: {
   nonce: string;
   evaluatedAtMs: number;
   resolver: Pick<MidnightDIDResolverInterface, "resolveResult">;
+  expectedNetwork: MidnightNetwork;
 }): Promise<true> {
   const expectedCommitment = Hash.parse(input.expectedCommitment);
   if (sha256Hex(Buffer.from(input.nonce.slice(2), "hex")) !== Hash.parse(input.expectedChallengeHash)) {
@@ -242,6 +244,7 @@ export async function verifyApplicationStatusDecisionWitness(input: {
   }
   const source = createAttestedApplicationStatusSource({
     resolver: input.resolver,
+    expectedNetwork: input.expectedNetwork,
     fetchAttestation: async () => input.signed,
   });
   const result = await source(input);

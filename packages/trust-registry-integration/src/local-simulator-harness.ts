@@ -2553,6 +2553,7 @@ export class LocalTrustRegistryIntegrationHarness {
   }): Promise<PreparedRecognitionProposalAction> {
     const { fixture } = input;
     const verified = await verifyRecognitionAuthorityAssertion({
+      expectedNetwork: MidnightNetwork.Undeployed,
       signed: input.signed,
       expected: {
         targetRegistryId: this.registryId,

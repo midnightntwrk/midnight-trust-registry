@@ -1,3 +1,4 @@
+import { MidnightNetwork } from "@midnightntwrk/midnight-did";
 import { Buffer } from "node:buffer";
 
 import { deriveJubjubPublicKey, encodeJubjubSignature } from "@midnightntwrk/trust-registry-contract";
@@ -52,7 +53,7 @@ describe("policy-pinned signed recognition status", () => {
       ...fixture.signedStatusAttestation,
       statement: { ...fixture.signedStatusAttestation.statement, active: false },
     };
-    const source = createAttestedRecognitionStatusSource({
+    const source = createAttestedRecognitionStatusSource({ expectedNetwork: MidnightNetwork.Undeployed,
       resolver: fixture.input.resolver,
       fetchAttestation: async () => tampered,
     });
@@ -61,7 +62,7 @@ describe("policy-pinned signed recognition status", () => {
 
   it("rejects a proof method other than the policy-pinned status method", async () => {
     const fixture = await createRecognitionAccreditationVpScenarioFixture();
-    const source = createAttestedRecognitionStatusSource({
+    const source = createAttestedRecognitionStatusSource({ expectedNetwork: MidnightNetwork.Undeployed,
       resolver: fixture.input.resolver,
       fetchAttestation: async () => ({
         ...fixture.signedStatusAttestation,
@@ -94,7 +95,7 @@ describe("policy-pinned signed recognition status", () => {
         })).toString("hex")}`,
       },
     };
-    const source = createAttestedRecognitionStatusSource({
+    const source = createAttestedRecognitionStatusSource({ expectedNetwork: MidnightNetwork.Undeployed,
       resolver, fetchAttestation: async () => forged,
     });
     await expect(source.verifyPinnedStatus({

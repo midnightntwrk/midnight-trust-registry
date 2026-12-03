@@ -1,3 +1,4 @@
+import { MidnightNetwork } from "@midnightntwrk/midnight-did";
 import { Buffer } from "node:buffer";
 import { mkdtemp, rm } from "node:fs/promises";
 import type { Server } from "node:http";
@@ -100,6 +101,7 @@ describe("private recognition accreditation HTTP", () => {
     server = createTrustRegistryApiServer({
       source: createInMemorySource((await createOperatorWorkspace({ label: "recognition-auth-errors" })).snapshot),
       recognitionAccreditation: {
+        expectedNetwork: MidnightNetwork.Undeployed,
         challengeStore: store,
         admissionStore: store,
         authorizeRequest: async () => { throw failure; },
@@ -122,6 +124,7 @@ describe("private recognition accreditation HTTP", () => {
     const first = await pathsForStore();
     const second = await pathsForStore();
     const port: RecognitionAccreditationHttpPort = {
+      expectedNetwork: MidnightNetwork.Undeployed,
       challengeStore: new FileRecognitionAdmissionStore(first.path, first.governancePath),
       admissionStore: new FileRecognitionAdmissionStore(second.path, second.governancePath),
       authorizeRequest: async () => {},
@@ -194,6 +197,7 @@ describe("private recognition accreditation HTTP", () => {
       },
     };
     const port: RecognitionAccreditationHttpPort = {
+      expectedNetwork: MidnightNetwork.Undeployed,
       challengeStore: admissionStore,
       admissionStore,
       authorizeRequest: async (_id, request) => {

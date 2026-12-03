@@ -1,4 +1,4 @@
-import { parseMidnightDID } from "@midnightntwrk/midnight-did";
+import type { MidnightNetwork } from "@midnightntwrk/midnight-did";
 import { Buffer } from "node:buffer";
 
 import { resolveMidnightDIDMethodBinding } from "@midnightntwrk/credential-did-midnight";
@@ -35,6 +35,7 @@ export const recognitionStatusAttestationDigest = (
 /** A fetcher supplies bytes, but only the policy-pinned DID assertion key authorizes their content. */
 export function createAttestedRecognitionStatusSource(input: {
   resolver: Pick<MidnightDIDResolverInterface, "resolveResult">;
+  expectedNetwork: MidnightNetwork;
   fetchAttestation: (request: {
     anchor: RecognitionAccreditorAnchor;
     statusHandleCommitment: string;
@@ -85,7 +86,7 @@ export function createAttestedRecognitionStatusSource(input: {
         },
       };
       const method = await resolveMidnightDIDMethodBinding({
-        expectedNetwork: parseMidnightDID(parseMidnightDIDString(statement.statusAuthorityDid)).network,
+        expectedNetwork: input.expectedNetwork,
         resolver: observedResolver,
         did: parseMidnightDIDString(statement.statusAuthorityDid),
         verificationMethodId: statement.statusAuthorityMethodId,

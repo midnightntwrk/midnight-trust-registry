@@ -1,6 +1,6 @@
 import type { IncomingMessage } from "node:http";
 
-import type { MidnightDIDResolverInterface } from "@midnightntwrk/midnight-did";
+import type { MidnightDIDResolverInterface, MidnightNetwork } from "@midnightntwrk/midnight-did";
 import {
   SignedRecognitionAuthorityAssertionSchema,
   resolveGovernedRecognitionAccreditorAnchor,
@@ -35,6 +35,8 @@ const SubmissionSchema = z.strictObject({
 
 export interface RecognitionAccreditationHttpPort {
   challengeStore: ApplicationChallengeStore;
+  /** Chosen from trusted server configuration, never the submitted DID. */
+  expectedNetwork: MidnightNetwork;
   /** Must be the same physical store as challengeStore for atomic one-use acceptance. */
   admissionStore?: RecognitionAdmissionStore;
   /** Denials must throw RecognitionAccreditationAuthorizationDeniedError; other failures are unavailable. */
@@ -132,6 +134,7 @@ export function createRecognitionAccreditationHttpService(port: RecognitionAccre
             };
           },
           resolver: context.resolver,
+          expectedNetwork: port.expectedNetwork,
           statusSource: context.statusSource,
         });
         return {

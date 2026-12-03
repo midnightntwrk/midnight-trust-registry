@@ -1,4 +1,4 @@
-import { parseMidnightDID } from "@midnightntwrk/midnight-did";
+import type { MidnightNetwork } from "@midnightntwrk/midnight-did";
 import { Buffer } from "node:buffer";
 
 import { resolveMidnightDIDMethodBinding } from "@midnightntwrk/credential-did-midnight";
@@ -58,6 +58,7 @@ export async function verifyRecognitionAuthorityAssertion(input: {
   signed: SignedRecognitionAuthorityAssertion;
   expected: RecognitionAuthorityAssertionExpectation;
   resolver: Pick<MidnightDIDResolverInterface, "resolveResult">;
+  expectedNetwork: MidnightNetwork;
 }): Promise<VerifiedRecognitionAuthorityAssertion> {
   const signed = SignedRecognitionAuthorityAssertionSchema.parse(input.signed);
   const expected = input.expected;
@@ -100,7 +101,7 @@ export async function verifyRecognitionAuthorityAssertion(input: {
     },
   };
   const method = await resolveMidnightDIDMethodBinding({
-    expectedNetwork: parseMidnightDID(parseMidnightDIDString(statement.authorityDid)).network,
+    expectedNetwork: input.expectedNetwork,
     resolver: observedResolver,
     did: parseMidnightDIDString(statement.authorityDid),
     verificationMethodId: methodId,

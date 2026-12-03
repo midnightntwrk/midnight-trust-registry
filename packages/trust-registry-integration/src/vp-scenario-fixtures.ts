@@ -1,4 +1,4 @@
-import { parseMidnightDID } from "@midnightntwrk/midnight-did";
+import { MidnightNetwork } from "@midnightntwrk/midnight-did";
 import { Buffer } from "node:buffer";
 
 import {
@@ -193,28 +193,28 @@ export async function createApplicationVpScenarioFixture(
     }),
   ]);
   const issuerMethod = await resolveMidnightDIDMethodBinding({
-    expectedNetwork: parseMidnightDID(parseMidnightDIDString(issuerDid)).network,
+    expectedNetwork: MidnightNetwork.Undeployed,
     resolver,
     did: parseMidnightDIDString(issuerDid),
     verificationMethodId: "#assertion-1",
     relationship: "assertionMethod",
   });
   const statusMethod = await resolveMidnightDIDMethodBinding({
-    expectedNetwork: parseMidnightDID(parseMidnightDIDString(issuerDid)).network,
+    expectedNetwork: MidnightNetwork.Undeployed,
     resolver,
     did: parseMidnightDIDString(issuerDid),
     verificationMethodId: statusAuthorityMethod,
     relationship: "assertionMethod",
   });
   const holderMethod = await resolveMidnightDIDMethodBinding({
-    expectedNetwork: parseMidnightDID(parseMidnightDIDString(subjectDid)).network,
+    expectedNetwork: MidnightNetwork.Undeployed,
     resolver,
     did: parseMidnightDIDString(subjectDid),
     verificationMethodId: "#auth-1",
     relationship: "authentication",
   });
   const subjectAssertionMethod = await resolveMidnightDIDMethodBinding({
-    expectedNetwork: parseMidnightDID(parseMidnightDIDString(subjectDid)).network,
+    expectedNetwork: MidnightNetwork.Undeployed,
     resolver,
     did: parseMidnightDIDString(subjectDid),
     verificationMethodId: "#assertion-1",
@@ -342,6 +342,7 @@ export async function createApplicationVpScenarioFixture(
   };
   const statusWitnesses = new Map<string, SignedApplicationStatusStatement>();
   const attestedStatus = createAttestedApplicationStatusSource({
+    expectedNetwork: MidnightNetwork.Undeployed,
     resolver,
     fetchAttestation: async (request) => {
       if (request.statusRegistryId !== credentialBody.statusRegistryId
@@ -478,6 +479,7 @@ export async function createApplicationVpScenarioFixture(
       scope,
       evaluatedAtMs: VP_FIXTURE_TIME_MS,
       resolver,
+      expectedNetwork: MidnightNetwork.Undeployed,
       family,
     },
     material,

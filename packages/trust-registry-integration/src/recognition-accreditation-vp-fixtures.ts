@@ -1,4 +1,4 @@
-import { parseMidnightDID } from "@midnightntwrk/midnight-did";
+import { MidnightNetwork } from "@midnightntwrk/midnight-did";
 import { Buffer } from "node:buffer";
 
 import {
@@ -94,14 +94,14 @@ export async function createRecognitionAccreditationVpScenarioFixture(options: {
   ]);
   const [accreditorMethod, holderMethod] = await Promise.all([
     resolveMidnightDIDMethodBinding({
-      expectedNetwork: parseMidnightDID(parseMidnightDIDString(anchor.accreditorDid)).network,
+      expectedNetwork: MidnightNetwork.Undeployed,
       resolver,
       did: parseMidnightDIDString(anchor.accreditorDid),
       verificationMethodId: anchor.accreditorAssertionMethodId,
       relationship: "assertionMethod",
     }),
     resolveMidnightDIDMethodBinding({
-      expectedNetwork: parseMidnightDID(parseMidnightDIDString(authorityDid)).network,
+      expectedNetwork: MidnightNetwork.Undeployed,
       resolver,
       did: parseMidnightDIDString(authorityDid),
       verificationMethodId: "#auth-1",
@@ -192,6 +192,7 @@ export async function createRecognitionAccreditationVpScenarioFixture(options: {
   const statusSource = options.statusDecision
     ? { verifyPinnedStatus: async () => statusDecision }
     : createAttestedRecognitionStatusSource({
+      expectedNetwork: MidnightNetwork.Undeployed,
       resolver,
       fetchAttestation: async () => signedStatusAttestation,
     });
@@ -210,6 +211,7 @@ export async function createRecognitionAccreditationVpScenarioFixture(options: {
       nonce,
       evaluatedAtMs,
       resolver,
+      expectedNetwork: MidnightNetwork.Undeployed,
       statusSource,
     },
     claims,

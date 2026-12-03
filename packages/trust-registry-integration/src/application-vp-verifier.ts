@@ -1,6 +1,6 @@
 import { Buffer } from "node:buffer";
 
-import { type MidnightDIDResolverInterface } from "@midnightntwrk/midnight-did";
+import { type MidnightDIDResolverInterface, type MidnightNetwork } from "@midnightntwrk/midnight-did";
 import {
   ActorAuthenticationContextSchema,
   ApplicationChallengeBindingSchema,
@@ -99,6 +99,7 @@ type ApplicationVpInput<Submission> = {
   scope: AuthorizationScope;
   evaluatedAtMs: number;
   resolver: Pick<MidnightDIDResolverInterface, "resolveResult">;
+  expectedNetwork: MidnightNetwork;
   family: ApplicationVpFamilyAdapter<Submission>;
 };
 
@@ -196,7 +197,8 @@ async function verifyApplicationVpInternal<Submission>(input: ApplicationVpInput
     },
   };
   try {
-    const verified = await verifyMidnightVcVpProofs({ material, resolver: guardedResolver });
+    const verified = await verifyMidnightVcVpProofs({ material, resolver: guardedResolver,
+      expectedNetwork: input.expectedNetwork });
     if (await input.family.assertCredentialBodyBinding(material) !== true) {
       throw new Error("Credential body binding failed");
     }
@@ -251,6 +253,7 @@ async function verifyApplicationVpInternal<Submission>(input: ApplicationVpInput
       const witness = PrivateApplicationStatusWitnessSchema.parse(status.privateStatusWitness);
       if (witness.nonce !== input.nonce) throw new ApplicationVpVerificationError("ineligible");
       await verifyApplicationStatusDecisionWitness({
+        expectedNetwork: input.expectedNetwork,
         signed: witness.signed,
         material,
         binding,
@@ -295,6 +298,7 @@ async function verifyApplicationVpInternal<Submission>(input: ApplicationVpInput
 /** Adapts proof-observed bindings to the challenge intake callback; family.prepare must parse untrusted input. */
 export function createApplicationVpIntakeVerifier<Submission>(config: {
   resolver: Pick<MidnightDIDResolverInterface, "resolveResult">;
+  expectedNetwork: MidnightNetwork;
   family: ApplicationVpFamilyAdapter<Submission>;
 }): (presentation: unknown, context: {
   nonce: string;
@@ -323,6 +327,7 @@ export function createApplicationVpIntakeVerifier<Submission>(config: {
 /** The qualified host pins its own audience and deployment before accepting any VP. */
 export function createQualifiedApplicationVpIntakeVerifier<Submission>(config: {
   resolver: Pick<MidnightDIDResolverInterface, "resolveResult">;
+  expectedNetwork: MidnightNetwork;
   family: QualifiedApplicationVpFamilyAdapter<Submission>;
   trustContext: QualifiedApplicationVpContext;
 }): (presentation: unknown, context: {
@@ -342,6 +347,7 @@ export function createQualifiedApplicationVpIntakeVerifier<Submission>(config: {
     }
     return verifyQualifiedApplicationVpInternal({
       resolver: config.resolver,
+      expectedNetwork: config.expectedNetwork,
       family: config.family,
       trustContext: trusted,
       expectedPolicyId: binding.policyId,

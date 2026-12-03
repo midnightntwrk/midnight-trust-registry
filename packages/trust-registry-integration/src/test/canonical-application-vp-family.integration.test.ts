@@ -1,3 +1,4 @@
+import { MidnightNetwork } from "@midnightntwrk/midnight-did";
 import { parseMidnightDID } from "@midnightntwrk/midnight-did";
 import { Buffer } from "node:buffer";
 
@@ -80,7 +81,7 @@ async function signedSubmission(credentialChanges: Record<string, unknown> = {})
     ...fixture.signedStatusAttestation.statement,
     credentialBodyRoot: hex(credentialBodyRoot),
   };
-  const statusSource = vi.fn(createAttestedApplicationStatusSource({
+  const statusSource = vi.fn(createAttestedApplicationStatusSource({ expectedNetwork: MidnightNetwork.Undeployed,
     resolver: fixture.input.resolver,
     fetchAttestation: async () => ({
       statement: statusStatement,
@@ -92,7 +93,7 @@ async function signedSubmission(credentialChanges: Record<string, unknown> = {})
       },
     }),
   }));
-  const family = createCanonicalApplicationVpFamilyAdapter({
+  const family = createCanonicalApplicationVpFamilyAdapter({ expectedNetwork: MidnightNetwork.Undeployed,
     resolver: fixture.input.resolver,
     expectedCredentialSchemaId: "schema:vp-application:v1",
     expectedIssuerScopeCommitment: issuerScopeCommitment,
@@ -114,7 +115,7 @@ describe("canonical application VP family", () => {
   it("plugs signed canonical bodies into the qualified intake and evidence ports", async () => {
     const { input, signer } = await signedSubmission();
     if (input.scope.role !== "issuer") throw new Error("Expected issuer scope");
-    const ports = await createQualifiedApplicationVpIntakePorts({
+    const ports = await createQualifiedApplicationVpIntakePorts({ expectedNetwork: MidnightNetwork.Undeployed,
       resolver: input.resolver,
       family: input.family,
       signer,
@@ -246,6 +247,7 @@ describe("canonical application VP family", () => {
     };
     const config = {
       resolver: input.resolver,
+      expectedNetwork: MidnightNetwork.Undeployed,
       selection,
       readers: {} as Parameters<typeof createGovernedCanonicalApplicationVpFamilyAdapter>[0]["readers"],
       loadEvidence: async () => null,

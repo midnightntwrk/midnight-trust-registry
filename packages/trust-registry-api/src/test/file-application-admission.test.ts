@@ -1,3 +1,4 @@
+import { MidnightNetwork } from "@midnightntwrk/midnight-did";
 import { Buffer } from "node:buffer";
 import { chmod, mkdtemp, readFile, rm, stat, symlink, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -203,7 +204,7 @@ describe("file application admission store", () => {
       nonce: VP_FIXTURE_NONCE,
       signed: scenario.signedStatusAttestation,
     });
-    const source = createAttestedApplicationStatusSource({
+    const source = createAttestedApplicationStatusSource({ expectedNetwork: MidnightNetwork.Undeployed,
       resolver: scenario.input.resolver,
       fetchAttestation: async () => scenario.signedStatusAttestation,
     });
@@ -272,6 +273,7 @@ describe("file application admission store", () => {
       verifyEvidenceSignature,
       statusPolicyBinding: scenario.fixtureStatusPolicyBinding,
       resolver: scenario.input.resolver,
+      expectedNetwork: MidnightNetwork.Undeployed,
       fetchFreshAttestation: async () => freshSigned,
       freshNonce,
       trustedTimeMs: VP_FIXTURE_TIME_MS,
@@ -298,6 +300,7 @@ describe("file application admission store", () => {
       readAuthorizedVerifiers: async () => [harness.evidenceVerifier],
       verifyEvidenceSignature,
       resolver: scenario.input.resolver,
+      expectedNetwork: MidnightNetwork.Undeployed,
       fetchFreshAttestation: async () => freshSigned,
       readFreshNonce: async () => freshNonce,
     } satisfies Parameters<typeof createCapturedIssuerLiveEvidenceVerifier>[0];

@@ -1,6 +1,6 @@
 import { Buffer } from "node:buffer";
 
-import type { MidnightDIDResolverInterface } from "@midnightntwrk/midnight-did";
+import type { MidnightDIDResolverInterface, MidnightNetwork } from "@midnightntwrk/midnight-did";
 
 import { createAttestedApplicationStatusSource } from "./application-status-attestation.js";
 import { ApplicationVpDependencyUnavailableError } from "./application-vp-verifier.js";
@@ -21,12 +21,14 @@ const statusEndpoint = (value: string): URL => {
 export function createHttpApplicationStatusSource(input: {
   endpointUrl: string;
   resolver: Pick<MidnightDIDResolverInterface, "resolveResult">;
+  expectedNetwork: MidnightNetwork;
   fetchImpl?: typeof fetch;
 }) {
   const url = statusEndpoint(input.endpointUrl);
   const fetchImpl = input.fetchImpl ?? fetch;
   return createAttestedApplicationStatusSource({
     resolver: input.resolver,
+    expectedNetwork: input.expectedNetwork,
     fetchAttestation: async (request) => {
       let response: Response;
       try {
