@@ -13,12 +13,6 @@ minimumReleaseAgeExclude:
   # Patched version for GHSA-ghv9-86vm-4v8m; remove after 2026-12-05 18:49 UTC.
   - "cross-spawn@7.1.0"
 
-# Temporary audit exception; mirrors osv-scanner.toml (which carries the
-# expiry date). Remove when a patched picomatch (> 4.0.7) is released.
-auditConfig:
-  ignoreGhsas:
-    - GHSA-fc5q-39xc-vjpf # picomatch ReDoS, no fix available; dev tooling only
-
 overrides:
   "@effect/platform": 0.97.2
   "@midnight-ntwrk/credential-compact": 1.0.0-rc1
