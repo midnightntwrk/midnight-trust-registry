@@ -1,3 +1,4 @@
+import { MidnightNetwork } from "@midnightntwrk/midnight-did";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
@@ -60,6 +61,7 @@ const startCase = async (context, role, label) => {
     evidenceVerifierMethodId: harness.evidenceVerifier.keyIds[0].split("#")[1],
   });
   const signingPorts = await createApplicationVpIntakePorts({
+    expectedNetwork: MidnightNetwork.Undeployed,
     resolver: signingFixture.input.resolver,
     family: signingFixture.input.family,
     signer: signingFixture.signer,
@@ -137,6 +139,7 @@ const startCase = async (context, role, label) => {
       scope, ...overrides,
     });
     verificationPorts = await createApplicationVpIntakePorts({
+      expectedNetwork: MidnightNetwork.Undeployed,
       resolver: proof.input.resolver, family: proof.input.family, signer: proof.signer,
     });
     const submission = {

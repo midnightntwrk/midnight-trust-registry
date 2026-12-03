@@ -1,3 +1,4 @@
+import { MidnightNetwork } from "@midnightntwrk/midnight-did";
 import assert from "node:assert/strict";
 import { Buffer } from "node:buffer";
 
@@ -110,6 +111,7 @@ const signed = {
 };
 const verifyAccreditation = (assertion, overrides = {}) =>
   challengeService.verifyAndConsumeAccreditedAssertion({
+    expectedNetwork: MidnightNetwork.Undeployed,
     binding,
     nonce: challenge.nonce,
     signed: assertion,

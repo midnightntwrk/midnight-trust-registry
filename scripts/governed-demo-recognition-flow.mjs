@@ -1,3 +1,4 @@
+import { MidnightNetwork } from "@midnightntwrk/midnight-did";
 import assert from "node:assert/strict";
 import { Buffer } from "node:buffer";
 import { signJubjubDigestFromSeed } from "@midnightntwrk/midnight-did-jubjub-schnorr";
@@ -92,6 +93,7 @@ export async function runGovernedRecognitionFlow(matrix, {
   };
   const verifyRecognitionChallenge = (signed, overrides = {}) =>
     recognitionChallengeService.verifyAndConsumeAccreditedAssertion({
+      expectedNetwork: MidnightNetwork.Undeployed,
       binding: recognitionChallengeBinding,
       nonce: recognitionChallenge.nonce,
       signed,

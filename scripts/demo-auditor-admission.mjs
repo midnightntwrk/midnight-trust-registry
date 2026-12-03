@@ -1,3 +1,4 @@
+import { MidnightNetwork } from "@midnightntwrk/midnight-did";
 import assert from "node:assert/strict";
 import { Buffer } from "node:buffer";
 import { randomBytes, timingSafeEqual } from "node:crypto";
@@ -141,6 +142,7 @@ export async function startHost(port, staticDir = fileURLToPath(new URL("../pack
     workspace, applications: [], consumedNonces: [],
   }, evidenceVerifierDid, fixture.input.resolver);
   const ports = await createApplicationVpIntakePorts({
+    expectedNetwork: MidnightNetwork.Undeployed,
     resolver: fixture.input.resolver,
     family: fixture.family,
     signer: fixture.signer,
