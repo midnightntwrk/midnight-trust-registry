@@ -899,6 +899,7 @@ try {
       nonce: challenge.nonce,
       evaluatedAtMs: VP_FIXTURE_TIME_MS,
       resolver: proof.input.resolver,
+      expectedNetwork: MidnightNetwork.Undeployed,
     };
     assert.equal(await verifyApplicationStatusDecisionWitness(audit), true);
     statusWitnessAuditedRoles.push(spec.role);
