@@ -1,12 +1,14 @@
+import { MidnightNetwork } from "@midnightntwrk/midnight-did";
+import { parseMidnightDID } from "@midnightntwrk/midnight-did";
 import { Buffer } from "node:buffer";
 
 import {
   resolveMidnightDIDMethodBinding,
   signMidnightDIDCredentialProof,
   signMidnightDIDPresentationProof,
-} from "@midnight-ntwrk/credential-did-midnight";
-import { parseMidnightDIDString } from "@midnight-ntwrk/midnight-did";
-import { signJubjubDigest } from "@midnight-ntwrk/midnight-did-jubjub-schnorr";
+} from "@midnightntwrk/credential-did-midnight";
+import { parseMidnightDIDString } from "@midnightntwrk/midnight-did";
+import { signJubjubDigest } from "@midnightntwrk/midnight-did-jubjub-schnorr";
 import { encodeJubjubSignature } from "@midnightntwrk/trust-registry-contract";
 import { canonicalizeJson, computeAuthorizationScopeCommitment, issuerGovernedResourceId, sha256Hex } from "@midnightntwrk/trust-registry-domain";
 import { describe, expect, it, vi } from "vitest";
@@ -48,6 +50,7 @@ async function signedSubmission(credentialChanges: Record<string, unknown> = {})
     origin: oldPresentation.audience,
   });
   const issuerMethod = await resolveMidnightDIDMethodBinding({
+    expectedNetwork: parseMidnightDID(parseMidnightDIDString(fixture.material.issuerDid)).network,
     resolver: fixture.input.resolver,
     did: parseMidnightDIDString(fixture.material.issuerDid),
     verificationMethodId: fixture.material.issuerMethodId,
@@ -78,7 +81,7 @@ async function signedSubmission(credentialChanges: Record<string, unknown> = {})
     ...fixture.signedStatusAttestation.statement,
     credentialBodyRoot: hex(credentialBodyRoot),
   };
-  const statusSource = vi.fn(createAttestedApplicationStatusSource({
+  const statusSource = vi.fn(createAttestedApplicationStatusSource({ expectedNetwork: MidnightNetwork.Undeployed,
     resolver: fixture.input.resolver,
     fetchAttestation: async () => ({
       statement: statusStatement,
@@ -90,7 +93,7 @@ async function signedSubmission(credentialChanges: Record<string, unknown> = {})
       },
     }),
   }));
-  const family = createCanonicalApplicationVpFamilyAdapter({
+  const family = createCanonicalApplicationVpFamilyAdapter({ expectedNetwork: MidnightNetwork.Undeployed,
     resolver: fixture.input.resolver,
     expectedCredentialSchemaId: "schema:vp-application:v1",
     expectedIssuerScopeCommitment: issuerScopeCommitment,
@@ -112,7 +115,7 @@ describe("canonical application VP family", () => {
   it("plugs signed canonical bodies into the qualified intake and evidence ports", async () => {
     const { input, signer } = await signedSubmission();
     if (input.scope.role !== "issuer") throw new Error("Expected issuer scope");
-    const ports = await createQualifiedApplicationVpIntakePorts({
+    const ports = await createQualifiedApplicationVpIntakePorts({ expectedNetwork: MidnightNetwork.Undeployed,
       resolver: input.resolver,
       family: input.family,
       signer,
@@ -244,6 +247,7 @@ describe("canonical application VP family", () => {
     };
     const config = {
       resolver: input.resolver,
+      expectedNetwork: MidnightNetwork.Undeployed,
       selection,
       readers: {} as Parameters<typeof createGovernedCanonicalApplicationVpFamilyAdapter>[0]["readers"],
       loadEvidence: async () => null,

@@ -1,9 +1,9 @@
 import { Buffer } from "node:buffer";
 
-import { pureCircuits } from "@midnight-ntwrk/credential-compact";
-import type { MidnightDIDMethodBinding } from "@midnight-ntwrk/credential-did-midnight";
-import { parseMidnightDIDDocument } from "@midnight-ntwrk/midnight-did";
-import { encodeJubjubJwkCoordinate } from "@midnight-ntwrk/midnight-did-domain";
+import { pureCircuits } from "@midnightntwrk/credential-compact";
+import type { MidnightDIDMethodBinding } from "@midnightntwrk/credential-did-midnight";
+import { parseMidnightDIDDocument } from "@midnightntwrk/midnight-did";
+import { encodeJubjubJwkCoordinate } from "@midnightntwrk/midnight-did-domain";
 import type { DidStateObservation, TrustedDecisionEvidenceReaders } from "@midnightntwrk/trust-registry-client";
 import {
   VcAuthorityKeyStatus,

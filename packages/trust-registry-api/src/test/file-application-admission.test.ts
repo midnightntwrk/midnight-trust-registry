@@ -1,3 +1,4 @@
+import { MidnightNetwork } from "@midnightntwrk/midnight-did";
 import { Buffer } from "node:buffer";
 import { chmod, mkdtemp, readFile, rm, stat, symlink, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -5,7 +6,7 @@ import { join } from "node:path";
 
 import { createOperatorWorkspace } from "@midnightntwrk/trust-registry-cli";
 import { TrustRegistrySimulatorClient } from "@midnightntwrk/trust-registry-client/simulator";
-import { deriveJubjubPublicKeyFromSeed, encodeJubjubSignature, signJubjubDigest, signJubjubPayloadFromSeed } from "@midnight-ntwrk/midnight-did-jubjub-schnorr";
+import { deriveJubjubPublicKeyFromSeed, encodeJubjubSignature, signJubjubDigest, signJubjubPayloadFromSeed } from "@midnightntwrk/midnight-did-jubjub-schnorr";
 import { bytes32Commitment } from "@midnightntwrk/trust-registry-client";
 import {
   computeAuthorizationScopeCommitment,
@@ -203,7 +204,7 @@ describe("file application admission store", () => {
       nonce: VP_FIXTURE_NONCE,
       signed: scenario.signedStatusAttestation,
     });
-    const source = createAttestedApplicationStatusSource({
+    const source = createAttestedApplicationStatusSource({ expectedNetwork: MidnightNetwork.Undeployed,
       resolver: scenario.input.resolver,
       fetchAttestation: async () => scenario.signedStatusAttestation,
     });
@@ -272,6 +273,7 @@ describe("file application admission store", () => {
       verifyEvidenceSignature,
       statusPolicyBinding: scenario.fixtureStatusPolicyBinding,
       resolver: scenario.input.resolver,
+      expectedNetwork: MidnightNetwork.Undeployed,
       fetchFreshAttestation: async () => freshSigned,
       freshNonce,
       trustedTimeMs: VP_FIXTURE_TIME_MS,
@@ -298,6 +300,7 @@ describe("file application admission store", () => {
       readAuthorizedVerifiers: async () => [harness.evidenceVerifier],
       verifyEvidenceSignature,
       resolver: scenario.input.resolver,
+      expectedNetwork: MidnightNetwork.Undeployed,
       fetchFreshAttestation: async () => freshSigned,
       readFreshNonce: async () => freshNonce,
     } satisfies Parameters<typeof createCapturedIssuerLiveEvidenceVerifier>[0];

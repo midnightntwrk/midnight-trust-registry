@@ -5,9 +5,9 @@ import {
   type Proof,
   type SignerAuthorizationAuthority,
   type AuthorizedSignerDescriptor,
-} from "@midnight-ntwrk/credential-compact";
-import { midnightDIDMethodId, type MidnightDIDMethodBinding } from "@midnight-ntwrk/credential-did-midnight";
-import { parseMidnightDID, parseMidnightDIDString } from "@midnight-ntwrk/midnight-did-domain";
+} from "@midnightntwrk/credential-compact";
+import { midnightDIDMethodId, type MidnightDIDMethodBinding } from "@midnightntwrk/credential-did-midnight";
+import { parseMidnightDID, parseMidnightDIDString } from "@midnightntwrk/midnight-did-domain";
 import { pureCircuits as registryPureCircuits } from "@midnightntwrk/trust-registry-contract";
 import type { TrustedDecisionEvidenceReaders } from "@midnightntwrk/trust-registry-client";
 import { sha256Hex, type DecisionEvidenceSelection } from "@midnightntwrk/trust-registry-domain";

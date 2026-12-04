@@ -1,3 +1,4 @@
+import { MidnightNetwork } from "@midnightntwrk/midnight-did";
 import assert from "node:assert/strict";
 import { Buffer } from "node:buffer";
 import { randomBytes, timingSafeEqual } from "node:crypto";
@@ -319,6 +320,7 @@ const signerFixture = await createApplicationVpScenarioFixture(VP_FIXTURE_NONCE,
   evidenceVerifierMethodId: harness.evidenceVerifier.keyIds[0].split("#")[1],
 });
 const signingPorts = await createApplicationVpIntakePorts({
+  expectedNetwork: MidnightNetwork.Undeployed,
   resolver: signerFixture.input.resolver,
   family: signerFixture.input.family,
   signer: signerFixture.signer,
@@ -821,6 +823,7 @@ try {
           ...invalid,
         });
         vpPortsByApplication.set(applicationId, await createApplicationVpIntakePorts({
+          expectedNetwork: MidnightNetwork.Undeployed,
           resolver: wrongProof.input.resolver,
           family: wrongProof.input.family,
           signer: wrongProof.signer,
@@ -848,6 +851,7 @@ try {
     if (spec.role === "issuer") issuerVpFixture = proof;
     if (spec.role === "verifier") verifierVpFixture = proof;
     vpPortsByApplication.set(applicationId, await createApplicationVpIntakePorts({
+      expectedNetwork: MidnightNetwork.Undeployed,
       resolver: proof.input.resolver,
       family: proof.input.family,
       signer: proof.signer,
@@ -895,6 +899,7 @@ try {
       nonce: challenge.nonce,
       evaluatedAtMs: VP_FIXTURE_TIME_MS,
       resolver: proof.input.resolver,
+      expectedNetwork: MidnightNetwork.Undeployed,
     };
     assert.equal(await verifyApplicationStatusDecisionWitness(audit), true);
     statusWitnessAuditedRoles.push(spec.role);

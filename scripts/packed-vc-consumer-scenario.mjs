@@ -11,7 +11,7 @@ import {
   pureCircuits,
   SignerRole,
   VerificationRelationship,
-} from "@midnight-ntwrk/credential-compact";
+} from "@midnightntwrk/credential-compact";
 import {
   deriveJubjubPublicKey,
   deriveJubjubPublicKeyFromSeed,
@@ -66,7 +66,7 @@ const fixture = fileURLToPath(import.meta.resolve(
   "@midnightntwrk/trust-registry-integration/fixtures/vc-authority-consumer.compact",
 ));
 const vcCompactRoot = dirname(fileURLToPath(import.meta.resolve(
-  "@midnight-ntwrk/credential-compact/credentials/composable.compact",
+  "@midnightntwrk/credential-compact/credentials/composable.compact",
 )));
 const cacheRoot = join(process.cwd(), "node_modules/.cache");
 mkdirSync(cacheRoot, { recursive: true });

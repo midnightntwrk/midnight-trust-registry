@@ -1,6 +1,6 @@
 import { Buffer } from "node:buffer";
 
-import { decodeJubjubJwkCoordinate } from "@midnight-ntwrk/midnight-did-domain";
+import { decodeJubjubJwkCoordinate } from "@midnightntwrk/midnight-did-domain";
 import {
   verifyDecisionEvidenceWithTrustedReaders,
   type TrustedDecisionEvidenceReaders,

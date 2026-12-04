@@ -1,3 +1,4 @@
+import { MidnightNetwork } from "@midnightntwrk/midnight-did";
 import assert from "node:assert/strict";
 import { Buffer } from "node:buffer";
 import { execFile } from "node:child_process";
@@ -10,7 +11,7 @@ import {
   encodeJubjubSignature,
   payloadToJubjubDigest,
   signJubjubDigest,
-} from "@midnight-ntwrk/midnight-did-jubjub-schnorr";
+} from "@midnightntwrk/midnight-did-jubjub-schnorr";
 import {
   deriveJubjubPublicKeyFromSeed,
   encodeJubjubSignature as encodeGovernanceSignature,
@@ -194,6 +195,7 @@ const fixtureOptions = {
 };
 const resolverFixture = await createApplicationVpScenarioFixture(VP_FIXTURE_NONCE, fixtureOptions);
 const signingPorts = await createApplicationVpIntakePorts({
+  expectedNetwork: MidnightNetwork.Undeployed,
   resolver: resolverFixture.input.resolver,
   family: resolverFixture.input.family,
   signer: resolverFixture.signer,
@@ -341,6 +343,7 @@ const serverOptions = {
     verifyPresentation: async (presentation, context) => {
       if (currentProof === undefined || trustedVpOrigin === undefined) throw new Error("VP proof or host origin not supplied");
       const ports = await createQualifiedApplicationVpIntakePorts({
+        expectedNetwork: MidnightNetwork.Undeployed,
         resolver: currentProof.input.resolver,
         family: currentProof.input.family,
         signer: currentProof.signer,

@@ -1,6 +1,6 @@
 import { randomBytes } from "node:crypto";
 
-import type { MidnightDIDResolverInterface } from "@midnight-ntwrk/midnight-did";
+import type { MidnightDIDResolverInterface, MidnightNetwork } from "@midnightntwrk/midnight-did";
 import {
   compareRfc3339Instants,
   DidSchema,
@@ -110,6 +110,7 @@ export class RecognitionAuthorityChallengeService {
     nonce: string;
     signed: SignedRecognitionAuthorityAssertion;
     resolver: Pick<MidnightDIDResolverInterface, "resolveResult">;
+    expectedNetwork: MidnightNetwork;
   }): Promise<VerifiedRecognitionAuthorityAssertion> {
     const result = await this.verifyThenConsume(input, async () => null);
     return result.authority;
@@ -127,6 +128,7 @@ export class RecognitionAuthorityChallengeService {
     }>;
     admissionStore?: RecognitionAdmissionStore;
     resolver: Pick<MidnightDIDResolverInterface, "resolveResult">;
+    expectedNetwork: MidnightNetwork;
     statusSource: RecognitionAccreditationStatusSource;
   }): Promise<{
     authority: VerifiedRecognitionAuthorityAssertion;
@@ -192,6 +194,7 @@ export class RecognitionAuthorityChallengeService {
         nonce: input.nonce,
         evaluatedAtMs,
         resolver: input.resolver,
+        expectedNetwork: input.expectedNetwork,
         statusSource: input.statusSource,
       });
       return accreditation;
@@ -229,6 +232,7 @@ export class RecognitionAuthorityChallengeService {
     nonce: string;
     signed: SignedRecognitionAuthorityAssertion;
     resolver: Pick<MidnightDIDResolverInterface, "resolveResult">;
+    expectedNetwork: MidnightNetwork;
   }, verifyEvidence: (
     authority: VerifiedRecognitionAuthorityAssertion,
     evaluatedAtMs: number,
@@ -263,6 +267,7 @@ export class RecognitionAuthorityChallengeService {
       signed: input.signed,
       expected: { ...binding, challengeHash, evaluatedAtMs: nowMs },
       resolver: input.resolver,
+      expectedNetwork: input.expectedNetwork,
     });
     if (compareRfc3339Instants(verified.statement.issuedAt, new Date(window.issuedAtMs).toISOString()) < 0
       || compareRfc3339Instants(verified.statement.issuedAt, new Date(nowMs).toISOString()) > 0

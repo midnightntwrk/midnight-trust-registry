@@ -179,7 +179,7 @@ test("candidate manifest binds signed source inputs and exact package bytes", ()
   roots.push(root);
   put(root, "package.json", JSON.stringify({
     version: "0.1.0", packageManager: "pnpm@10.34.1",
-    dependencies: { "@midnight-ntwrk/midnight-did": "0.7.0", "@midnight-ntwrk/credential-compact": "0.2.0" },
+    dependencies: { "@midnightntwrk/midnight-did": "0.7.0", "@midnightntwrk/credential-compact": "0.2.0" },
   }));
   put(root, ".compact-version", "0.31.1\n");
   put(root, "pnpm-lock.yaml", "lock-test\n");
@@ -203,8 +203,8 @@ test("candidate manifest binds signed source inputs and exact package bytes", ()
   assert.equal(manifest.compactCompilerVersion, "0.31.1");
   assert.equal(manifest.lockfileSha256, createHash("sha256").update("lock-test\n").digest("hex"));
   assert.deepEqual(manifest.identityDependencies, {
-    "@midnight-ntwrk/credential-compact": "0.2.0",
-    "@midnight-ntwrk/midnight-did": "0.7.0",
+    "@midnightntwrk/credential-compact": "0.2.0",
+    "@midnightntwrk/midnight-did": "0.7.0",
   });
   assert.deepEqual(manifest.packages.map(({ publication }) => publication), ["npm", "local-only"]);
   const verifierHash = createHash("sha256").update("verifier-a\n").digest("hex");

@@ -9,8 +9,8 @@ const BLOCK = `0x${"a".repeat(64)}`;
 const KEY = {
   kty: "EC" as const,
   crv: "Jubjub" as const,
-  x: `${"A".repeat(42)}Q`,
-  y: `${"B".repeat(42)}g`,
+  x: "CMDAv-iMOlRBRri5B4XolF16-KTSS_fRExMqU7w2CIE",
+  y: "Mu2yluP21UaUJ03HY6FAj9sTCZJuDO2OF3femSe-PAg",
 };
 
 const issuerClaim: DecisionEvidence["didMethod"] = {
@@ -136,7 +136,10 @@ describe("decision evidence DID observation", () => {
         ...observation(),
         didDocument: {
           ...document(),
-          verificationMethod: [{ ...document().verificationMethod[0], publicKeyJwk: { ...KEY, x: `${"C".repeat(42)}Q` } }],
+          verificationMethod: [{ ...document().verificationMethod[0], publicKeyJwk: {
+            ...KEY, x: "PqXEZzoSHKNe037jsXL17gQxXGV_vjdfUS3-oxjVb-U",
+            y: "VxN7g-pu209499MNP2Fss7mqbo5AgIQTwQzqONUMVcs",
+          } }],
         },
       },
       "devnet",

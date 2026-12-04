@@ -1,4 +1,4 @@
-import type { MidnightDIDResolverInterface } from "@midnight-ntwrk/midnight-did";
+import type { MidnightDIDResolverInterface, MidnightNetwork } from "@midnightntwrk/midnight-did";
 import {
   ApplicationEvidenceEvaluationTimeSchema,
   HashHexSchema,
@@ -32,6 +32,7 @@ export async function refreshCapturedApplicationStatus(input: {
   witness: CapturedApplicationStatusWitness;
   binding: IssuerStatusPolicyBinding;
   resolver: Pick<MidnightDIDResolverInterface, "resolveResult">;
+  expectedNetwork: MidnightNetwork;
   fetchFreshAttestation: Parameters<typeof createAttestedApplicationStatusSource>[0]["fetchAttestation"];
   freshNonce: string;
   trustedTimeMs: number;
@@ -61,9 +62,11 @@ export async function refreshCapturedApplicationStatus(input: {
     nonce: witness.nonce,
     evaluatedAtMs: Date.parse(verifiedAt),
     resolver: input.resolver,
+    expectedNetwork: input.expectedNetwork,
   });
   const current = await createAttestedApplicationStatusSource({
     resolver: input.resolver,
+    expectedNetwork: input.expectedNetwork,
     fetchAttestation: input.fetchFreshAttestation,
   })({
     material: witness.material,

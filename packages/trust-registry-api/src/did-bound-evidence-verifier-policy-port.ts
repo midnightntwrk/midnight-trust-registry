@@ -1,6 +1,6 @@
 import { Buffer } from "node:buffer";
 
-import { MidnightNetwork } from "@midnight-ntwrk/midnight-did";
+import { MidnightNetwork } from "@midnightntwrk/midnight-did";
 import {
   computeCreateEvidenceVerifierKeyPayloadHash,
   computeRotateEvidenceVerifierKeyPayloadHash,

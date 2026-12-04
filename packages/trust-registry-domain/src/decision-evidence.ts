@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { decodeJubjubJwkCoordinate } from "@midnight-ntwrk/midnight-did-domain";
+import { decodeJubjubJwkCoordinate } from "@midnightntwrk/midnight-did-domain";
 
 import { computeAuthorizationStatementLeafHash, computeMerkleRootFromProof } from "./evidence-bundle.js";
 import { HashHexSchema, ScopedIdentifierSchema } from "./ids.js";

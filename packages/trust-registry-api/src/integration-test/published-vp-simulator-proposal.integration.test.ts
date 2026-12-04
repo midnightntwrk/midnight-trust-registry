@@ -1,3 +1,4 @@
+import { MidnightNetwork } from "@midnightntwrk/midnight-did";
 import { Buffer } from "node:buffer";
 
 import { describe, expect, it } from "vitest";
@@ -92,7 +93,7 @@ describe("published VP proof to governed issuer decision", () => {
       evidenceVerifierDid: harness.evidenceVerifier.did,
       evidenceVerifierMethodId: harness.evidenceVerifier.keyIds[0]!.split("#")[1]!,
     });
-    const ports = await createApplicationVpIntakePorts({
+    const ports = await createApplicationVpIntakePorts({ expectedNetwork: MidnightNetwork.Undeployed,
       resolver: proof.input.resolver,
       family: proof.input.family,
       signer: proof.signer,
@@ -121,7 +122,7 @@ describe("published VP proof to governed issuer decision", () => {
       },
     };
 
-    const wrongChallenge = await createApplicationVpIntakePorts({
+    const wrongChallenge = await createApplicationVpIntakePorts({ expectedNetwork: MidnightNetwork.Undeployed,
       resolver: proof.input.resolver,
       family: {
         ...proof.input.family,
@@ -138,7 +139,7 @@ describe("published VP proof to governed issuer decision", () => {
     await expect(consumeChallengeAndSubmitApplication({
       ...input, ...wrongChallenge,
     })).rejects.toMatchObject({ category: "invalid_presentation" });
-    const wrongScope = await createApplicationVpIntakePorts({
+    const wrongScope = await createApplicationVpIntakePorts({ expectedNetwork: MidnightNetwork.Undeployed,
       resolver: proof.input.resolver,
       family: {
         ...proof.input.family,

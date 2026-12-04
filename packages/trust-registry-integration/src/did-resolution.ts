@@ -6,8 +6,8 @@ import {
   parseMidnightDID,
   parseMidnightDIDString,
   type MidnightLedgerState,
-} from "@midnight-ntwrk/midnight-did";
-import { deriveJubjubPublicKeyFromSeed } from "@midnight-ntwrk/midnight-did-jubjub-schnorr";
+} from "@midnightntwrk/midnight-did";
+import { deriveJubjubPublicKeyFromSeed } from "@midnightntwrk/midnight-did-jubjub-schnorr";
 
 type IterableWithIsEmpty<T> = Iterable<T> & {
   isEmpty(): boolean;

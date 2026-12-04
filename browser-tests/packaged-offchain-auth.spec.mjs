@@ -6,7 +6,7 @@ import { cp, mkdir, mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
-import { createLongFormOffchainMidnightDIDString, CurveType, KeyType } from "@midnight-ntwrk/midnight-did-domain";
+import { createLongFormOffchainMidnightDIDString, CurveType, KeyType } from "@midnightntwrk/midnight-did-domain";
 
 import { test, expect } from "./offline-browser-fixture.mjs";
 import { createOperatorWorkspace, writeWorkspaceToFile } from "../packages/trust-registry-cli/dist/index.js";

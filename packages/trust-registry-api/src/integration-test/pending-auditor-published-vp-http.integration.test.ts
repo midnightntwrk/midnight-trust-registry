@@ -1,8 +1,9 @@
+import { MidnightNetwork } from "@midnightntwrk/midnight-did";
 import { Buffer } from "node:buffer";
 import type { Server } from "node:http";
 
 import { createOperatorWorkspace } from "@midnightntwrk/trust-registry-cli";
-import { encodeJubjubSignature, payloadToJubjubDigest, signJubjubDigest } from "@midnight-ntwrk/midnight-did-jubjub-schnorr";
+import { encodeJubjubSignature, payloadToJubjubDigest, signJubjubDigest } from "@midnightntwrk/midnight-did-jubjub-schnorr";
 import {
   ActorAuthenticationChallengeSchema,
   actorAuthenticationDigestBytes,
@@ -72,7 +73,7 @@ describe("auditor signed apply through published DID/VC/VP HTTP intake", () => {
     const registration = new InMemoryPendingApplicationRegistrationPort({
       workspace, applications: [], consumedNonces: [],
     }, evidenceVerifierDid, fixture.input.resolver);
-    const ports = await createApplicationVpIntakePorts({
+    const ports = await createApplicationVpIntakePorts({ expectedNetwork: MidnightNetwork.Undeployed,
       resolver: fixture.input.resolver,
       family: fixture.family,
       signer: fixture.signer,
@@ -105,7 +106,7 @@ describe("auditor signed apply through published DID/VC/VP HTTP intake", () => {
           if (server === undefined) throw new Error("HTTP host is not listening");
           const address = server.address();
           if (address === null || typeof address === "string") throw new Error("TCP address expected");
-          const qualified = await createQualifiedApplicationVpIntakePorts({
+          const qualified = await createQualifiedApplicationVpIntakePorts({ expectedNetwork: MidnightNetwork.Undeployed,
             resolver: fixture.input.resolver,
             family: fixture.family,
             signer: fixture.signer,

@@ -1,4 +1,4 @@
-import { parseMidnightDIDString } from "@midnight-ntwrk/midnight-did";
+import { parseMidnightDIDString } from "@midnightntwrk/midnight-did";
 import {
   CurveType,
   decodeJubjubJwkCoordinate,
@@ -9,7 +9,7 @@ import {
   type DIDDocumentMetadata,
   type DIDKeyID,
   type VerificationMethod,
-} from "@midnight-ntwrk/midnight-did-domain";
+} from "@midnightntwrk/midnight-did-domain";
 
 type MidnightDID = ReturnType<typeof parseMidnightDIDString>;
 

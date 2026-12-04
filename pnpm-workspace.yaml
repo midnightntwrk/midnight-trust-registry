@@ -15,12 +15,12 @@ minimumReleaseAgeExclude:
 
 overrides:
   "@effect/platform": 0.97.2
-  "@midnight-ntwrk/credential-compact": 1.0.0-rc1
-  "@midnight-ntwrk/credential-did-midnight": 1.0.0-rc1
-  "@midnight-ntwrk/midnight-did": 1.0.0-rc1
-  "@midnight-ntwrk/midnight-did-contract": 1.0.0-rc1
-  "@midnight-ntwrk/midnight-did-domain": 1.0.0-rc1
-  "@midnight-ntwrk/midnight-did-jubjub-schnorr": 1.0.0-rc1
+  "@midnightntwrk/credential-compact": 1.0.0
+  "@midnightntwrk/credential-did-midnight": 1.0.0
+  "@midnightntwrk/midnight-did": 1.0.0
+  "@midnightntwrk/midnight-did-contract": 1.0.0
+  "@midnightntwrk/midnight-did-domain": 1.0.0
+  "@midnightntwrk/midnight-did-jubjub-schnorr": 1.0.0
   "vitest>vite": 7.3.8
   "vitepress>vite": 6.4.6
   "esbuild@<0.25.0": 0.28.2

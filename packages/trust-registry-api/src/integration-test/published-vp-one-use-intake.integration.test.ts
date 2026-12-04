@@ -1,3 +1,4 @@
+import { MidnightNetwork } from "@midnightntwrk/midnight-did";
 import { describe, expect, it, vi } from "vitest";
 
 import {
@@ -41,7 +42,7 @@ describe("published VP proof through one-use application intake", () => {
     const issued = await service.issue(binding);
     const fixture = await createApplicationVpScenarioFixture(issued.nonce);
     const signer = fixture.signer;
-    const ports = await createQualifiedApplicationVpIntakePorts({
+    const ports = await createQualifiedApplicationVpIntakePorts({ expectedNetwork: MidnightNetwork.Undeployed,
       resolver: fixture.input.resolver,
       family: fixture.input.family,
       signer,
@@ -71,7 +72,7 @@ describe("published VP proof through one-use application intake", () => {
     const wrongAudience = await createApplicationVpScenarioFixture(issued.nonce, {
       presentationContext: { audience: "https://other.example" },
     });
-    const wrongPorts = await createQualifiedApplicationVpIntakePorts({
+    const wrongPorts = await createQualifiedApplicationVpIntakePorts({ expectedNetwork: MidnightNetwork.Undeployed,
       resolver: wrongAudience.input.resolver,
       family: wrongAudience.input.family,
       signer: wrongAudience.signer,
@@ -122,7 +123,7 @@ describe("published VP proof through one-use application intake", () => {
       return signature;
     });
     const signer = { ...fixture.signer, signCommitment };
-    const ports = await createApplicationVpIntakePorts({
+    const ports = await createApplicationVpIntakePorts({ expectedNetwork: MidnightNetwork.Undeployed,
       resolver: fixture.input.resolver,
       family: fixture.input.family,
       signer,
