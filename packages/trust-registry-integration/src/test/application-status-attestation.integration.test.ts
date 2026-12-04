@@ -189,7 +189,7 @@ describe("DID-signed application status attestation", () => {
     const source = createAttestedApplicationStatusSource({
       resolver, fetchAttestation: async () => forged,
     });
-    await expect(source(request)).rejects.toThrow(/signature or DID binding is invalid/u);
+    await expect(source(request)).rejects.toThrow(/signature or DID binding is invalid|non-identity point/u);
   });
 
   it.each([

@@ -102,6 +102,6 @@ describe("policy-pinned signed recognition status", () => {
       statusHandleCommitment: fixture.claims.statusHandleCommitment,
       evaluatedAtMs: NOW,
       nonce: fixture.input.nonce,
-    })).rejects.toThrow(/signature is invalid/u);
+    })).rejects.toThrow(/signature is invalid|non-identity point/u);
   });
 });

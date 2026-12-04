@@ -12,6 +12,10 @@ const publicKey = deriveJubjubPublicKeyFromSeed(seed);
 const signed = signJubjubDigestFromSeed(seed, digest);
 const hex = (signature: typeof signed): string =>
   `0x${Buffer.from(encodeJubjubSignature(signature)).toString("hex")}`;
+const rawHex = (signature: typeof signed): string =>
+  `0x${[signature.announcement.x, signature.announcement.y, signature.response]
+    .map((part) => part.toString(16).padStart(64, "0"))
+    .join("")}`;
 
 describe("DID-resolved Jubjub signature verification", () => {
   it("accepts a canonical signature under a prime-order key", () => {
@@ -30,17 +34,17 @@ describe("DID-resolved Jubjub signature verification", () => {
   });
 
   it("rejects noncanonical and malformed signatures without runtime errors", () => {
-    expect(verifyDidJubjubSignature(publicKey, digest, hex({
+    expect(verifyDidJubjubSignature(publicKey, digest, rawHex({
       ...signed, announcement: { x: 0n, y: 1n },
     }))).toBe(false);
-    expect(verifyDidJubjubSignature(publicKey, digest, hex({
+    expect(verifyDidJubjubSignature(publicKey, digest, rawHex({
       ...signed,
       announcement: {
         x: 0n,
         y: 52435875175126190479447740508185965837690552500527637822603658699938581184512n,
       },
     }))).toBe(false);
-    expect(verifyDidJubjubSignature(publicKey, digest, hex({
+    expect(verifyDidJubjubSignature(publicKey, digest, rawHex({
       ...signed, response: signed.response + JUBJUB_ORDER,
     }))).toBe(false);
     expect(verifyDidJubjubSignature(publicKey, digest, hex(signed).slice(0, -1))).toBe(false);
