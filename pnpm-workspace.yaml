@@ -10,8 +10,8 @@ blockExoticSubdeps: true
 minimumReleaseAge: 10080
 trustPolicy: no-downgrade
 minimumReleaseAgeExclude:
-  # Patched version for GHSA-ghv9-86vm-4v8m; remove after 2026-12-05 18:49 UTC.
-  - "cross-spawn@7.1.0"
+  # Patched version for GHSA-3924-r96c-gp9w; remove after 2026-12-07 19:40 UTC.
+  - "minimatch@11.0.10"
 
 overrides:
   "@effect/platform": 0.97.2
@@ -34,6 +34,6 @@ overrides:
   "ws@>=8.0.0 <8.23.0": 8.23.0
   "follow-redirects@>=1.16.0 <1.16.2": 1.16.3
   "glob@>=9.0.0 <14.0.2": 14.0.6
-  "minimatch@<11.0.1": 11.0.9
-  "cross-spawn@>=7.0.0 <7.1.0": 7.1.0
+  "minimatch@<11.0.10": 11.0.10
+  "cross-spawn@>=7.0.0 <7.1.1": 7.1.2
   "dompurify@<3.5.0": 3.5.0
