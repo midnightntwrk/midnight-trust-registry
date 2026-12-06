@@ -374,10 +374,7 @@ describe("trust registry local simulator integration", () => {
         "malleated response scalar",
         {
           signature: {
-            value: `0x${Buffer.from(encodeJubjubSignature({
-              ...decodedSignature,
-              response: decodedSignature.response + JUBJUB_ORDER,
-            })).toString("hex")}`,
+            value: `${validEvidence.signature.value.slice(0, -64)}${(decodedSignature.response + JUBJUB_ORDER).toString(16).padStart(64, "0")}`,
           },
         },
         /signature is invalid/,

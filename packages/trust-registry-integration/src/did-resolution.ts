@@ -6,7 +6,8 @@ import {
   parseMidnightDID,
   parseMidnightDIDString,
   type MidnightLedgerState,
-} from "@midnight-ntwrk/midnight-did";
+} from "@midnightntwrk/midnight-did";
+import { deriveJubjubPublicKeyFromSeed } from "@midnightntwrk/midnight-did-jubjub-schnorr";
 
 type IterableWithIsEmpty<T> = Iterable<T> & {
   isEmpty(): boolean;
@@ -99,6 +100,8 @@ export const createMidnightDidLedgerFixture = (
 
   const ledgerState = {
     id: { bytes: bytesFromHex(contractAddress) },
+    controllerPublicKey: deriveJubjubPublicKeyFromSeed(new Uint8Array(32).fill(1)),
+    recoveryAuthorityPublicKey: deriveJubjubPublicKeyFromSeed(new Uint8Array(32).fill(2)),
     version,
     active: true,
     created,

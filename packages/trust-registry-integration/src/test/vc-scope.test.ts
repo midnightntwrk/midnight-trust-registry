@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { pureCircuits } from "@midnight-ntwrk/credential-compact";
+import { pureCircuits } from "@midnightntwrk/credential-compact";
 import { computeAuthorizationScopeCommitment, sha256Hex } from "@midnightntwrk/trust-registry-domain";
 
 import {

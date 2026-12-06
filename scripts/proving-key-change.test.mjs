@@ -50,7 +50,7 @@ test("docs-only workspace additions do not trigger proving, but Midnight overrid
   const before = {
     packages: ["contracts/*", "packages/*"],
     preferWorkspacePackages: true,
-    overrides: { "@midnight-ntwrk/midnight-did-jubjub-schnorr": "0.7.0" },
+    overrides: { "@midnightntwrk/midnight-did-jubjub-schnorr": "0.7.0" },
   };
   const docsOnly = {
     ...before,
@@ -61,7 +61,7 @@ test("docs-only workspace additions do not trigger proving, but Midnight overrid
   assert.equal(provingInputsChanged(["pnpm-workspace.yaml"], "pull_request", false), false);
   assert.equal(workspaceConfigAffectsProving(before, {
     ...docsOnly,
-    overrides: { ...docsOnly.overrides, "@midnight-ntwrk/midnight-did-jubjub-schnorr": "0.8.0" },
+    overrides: { ...docsOnly.overrides, "@midnightntwrk/midnight-did-jubjub-schnorr": "0.8.0" },
   }), true);
   assert.equal(workspaceConfigAffectsProving(before, {
     ...before,

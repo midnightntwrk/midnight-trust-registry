@@ -11,6 +11,7 @@ import {
   materialFromPrivateApplicationStatusWitness,
   refreshCapturedApplicationStatus,
 } from "@midnightntwrk/trust-registry-integration";
+import type { MidnightNetwork } from "@midnightntwrk/midnight-did";
 
 import type { FileApplicationAdmissionStore } from "./file-application-admission.js";
 import { assertProposalAdmissionRecords, type ProposalAdmissionPort } from "./proposal-admission.js";
@@ -29,6 +30,7 @@ export async function verifyCapturedIssuerStatus(input: {
   verifyEvidenceSignature: ApplicationEvidenceSignatureVerifier;
   statusPolicyBinding: IssuerStatusPolicyBinding;
   resolver: Parameters<typeof refreshCapturedApplicationStatus>[0]["resolver"];
+  expectedNetwork: MidnightNetwork;
   fetchFreshAttestation: Parameters<typeof refreshCapturedApplicationStatus>[0]["fetchFreshAttestation"];
   freshNonce: string;
   trustedTimeMs: number;
@@ -61,6 +63,7 @@ export async function verifyCapturedIssuerStatus(input: {
     },
     binding: input.statusPolicyBinding,
     resolver: input.resolver,
+    expectedNetwork: input.expectedNetwork,
     fetchFreshAttestation: input.fetchFreshAttestation,
     freshNonce: input.freshNonce,
     trustedTimeMs: input.trustedTimeMs,
@@ -74,6 +77,7 @@ export function createCapturedIssuerLiveEvidenceVerifier(input: {
   readAuthorizedVerifiers(snapshot: FinalizedIssuerSnapshot): Promise<readonly AuthorizedEvidenceVerifier[]>;
   verifyEvidenceSignature: ApplicationEvidenceSignatureVerifier;
   resolver: Parameters<typeof refreshCapturedApplicationStatus>[0]["resolver"];
+  expectedNetwork: MidnightNetwork;
   fetchFreshAttestation: Parameters<typeof refreshCapturedApplicationStatus>[0]["fetchFreshAttestation"];
   readFreshNonce(): Promise<string>;
 }): LocalIssuerProposalPortDependencies["verifyLiveEvidence"] {
@@ -89,6 +93,7 @@ export function createCapturedIssuerLiveEvidenceVerifier(input: {
       verifyEvidenceSignature: input.verifyEvidenceSignature,
       statusPolicyBinding: terms.statusPolicyBinding,
       resolver: input.resolver,
+      expectedNetwork: input.expectedNetwork,
       fetchFreshAttestation: input.fetchFreshAttestation,
       freshNonce: await input.readFreshNonce(),
       trustedTimeMs,

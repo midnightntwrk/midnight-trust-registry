@@ -277,8 +277,8 @@ export function buildReleaseCandidateManifest(input) {
         .filter(([name]) => name.endsWith(".prover"))
         .map(([name, hash]) => [name.slice(0, -".prover".length), hash])) } }),
     identityDependencies: Object.fromEntries(Object.entries(dependencies)
-      .filter(([name]) => name.startsWith("@midnight-ntwrk/midnight-did")
-        || name.startsWith("@midnight-ntwrk/credential-"))
+      .filter(([name]) => name.startsWith("@midnightntwrk/midnight-did")
+        || name.startsWith("@midnightntwrk/credential-"))
       .sort(([left], [right]) => left.localeCompare(right))),
     packages,
   };
@@ -461,8 +461,8 @@ export function verifyPreparedReleaseCandidate(input) {
   }
   const dependencies = isRecord(packageRoot.dependencies) ? packageRoot.dependencies : {};
   const identityDependencies = Object.fromEntries(Object.entries(dependencies)
-    .filter(([name]) => name.startsWith("@midnight-ntwrk/midnight-did")
-      || name.startsWith("@midnight-ntwrk/credential-"))
+    .filter(([name]) => name.startsWith("@midnightntwrk/midnight-did")
+      || name.startsWith("@midnightntwrk/credential-"))
     .sort(([left], [right]) => left.localeCompare(right)));
   if (manifest.packageVersion !== packageRoot.version
     || manifest.packageManager !== packageRoot.packageManager

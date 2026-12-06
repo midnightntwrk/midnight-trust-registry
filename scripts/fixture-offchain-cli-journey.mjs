@@ -6,7 +6,7 @@ import { cp, mkdir, mkdtemp, readFile, rm, stat, writeFile } from "node:fs/promi
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
-import { createLongFormOffchainMidnightDIDString, CurveType, KeyType } from "@midnight-ntwrk/midnight-did-domain";
+import { createLongFormOffchainMidnightDIDString, CurveType, KeyType } from "@midnightntwrk/midnight-did-domain";
 
 import { createOperatorWorkspace, writeWorkspaceToFile } from "../packages/trust-registry-cli/dist/index.js";
 import { listApplicantApplications, signInActorDid, signOutActorDid } from "@midnightntwrk/trust-registry-client/browser-authentication";

@@ -1,10 +1,11 @@
+import { MidnightNetwork, parseMidnightDID } from "@midnightntwrk/midnight-did";
 import { Buffer } from "node:buffer";
 
 import {
   resolveMidnightDIDMethodBinding,
   signMidnightDIDPresentationProof,
-} from "@midnight-ntwrk/credential-did-midnight";
-import { parseMidnightDIDString } from "@midnight-ntwrk/midnight-did";
+} from "@midnightntwrk/credential-did-midnight";
+import { parseMidnightDIDString } from "@midnightntwrk/midnight-did";
 import {
   deriveJubjubPublicKey,
   deriveJubjubPublicKeyFromSeed,
@@ -50,6 +51,14 @@ async function fixture() {
 }
 
 describe("published VC proof and DID application verifier port", () => {
+  it("rejects a valid Undeployed VP when the host requires Testnet", async () => {
+    const scenario = await createApplicationVpScenarioFixture();
+    await expect(verifyApplicationVp({
+      ...scenario.input,
+      expectedNetwork: MidnightNetwork.Testnet,
+    })).rejects.toMatchObject({ category: "invalid_presentation" });
+  });
+
   it("binds a qualified VP to the host-pinned audience and deployment", async () => {
     const scenario = await createApplicationVpScenarioFixture();
     const qualified = {
@@ -135,7 +144,7 @@ describe("published VC proof and DID application verifier port", () => {
       scopeCommitment: computeAuthorizationScopeCommitment(input.scope),
       governedResource: { type: "credentialFamily", id: issuerGovernedResourceId(input.scope, "credentialFamily") },
     });
-    const ports = await createQualifiedApplicationVpIntakePorts({
+    const ports = await createQualifiedApplicationVpIntakePorts({ expectedNetwork: MidnightNetwork.Undeployed,
       resolver: input.resolver, family: input.family, signer: scenario.signer,
       trustContext: VP_FIXTURE_TRUST_CONTEXT,
     });
@@ -155,7 +164,7 @@ describe("published VC proof and DID application verifier port", () => {
     const signed = scenario.readStatusWitness(challengeHash);
     expect(signed).not.toBeNull();
     expect(scenario.readStatusWitness(sha256Hex("other-challenge"))).toBeNull();
-    await expect(verifyApplicationStatusDecisionWitness({
+    await expect(verifyApplicationStatusDecisionWitness({ expectedNetwork: MidnightNetwork.Undeployed,
       signed,
       expectedCommitment: result.statusDecisionCommitment,
       expectedChallengeHash: challengeHash,
@@ -171,6 +180,7 @@ describe("published VC proof and DID application verifier port", () => {
     const scenario = await createApplicationVpScenarioFixture();
     const did = parseMidnightDIDString(scenario.input.expectedSubjectDid);
     const holderMethod = await resolveMidnightDIDMethodBinding({
+      expectedNetwork: parseMidnightDID(did).network,
       resolver: scenario.input.resolver,
       did,
       verificationMethodId: "#auth-1",
@@ -180,6 +190,7 @@ describe("published VC proof and DID application verifier port", () => {
       holderMethod.verificationMethodRef,
     );
     const assertionMethod = await resolveMidnightDIDMethodBinding({
+      expectedNetwork: parseMidnightDID(did).network,
       resolver: scenario.input.resolver,
       did,
       verificationMethodId: "#assertion-1",
@@ -187,12 +198,14 @@ describe("published VC proof and DID application verifier port", () => {
     });
     expect(scenario.subjectAssertion.method).toEqual(assertionMethod);
     await expect(resolveMidnightDIDMethodBinding({
+      expectedNetwork: parseMidnightDID(did).network,
       resolver: scenario.input.resolver,
       did,
       verificationMethodId: "#auth-1",
       relationship: "assertionMethod",
     })).rejects.toThrow(/not authorized/u);
     await expect(resolveMidnightDIDMethodBinding({
+      expectedNetwork: parseMidnightDID(did).network,
       resolver: scenario.input.resolver,
       did,
       verificationMethodId: "#assertion-1",
@@ -303,7 +316,7 @@ describe("published VC proof and DID application verifier port", () => {
       scopeCommitment: computeAuthorizationScopeCommitment(input.scope),
       governedResource: { type: "credentialFamily", id: issuerGovernedResourceId(input.scope, "credentialFamily") },
     });
-    const ports = await createApplicationVpIntakePorts({
+    const ports = await createApplicationVpIntakePorts({ expectedNetwork: MidnightNetwork.Undeployed,
       resolver: input.resolver, family: input.family, signer,
     });
     const context = { nonce: NONCE, binding, evaluatedAt: new Date(NOW).toISOString() };
@@ -320,12 +333,12 @@ describe("published VC proof and DID application verifier port", () => {
     expect(ports.verifyEvidenceSignature(commitment, signature, { ...authorized, keyIds: [] })).toBe(false);
     expect(JSON.stringify(signature)).not.toContain("private-presentation-payload");
 
-    await expect(createApplicationVpIntakePorts({
+    await expect(createApplicationVpIntakePorts({ expectedNetwork: MidnightNetwork.Undeployed,
       resolver: input.resolver,
       family: input.family,
       signer: { ...signer, did: createMidnightDid("wrong-verifier") },
     })).rejects.toThrow();
-    await expect(createApplicationVpIntakePorts({
+    await expect(createApplicationVpIntakePorts({ expectedNetwork: MidnightNetwork.Undeployed,
       resolver: input.resolver,
       family: input.family,
       signer: { ...signer, publicKey: deriveJubjubPublicKey(31n) },
@@ -333,7 +346,7 @@ describe("published VC proof and DID application verifier port", () => {
     await expect(ports.verifyPresentation(input.submission, {
       ...context, nonce: `0x${"22".repeat(32)}`,
     })).rejects.toMatchObject({ category: "invalid_presentation" });
-    const invalidPorts = await createApplicationVpIntakePorts({
+    const invalidPorts = await createApplicationVpIntakePorts({ expectedNetwork: MidnightNetwork.Undeployed,
       resolver: input.resolver,
       family: input.family,
       signer: {
@@ -356,7 +369,7 @@ describe("published VC proof and DID application verifier port", () => {
       signCommitment: (keyId: Uint8Array, commitment: Uint8Array) =>
         signApplicationEvidenceCommitmentFromSeed(seed, keyId, commitment),
     };
-    const ports = await createApplicationVpIntakePorts({
+    const ports = await createApplicationVpIntakePorts({ expectedNetwork: MidnightNetwork.Undeployed,
       resolver: input.resolver, family: input.family, signer,
     });
     const rotated = createMidnightDidResolver([
@@ -388,7 +401,7 @@ describe("published VC proof and DID application verifier port", () => {
       signCommitment: (keyId: Uint8Array, commitment: Uint8Array) =>
         signApplicationEvidenceCommitmentFromSeed(secondSeed, keyId, commitment),
     };
-    const ports = await createApplicationVpIntakePorts({ resolver, family: input.family, signer });
+    const ports = await createApplicationVpIntakePorts({ expectedNetwork: MidnightNetwork.Undeployed, resolver, family: input.family, signer });
     const commitment = sha256Hex("selected-assertion-method");
     const signature = await ports.signEvidence(commitment);
     expect(ports.verifyEvidenceSignature(commitment, signature, {
@@ -422,7 +435,7 @@ describe("published VC proof and DID application verifier port", () => {
       scopeCommitment: computeAuthorizationScopeCommitment(input.scope),
       governedResource: { type: "credentialFamily", id: issuerGovernedResourceId(input.scope, "credentialFamily") },
     });
-    const verifyPresentation = createApplicationVpIntakeVerifier({
+    const verifyPresentation = createApplicationVpIntakeVerifier({ expectedNetwork: MidnightNetwork.Undeployed,
       resolver: input.resolver,
       family: input.family,
     });
@@ -495,6 +508,7 @@ describe("published VC proof and DID application verifier port", () => {
     const futureProof = { ...material.presentationProof, createdAt: BigInt(NOW + 1) };
     // The signature must cover the altered timestamp; re-sign with the fixture holder key.
     const holderMethod = await resolveMidnightDIDMethodBinding({
+      expectedNetwork: parseMidnightDID(parseMidnightDIDString(material.subjectDid)).network,
       resolver: input.resolver,
       did: parseMidnightDIDString(material.subjectDid),
       verificationMethodId: material.holderMethodId,

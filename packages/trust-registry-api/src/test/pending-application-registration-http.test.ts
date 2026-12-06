@@ -3,7 +3,7 @@ import type { Server } from "node:http";
 
 import { createOperatorWorkspace } from "@midnightntwrk/trust-registry-cli";
 import { TrustRegistrySimulatorClient } from "@midnightntwrk/trust-registry-client/simulator";
-import { deriveJubjubPublicKeyFromSeed, encodeJubjubSignature, signJubjubPayloadFromSeed } from "@midnight-ntwrk/midnight-did-jubjub-schnorr";
+import { deriveJubjubPublicKeyFromSeed, encodeJubjubSignature, signJubjubPayloadFromSeed } from "@midnightntwrk/midnight-did-jubjub-schnorr";
 import {
   computeAuthorizationScopeCommitment,
   computePendingApplicationPayloadCommitment,

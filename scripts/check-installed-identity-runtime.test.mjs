@@ -5,10 +5,10 @@ import { dirname, join } from "node:path";
 import { test } from "node:test";
 import { checkInstalledIdentityRuntime } from "./check-installed-identity-runtime.mjs";
 
-const scope = "@midnight-ntwrk";
+const scope = "@midnightntwrk";
 const leaf = `${scope}/midnight-did-contract`;
 const umbrella = `${scope}/midnight-did`;
-const runtime = `${scope}/compact-runtime`;
+const runtime = "@midnight-ntwrk/compact-runtime";
 const pin = "0.16.0";
 
 function fixture() {
@@ -196,4 +196,10 @@ test("new root identity dependency is discovered and must be installed", () => w
   overrides[`${scope}/credential-compact`] = "0.2.0";
   save();
   assert.throws(() => checkInstalledIdentityRuntime(root), /Missing installed identity package/);
+}));
+
+test("legacy DID and VC package names cannot hide beside the official cohort", () => withFixture(({ root, save, rootManifest }) => {
+  rootManifest.dependencies["@midnight-ntwrk/credential-compact"] = "1.0.0-rc1";
+  save();
+  assert.throws(() => checkInstalledIdentityRuntime(root), /Legacy identity dependency remains/u);
 }));

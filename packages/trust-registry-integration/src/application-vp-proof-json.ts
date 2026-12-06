@@ -1,6 +1,6 @@
 import { Buffer } from "node:buffer";
 
-import type { Proof } from "@midnight-ntwrk/credential-compact";
+import type { Proof } from "@midnightntwrk/credential-compact";
 
 type JsonRecord = Record<string, unknown>;
 

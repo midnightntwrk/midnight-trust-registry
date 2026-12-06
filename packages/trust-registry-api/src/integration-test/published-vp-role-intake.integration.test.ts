@@ -1,3 +1,4 @@
+import { MidnightNetwork } from "@midnightntwrk/midnight-did";
 import { Buffer } from "node:buffer";
 
 import { describe, expect, it, vi } from "vitest";
@@ -135,7 +136,7 @@ describe("published VP proof for non-issuer application roles", () => {
     const proof = await createApplicationVpScenarioFixture(issued.nonce, proofOptions);
     const preparedClaims = await proof.input.family.prepare(proof.input.submission);
     expect((await proof.input.family.assertRoleClaims(preparedClaims)).scopeCommitment).toBe(binding.scopeCommitment);
-    const ports = await createQualifiedApplicationVpIntakePorts({
+    const ports = await createQualifiedApplicationVpIntakePorts({ expectedNetwork: MidnightNetwork.Undeployed,
       resolver: proof.input.resolver,
       family: proof.input.family,
       signer: proof.signer,
@@ -205,7 +206,7 @@ describe("published VP proof for non-issuer application roles", () => {
         ...proofOptions,
         presentationContext,
       });
-      const mismatchedPorts = await createQualifiedApplicationVpIntakePorts({
+      const mismatchedPorts = await createQualifiedApplicationVpIntakePorts({ expectedNetwork: MidnightNetwork.Undeployed,
         resolver: mismatched.input.resolver,
         family: mismatched.input.family,
         signer: mismatched.signer,
@@ -220,7 +221,7 @@ describe("published VP proof for non-issuer application roles", () => {
       expect(propose).not.toHaveBeenCalled();
     }
 
-    const wrongRoleClaims = await createQualifiedApplicationVpIntakePorts({
+    const wrongRoleClaims = await createQualifiedApplicationVpIntakePorts({ expectedNetwork: MidnightNetwork.Undeployed,
       resolver: proof.input.resolver,
       family: {
         ...proof.input.family,
@@ -257,7 +258,7 @@ describe("published VP proof for non-issuer application roles", () => {
         prepare: async () => ({ ...proof.material, credentialExpiresAtMs: VP_FIXTURE_TIME_MS }),
       },
     ]) {
-      const rejectedPorts = await createQualifiedApplicationVpIntakePorts({
+      const rejectedPorts = await createQualifiedApplicationVpIntakePorts({ expectedNetwork: MidnightNetwork.Undeployed,
         resolver: proof.input.resolver,
         family,
         signer: proof.signer,
