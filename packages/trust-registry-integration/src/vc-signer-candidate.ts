@@ -1,12 +1,12 @@
 import { Buffer } from "node:buffer";
 
-import { AuthorizationState, SignerRole, VerificationRelationship, pureCircuits } from "@midnight-ntwrk/credential-compact";
+import { AuthorizationState, SignerRole, VerificationRelationship, pureCircuits } from "@midnightntwrk/credential-compact";
 import {
   createMidnightDIDSignerDescriptor,
   midnightDIDMethodId,
   type MidnightDIDMethodBinding,
-} from "@midnight-ntwrk/credential-did-midnight";
-import { decodeJubjubJwkCoordinate, parseMidnightDID, parseMidnightDIDString } from "@midnight-ntwrk/midnight-did-domain";
+} from "@midnightntwrk/credential-did-midnight";
+import { decodeJubjubJwkCoordinate, parseMidnightDID, parseMidnightDIDString } from "@midnightntwrk/midnight-did-domain";
 import {
   verifyDecisionEvidenceFromApi,
   verifyDecisionEvidenceWithTrustedReaders,

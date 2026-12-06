@@ -1,6 +1,7 @@
+import { MidnightNetwork } from "@midnightntwrk/midnight-did";
 import { Buffer } from "node:buffer";
 
-import { signJubjubDigestFromSeed } from "@midnight-ntwrk/midnight-did-jubjub-schnorr";
+import { signJubjubDigestFromSeed } from "@midnightntwrk/midnight-did-jubjub-schnorr";
 import { encodeJubjubSignature } from "@midnightntwrk/trust-registry-contract";
 import {
   recognitionAccreditationClaimsCommitment,
@@ -130,7 +131,7 @@ describe("independently signed recognition accreditation VP", () => {
         )))),
       },
     };
-    const verifiedAuthority = await verifyRecognitionAuthorityAssertion({
+    const verifiedAuthority = await verifyRecognitionAuthorityAssertion({ expectedNetwork: MidnightNetwork.Undeployed,
       signed,
       expected: { ...statement, evaluatedAtMs: NOW },
       resolver: input.resolver,
@@ -139,7 +140,7 @@ describe("independently signed recognition accreditation VP", () => {
       recognitionAccreditationSubmissionCommitment(input.submission),
     );
     expect(verifiedAuthority.statement.accreditationSubmissionCommitment).not.toBe(accreditation.evidenceCommitment);
-    await expect(verifyRecognitionAuthorityAssertion({
+    await expect(verifyRecognitionAuthorityAssertion({ expectedNetwork: MidnightNetwork.Undeployed,
       signed: {
         ...signed,
         statement: { ...statement, accreditationSubmissionCommitment: sha256Hex("substituted-accreditation") },

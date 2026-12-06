@@ -1,3 +1,4 @@
+import { MidnightNetwork } from "@midnightntwrk/midnight-did";
 import { Buffer } from "node:buffer";
 
 import {
@@ -5,9 +6,9 @@ import {
   resolveMidnightDIDMethodBinding,
   signMidnightDIDCredentialProof,
   signMidnightDIDPresentationProof,
-} from "@midnight-ntwrk/credential-did-midnight";
-import { parseMidnightDIDString } from "@midnight-ntwrk/midnight-did";
-import { signJubjubDigest } from "@midnight-ntwrk/midnight-did-jubjub-schnorr";
+} from "@midnightntwrk/credential-did-midnight";
+import { parseMidnightDIDString } from "@midnightntwrk/midnight-did";
+import { signJubjubDigest } from "@midnightntwrk/midnight-did-jubjub-schnorr";
 import { deriveJubjubPublicKey, deriveJubjubPublicKeyFromSeed, encodeJubjubSignature, signApplicationEvidenceCommitmentFromSeed } from "@midnightntwrk/trust-registry-contract";
 import {
   AuthorizationScopeSchema,
@@ -192,24 +193,28 @@ export async function createApplicationVpScenarioFixture(
     }),
   ]);
   const issuerMethod = await resolveMidnightDIDMethodBinding({
+    expectedNetwork: MidnightNetwork.Undeployed,
     resolver,
     did: parseMidnightDIDString(issuerDid),
     verificationMethodId: "#assertion-1",
     relationship: "assertionMethod",
   });
   const statusMethod = await resolveMidnightDIDMethodBinding({
+    expectedNetwork: MidnightNetwork.Undeployed,
     resolver,
     did: parseMidnightDIDString(issuerDid),
     verificationMethodId: statusAuthorityMethod,
     relationship: "assertionMethod",
   });
   const holderMethod = await resolveMidnightDIDMethodBinding({
+    expectedNetwork: MidnightNetwork.Undeployed,
     resolver,
     did: parseMidnightDIDString(subjectDid),
     verificationMethodId: "#auth-1",
     relationship: "authentication",
   });
   const subjectAssertionMethod = await resolveMidnightDIDMethodBinding({
+    expectedNetwork: MidnightNetwork.Undeployed,
     resolver,
     did: parseMidnightDIDString(subjectDid),
     verificationMethodId: "#assertion-1",
@@ -337,6 +342,7 @@ export async function createApplicationVpScenarioFixture(
   };
   const statusWitnesses = new Map<string, SignedApplicationStatusStatement>();
   const attestedStatus = createAttestedApplicationStatusSource({
+    expectedNetwork: MidnightNetwork.Undeployed,
     resolver,
     fetchAttestation: async (request) => {
       if (request.statusRegistryId !== credentialBody.statusRegistryId
@@ -473,6 +479,7 @@ export async function createApplicationVpScenarioFixture(
       scope,
       evaluatedAtMs: VP_FIXTURE_TIME_MS,
       resolver,
+      expectedNetwork: MidnightNetwork.Undeployed,
       family,
     },
     material,

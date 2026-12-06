@@ -1,8 +1,8 @@
 import { Buffer } from "node:buffer";
 import { createHash, createPublicKey, randomBytes, verify as verifySignature } from "node:crypto";
 
-import { parseMidnightDIDString, resolveLongFormOffchainMidnightDID } from "@midnight-ntwrk/midnight-did";
-import { verifyJubjubPayload } from "@midnight-ntwrk/midnight-did-jubjub-schnorr";
+import { parseMidnightDIDString, resolveLongFormOffchainMidnightDID } from "@midnightntwrk/midnight-did";
+import { verifyJubjubPayload } from "@midnightntwrk/midnight-did-jubjub-schnorr";
 import { decodeCanonicalJubjubSignatureHex, isPrimeOrderJubjubPoint } from "@midnightntwrk/trust-registry-contract";
 import {
   ActorAuthenticationChallengeSchema,

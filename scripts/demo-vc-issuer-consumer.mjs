@@ -6,14 +6,14 @@ import { mkdir, mkdtemp, rm } from "node:fs/promises";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
-import { AuthorizationState, pureCircuits } from "@midnight-ntwrk/credential-compact";
-import { signMidnightDIDCredentialProof } from "@midnight-ntwrk/credential-did-midnight";
+import { AuthorizationState, pureCircuits } from "@midnightntwrk/credential-compact";
+import { signMidnightDIDCredentialProof } from "@midnightntwrk/credential-did-midnight";
 import { createCircuitContext, createConstructorContext } from "@midnight-ntwrk/compact-runtime";
 import {
   deriveJubjubPublicKey,
   normalizeScalar,
   seedBytesToJubjubSecretScalar,
-} from "@midnight-ntwrk/midnight-did-jubjub-schnorr";
+} from "@midnightntwrk/midnight-did-jubjub-schnorr";
 
 import {
   buildDecisionEvidenceClaim,
@@ -283,7 +283,7 @@ async function loadCompiledConsumer() {
   const output = await mkdtemp(join(cacheRoot, "governed-vc-consumer-"));
   try {
     const vcCompactRoot = dirname(fileURLToPath(import.meta.resolve(
-      "@midnight-ntwrk/credential-compact/credentials/composable.compact",
+      "@midnightntwrk/credential-compact/credentials/composable.compact",
     )));
     const compile = spawnSync(process.execPath, [
       resolve(projectRoot, "scripts/compile-compact.mjs"),

@@ -1,6 +1,7 @@
+import { MidnightNetwork } from "@midnightntwrk/midnight-did";
 import { Buffer } from "node:buffer";
 
-import { signJubjubDigestFromSeed } from "@midnight-ntwrk/midnight-did-jubjub-schnorr";
+import { signJubjubDigestFromSeed } from "@midnightntwrk/midnight-did-jubjub-schnorr";
 import { deriveJubjubPublicKey, deriveJubjubPublicKeyFromSeed, encodeJubjubSignature } from "@midnightntwrk/trust-registry-contract";
 import { RecognitionAuthorityAssertionSchema, sha256Hex, type RecognitionAuthorityAssertion } from "@midnightntwrk/trust-registry-domain";
 import { describe, expect, it } from "vitest";
@@ -85,17 +86,17 @@ describe("Midnight DID recognition authority assertion", () => {
           signJubjubDigestFromSeed(seed, recognitionAuthorityAssertionDigest(fractional, methodId)),
         )).toString("hex")}` },
     };
-    await expect(verifyRecognitionAuthorityAssertion({
+    await expect(verifyRecognitionAuthorityAssertion({ expectedNetwork: MidnightNetwork.Undeployed,
       signed: fractionalSigned, expected, resolver,
     })).resolves.toMatchObject({ statement: fractional });
-    await expect(verifyRecognitionAuthorityAssertion({
+    await expect(verifyRecognitionAuthorityAssertion({ expectedNetwork: MidnightNetwork.Undeployed,
       signed: { ...fractionalSigned, statement: { ...fractional, expiresAt: "2026-05-20T00:10:00Z" } },
       expected, resolver,
     })).rejects.toThrow(/not current/u);
   });
 
   it("verifies a scoped, challenge-bound authority statement and returns a signed evidence commitment", async () => {
-    const verified = await verifyRecognitionAuthorityAssertion({ signed, expected, resolver });
+    const verified = await verifyRecognitionAuthorityAssertion({ expectedNetwork: MidnightNetwork.Undeployed, signed, expected, resolver });
     expect(verified.statement).toEqual(statement);
     expect(verified.verificationMethodId).toBe(methodId);
     expect(verified.didStateVersionId).toBe("1");
@@ -110,7 +111,7 @@ describe("Midnight DID recognition authority assertion", () => {
         ],
       }),
     ]);
-    const updated = await verifyRecognitionAuthorityAssertion({
+    const updated = await verifyRecognitionAuthorityAssertion({ expectedNetwork: MidnightNetwork.Undeployed,
       signed, expected, resolver: nextVersion,
     });
     expect(updated.didStateVersionId).toBe("2");
@@ -127,7 +128,7 @@ describe("Midnight DID recognition authority assertion", () => {
       { targetRegistryId: "registry:other:trusted" },
       { recognitionId: "recognition:other:v1" },
     ]) {
-      await expect(verifyRecognitionAuthorityAssertion({
+      await expect(verifyRecognitionAuthorityAssertion({ expectedNetwork: MidnightNetwork.Undeployed,
         signed,
         expected: { ...expected, ...changed },
         resolver,
@@ -136,7 +137,7 @@ describe("Midnight DID recognition authority assertion", () => {
   });
 
   it("rejects altered signed content, expired or premature evidence, and a rotated DID key", async () => {
-    await expect(verifyRecognitionAuthorityAssertion({
+    await expect(verifyRecognitionAuthorityAssertion({ expectedNetwork: MidnightNetwork.Undeployed,
       signed: {
         ...signed,
         statement: { ...statement, accreditationSubmissionCommitment: `0x${"00".repeat(32)}` },
@@ -144,7 +145,7 @@ describe("Midnight DID recognition authority assertion", () => {
       expected,
       resolver,
     })).rejects.toThrow(/nonzero/u);
-    await expect(verifyRecognitionAuthorityAssertion({
+    await expect(verifyRecognitionAuthorityAssertion({ expectedNetwork: MidnightNetwork.Undeployed,
       signed: {
         ...signed,
         statement: { ...statement, expiresAt: "2026-05-22T00:00:00.000Z" },
@@ -152,17 +153,17 @@ describe("Midnight DID recognition authority assertion", () => {
       expected,
       resolver,
     })).rejects.toThrow(/at most 24 hours/u);
-    await expect(verifyRecognitionAuthorityAssertion({
+    await expect(verifyRecognitionAuthorityAssertion({ expectedNetwork: MidnightNetwork.Undeployed,
       signed: { ...signed, statement: { ...statement, accreditationSubmissionCommitment: sha256Hex("substituted") } },
       expected,
       resolver,
     })).rejects.toThrow(/signature is invalid/u);
-    await expect(verifyRecognitionAuthorityAssertion({
+    await expect(verifyRecognitionAuthorityAssertion({ expectedNetwork: MidnightNetwork.Undeployed,
       signed,
       expected: { ...expected, evaluatedAtMs: Date.parse(statement.expiresAt) },
       resolver,
     })).rejects.toThrow(/not current/u);
-    await expect(verifyRecognitionAuthorityAssertion({
+    await expect(verifyRecognitionAuthorityAssertion({ expectedNetwork: MidnightNetwork.Undeployed,
       signed,
       expected: { ...expected, evaluatedAtMs: Date.parse(statement.issuedAt) - 60_001 },
       resolver,
@@ -174,7 +175,7 @@ describe("Midnight DID recognition authority assertion", () => {
         ],
       }),
     ]);
-    await expect(verifyRecognitionAuthorityAssertion({
+    await expect(verifyRecognitionAuthorityAssertion({ expectedNetwork: MidnightNetwork.Undeployed,
       signed, expected, resolver: rotatedResolver,
     })).rejects.toThrow(/signature is invalid/u);
   });
@@ -187,7 +188,7 @@ describe("Midnight DID recognition authority assertion", () => {
         ],
       }),
     ]);
-    await expect(verifyRecognitionAuthorityAssertion({
+    await expect(verifyRecognitionAuthorityAssertion({ expectedNetwork: MidnightNetwork.Undeployed,
       signed, expected, resolver: authenticationOnly,
     })).rejects.toThrow();
   });
@@ -208,7 +209,7 @@ describe("Midnight DID recognition authority assertion", () => {
         })).toString("hex")}`,
       },
     };
-    await expect(verifyRecognitionAuthorityAssertion({
+    await expect(verifyRecognitionAuthorityAssertion({ expectedNetwork: MidnightNetwork.Undeployed,
       signed: forged, expected, resolver: identityResolver,
     })).rejects.toThrow(/signature is invalid|non-identity point/u);
   });

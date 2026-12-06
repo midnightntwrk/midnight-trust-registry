@@ -104,11 +104,11 @@ export async function stageApiPortalAssets(source, context) {
 
 export async function stripPublishedDidProofArtifacts(directory) {
   const modules = join(directory, "app/node_modules");
-  const candidates = [join(modules, "@midnight-ntwrk/midnight-did-contract")];
+  const candidates = [join(modules, "@midnightntwrk/midnight-did-contract")];
   for (const entry of await readdir(join(modules, ".pnpm"))) {
-    if (entry.startsWith("@midnight-ntwrk+midnight-did-contract@")) {
+    if (entry.startsWith("@midnightntwrk+midnight-did-contract@")) {
       candidates.push(join(modules, ".pnpm", entry,
-        "node_modules/@midnight-ntwrk/midnight-did-contract"));
+        "node_modules/@midnightntwrk/midnight-did-contract"));
     }
   }
   for (const packageRoot of candidates) {
@@ -119,7 +119,7 @@ export async function stripPublishedDidProofArtifacts(directory) {
       if (error.code === "ENOENT") continue;
       throw error;
     }
-    if (manifest.name !== "@midnight-ntwrk/midnight-did-contract" || manifest.version !== "0.7.0") {
+    if (manifest.name !== "@midnightntwrk/midnight-did-contract" || manifest.version !== "1.0.0") {
       throw new Error("Unexpected DID contract package; review proof-artifact exclusion before building");
     }
     const managed = join(packageRoot, "dist/managed/did");

@@ -511,7 +511,7 @@ publishing npm packages.
 ## Dependency Refresh
 
 The Ledger 9 baseline pins the DID quartet and the VC Compact/DID pair to
-`1.0.0-rc1` in the root package manifest and workspace overrides. Before
+`1.0.0` in the root package manifest and workspace overrides. Before
 moving those pins to the official scope, verify that the published VC package
 consumes the matching official DID cohort and authenticate the upstream
 artifacts. Retired private VC/status tarballs are not supported. Live

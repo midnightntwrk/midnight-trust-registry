@@ -19,7 +19,7 @@ import {
   type JubjubDigest,
   type JubjubSchnorrSignature,
   verifyJubjubDigest,
-} from "@midnight-ntwrk/midnight-did-jubjub-schnorr";
+} from "@midnightntwrk/midnight-did-jubjub-schnorr";
 
 import {
   type IssuerResourceType,

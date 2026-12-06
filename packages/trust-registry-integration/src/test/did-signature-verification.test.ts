@@ -1,6 +1,6 @@
 import { Buffer } from "node:buffer";
 
-import { signJubjubDigestFromSeed, type JubjubDigest } from "@midnight-ntwrk/midnight-did-jubjub-schnorr";
+import { signJubjubDigestFromSeed, type JubjubDigest } from "@midnightntwrk/midnight-did-jubjub-schnorr";
 import { deriveJubjubPublicKey, deriveJubjubPublicKeyFromSeed, encodeJubjubSignature, JUBJUB_ORDER } from "@midnightntwrk/trust-registry-contract";
 import { describe, expect, it } from "vitest";
 

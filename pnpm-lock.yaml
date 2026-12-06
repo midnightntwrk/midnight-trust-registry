@@ -6,12 +6,12 @@ settings:
 
 overrides:
   '@effect/platform': 0.97.2
-  '@midnight-ntwrk/credential-compact': 1.0.0-rc1
-  '@midnight-ntwrk/credential-did-midnight': 1.0.0-rc1
-  '@midnight-ntwrk/midnight-did': 1.0.0-rc1
-  '@midnight-ntwrk/midnight-did-contract': 1.0.0-rc1
-  '@midnight-ntwrk/midnight-did-domain': 1.0.0-rc1
-  '@midnight-ntwrk/midnight-did-jubjub-schnorr': 1.0.0-rc1
+  '@midnightntwrk/credential-compact': 1.0.0
+  '@midnightntwrk/credential-did-midnight': 1.0.0
+  '@midnightntwrk/midnight-did': 1.0.0
+  '@midnightntwrk/midnight-did-contract': 1.0.0
+  '@midnightntwrk/midnight-did-domain': 1.0.0
+  '@midnightntwrk/midnight-did-jubjub-schnorr': 1.0.0
   vitest>vite: 7.3.8
   vitepress>vite: 6.4.6
   esbuild@<0.25.0: 0.28.2
@@ -36,27 +36,27 @@ importers:
       '@midnight-ntwrk/compact-runtime':
         specifier: 0.21.0
         version: 0.21.0
-      '@midnight-ntwrk/credential-compact':
-        specifier: 1.0.0-rc1
-        version: 1.0.0-rc1
-      '@midnight-ntwrk/credential-did-midnight':
-        specifier: 1.0.0-rc1
-        version: 1.0.0-rc1
-      '@midnight-ntwrk/midnight-did':
-        specifier: 1.0.0-rc1
-        version: 1.0.0-rc1
-      '@midnight-ntwrk/midnight-did-contract':
-        specifier: 1.0.0-rc1
-        version: 1.0.0-rc1
-      '@midnight-ntwrk/midnight-did-domain':
-        specifier: 1.0.0-rc1
-        version: 1.0.0-rc1
-      '@midnight-ntwrk/midnight-did-jubjub-schnorr':
-        specifier: 1.0.0-rc1
-        version: 1.0.0-rc1
+      '@midnightntwrk/credential-compact':
+        specifier: 1.0.0
+        version: 1.0.0
+      '@midnightntwrk/credential-did-midnight':
+        specifier: 1.0.0
+        version: 1.0.0
       '@midnightntwrk/ledger-v9':
         specifier: 1.0.2
         version: 1.0.2
+      '@midnightntwrk/midnight-did':
+        specifier: 1.0.0
+        version: 1.0.0
+      '@midnightntwrk/midnight-did-contract':
+        specifier: 1.0.0
+        version: 1.0.0
+      '@midnightntwrk/midnight-did-domain':
+        specifier: 1.0.0
+        version: 1.0.0
+      '@midnightntwrk/midnight-did-jubjub-schnorr':
+        specifier: 1.0.0
+        version: 1.0.0
       '@midnightntwrk/onchain-runtime-v4':
         specifier: 4.0.2
         version: 4.0.2
@@ -195,9 +195,9 @@ importers:
       '@midnight-ntwrk/compact-runtime':
         specifier: 0.21.0
         version: 0.21.0
-      '@midnight-ntwrk/midnight-did-jubjub-schnorr':
-        specifier: 1.0.0-rc1
-        version: 1.0.0-rc1
+      '@midnightntwrk/midnight-did-jubjub-schnorr':
+        specifier: 1.0.0
+        version: 1.0.0
 
   docs-site:
     devDependencies:
@@ -229,15 +229,15 @@ importers:
       '@midnight-ntwrk/compact-runtime':
         specifier: 0.21.0
         version: 0.21.0
-      '@midnight-ntwrk/midnight-did':
-        specifier: 1.0.0-rc1
-        version: 1.0.0-rc1
-      '@midnight-ntwrk/midnight-did-domain':
-        specifier: 1.0.0-rc1
-        version: 1.0.0-rc1
-      '@midnight-ntwrk/midnight-did-jubjub-schnorr':
-        specifier: 1.0.0-rc1
-        version: 1.0.0-rc1
+      '@midnightntwrk/midnight-did':
+        specifier: 1.0.0
+        version: 1.0.0
+      '@midnightntwrk/midnight-did-domain':
+        specifier: 1.0.0
+        version: 1.0.0
+      '@midnightntwrk/midnight-did-jubjub-schnorr':
+        specifier: 1.0.0
+        version: 1.0.0
       '@midnightntwrk/trust-registry-cli':
         specifier: workspace:0.1.0-rc3
         version: link:../trust-registry-cli
@@ -300,9 +300,9 @@ importers:
       '@midnight-ntwrk/compact-runtime':
         specifier: 0.21.0
         version: 0.21.0
-      '@midnight-ntwrk/midnight-did':
-        specifier: 1.0.0-rc1
-        version: 1.0.0-rc1
+      '@midnightntwrk/midnight-did':
+        specifier: 1.0.0
+        version: 1.0.0
       '@midnightntwrk/trust-registry-contract':
         specifier: workspace:0.1.0-rc3
         version: link:../../contracts/trust-registry
@@ -312,9 +312,9 @@ importers:
 
   packages/trust-registry-domain:
     dependencies:
-      '@midnight-ntwrk/midnight-did-domain':
-        specifier: 1.0.0-rc1
-        version: 1.0.0-rc1
+      '@midnightntwrk/midnight-did-domain':
+        specifier: 1.0.0
+        version: 1.0.0
       '@noble/hashes':
         specifier: ^2.2.0
         version: 2.4.0
@@ -327,24 +327,24 @@ importers:
       '@midnight-ntwrk/compact-js':
         specifier: 3.0.2
         version: 3.0.2
-      '@midnight-ntwrk/credential-compact':
-        specifier: 1.0.0-rc1
-        version: 1.0.0-rc1
-      '@midnight-ntwrk/credential-did-midnight':
-        specifier: 1.0.0-rc1
-        version: 1.0.0-rc1
-      '@midnight-ntwrk/midnight-did':
-        specifier: 1.0.0-rc1
-        version: 1.0.0-rc1
-      '@midnight-ntwrk/midnight-did-contract':
-        specifier: 1.0.0-rc1
-        version: 1.0.0-rc1
-      '@midnight-ntwrk/midnight-did-domain':
-        specifier: 1.0.0-rc1
-        version: 1.0.0-rc1
-      '@midnight-ntwrk/midnight-did-jubjub-schnorr':
-        specifier: 1.0.0-rc1
-        version: 1.0.0-rc1
+      '@midnightntwrk/credential-compact':
+        specifier: 1.0.0
+        version: 1.0.0
+      '@midnightntwrk/credential-did-midnight':
+        specifier: 1.0.0
+        version: 1.0.0
+      '@midnightntwrk/midnight-did':
+        specifier: 1.0.0
+        version: 1.0.0
+      '@midnightntwrk/midnight-did-contract':
+        specifier: 1.0.0
+        version: 1.0.0
+      '@midnightntwrk/midnight-did-domain':
+        specifier: 1.0.0
+        version: 1.0.0
+      '@midnightntwrk/midnight-did-jubjub-schnorr':
+        specifier: 1.0.0
+        version: 1.0.0
       '@midnightntwrk/midnight-js-contracts':
         specifier: 5.0.1
         version: 5.0.1
@@ -963,30 +963,6 @@ packages:
   '@midnight-ntwrk/compact-runtime@0.21.0':
     resolution: {integrity: sha512-M0tAjLul3nUhdAz8ZLV7BrNGR59Rg2l05pMOBwywPKlyJGqxsVhwB6+mpXXb6hnsgIJlwNQoezqLmaqnFM4S0g==}
 
-  '@midnight-ntwrk/credential-compact@1.0.0-rc1':
-    resolution: {integrity: sha512-u1P2yZGjFuCDUdIZsAV2wKFwZEpIx910odokfnDjHT9cxMOiiaGHkKoaB2mIidwhPdT2zekNiGuVz4AL7XArrQ==}
-    engines: {node: '>=24'}
-
-  '@midnight-ntwrk/credential-did-midnight@1.0.0-rc1':
-    resolution: {integrity: sha512-DPEXgO+riRN7TREN5iayql6OVCyqNMcdGVk81gw15I8+0Wx5scacJHQ6R12yqrdo3VjRS9ObZrveBPDUEXyLjA==}
-    engines: {node: '>=24'}
-
-  '@midnight-ntwrk/midnight-did-contract@1.0.0-rc1':
-    resolution: {integrity: sha512-oxwzncOdTBjpuptYFFWyjUx2vVPn/pJD4RlzcB26UR/HVHcnsg6ZEDjAn/zrugDcU9C3QrSJrlOPRQAlA77pEg==}
-    engines: {node: '>=24', pnpm: '>=10'}
-
-  '@midnight-ntwrk/midnight-did-domain@1.0.0-rc1':
-    resolution: {integrity: sha512-Jlq8vAGlF6AYqX03bN+9W74yhpxxFVxSUnuP/rK/QgPzNHSsZvaJjAdYD14hPfAl1OC2Zc4VITM9XH3Dio/GGg==}
-    engines: {node: '>=24', pnpm: '>=10'}
-
-  '@midnight-ntwrk/midnight-did-jubjub-schnorr@1.0.0-rc1':
-    resolution: {integrity: sha512-rsJ0hV4bbTgx/Qb3BYNlPqu9CYE9Sz7Ir91yw9sIxS4e1cCXtPWu/oxmatGvHsEc2r0wAzFwWT/pNUxiy9wqog==}
-    engines: {node: '>=24', pnpm: '>=10'}
-
-  '@midnight-ntwrk/midnight-did@1.0.0-rc1':
-    resolution: {integrity: sha512-s3rKy/ZTkIXBiTMNhC/XGVNKzz6iaOt8p9KzeUB7tTIUg1MGo1pD9l7s9klXTh/cbmZWX2KnNga2HzUWO9wlwA==}
-    engines: {node: '>=24', pnpm: '>=10'}
-
   '@midnight-ntwrk/onchain-runtime-v3@3.0.0':
     resolution: {integrity: sha512-HbFbUOsvgpEFy1OT0Ni2LMFk4jnMQS1em+H+Mof/B3DpnNKl0Lkx5QiulKOc6pyU4KPEagOqx4fYNyVXFwgZ7g==}
 
@@ -996,17 +972,38 @@ packages:
   '@midnight-ntwrk/platform-js@3.0.0':
     resolution: {integrity: sha512-cAOpmWURUELDKmcNf8/mZjDtxkqg6ShjV6v0KY7mmwMWkieDEERq/TRmK5cMJgUqMi6nCWjwLZqOmPB07B8Y4A==}
 
+  '@midnightntwrk/credential-compact@1.0.0':
+    resolution: {integrity: sha512-mxOTDmRI4Eac1PsdpUjizlInWf1oW8eqy3zRYureYG4qgxfZHqhSOiN8k6VB3KkqwUEdxFSF6eAmO0iJBXAF2Q==}
+    engines: {node: '>=24'}
+
+  '@midnightntwrk/credential-did-midnight@1.0.0':
+    resolution: {integrity: sha512-WyxQTnQTuNyNxysY5hv9Catf6nWLsi8DNzISNdD3/gwie6abjywBG0/lGWBJ4/RlAwUltS5Y6ZXVLbkzFH3YPQ==}
+    engines: {node: '>=24'}
+
   '@midnightntwrk/dapp-connector-api@4.1.0':
     resolution: {integrity: sha512-Wzfg4FozTOCtGaOVZ8L8HHPWrN5WQHvJGm+ozbN3rkJuDOslmuDCpa1LCntJs1JLYu/FmF3hLfzJ9wEQJ155wQ==}
 
   '@midnightntwrk/ledger-v8@8.1.3':
     resolution: {integrity: sha512-IJL8WtiXSe9484qTwsC46piTQxMOk7ybCQwYSeCfLKGujsXCJu3Xw/n8npglZN6Jt9NOVQbScn6V+xb4SvGNmQ==}
 
-  '@midnightntwrk/ledger-v9@1.0.0':
-    resolution: {integrity: sha512-0o45+ypO1Yo2PRcP6fqp9YgqTwceNEyl+o9X81VIVWVjZNOIbK0z7ztVKxrECiPQq/WgpQWrrVu66GfLvjZZww==}
-
   '@midnightntwrk/ledger-v9@1.0.2':
     resolution: {integrity: sha512-rj4SBGSwFtNbVTi9GG+V7XV4FB5rm0pFiSAmQFamcubNHRChfSNzhCNbrDlOyoa3XLCrwldtcA9kU0Wd7D8JCg==}
+
+  '@midnightntwrk/midnight-did-contract@1.0.0':
+    resolution: {integrity: sha512-4bvvZv9DfmtAbvKgT8rK6TJmyQkix+R9CizKV5Vkt1GYQpF1P8oEthB0FGiDpP5yZw4Af8YT3CaHSTUw+/h0TQ==}
+    engines: {node: '>=24', pnpm: '>=10'}
+
+  '@midnightntwrk/midnight-did-domain@1.0.0':
+    resolution: {integrity: sha512-6tzgEknehIGwANPszIFEXiQXc0rRSOkRDIUNLex7bpYBgtVG8y+clZVvVj4oHGOma0MPruRGngvdEQucCKGuBw==}
+    engines: {node: '>=24', pnpm: '>=10'}
+
+  '@midnightntwrk/midnight-did-jubjub-schnorr@1.0.0':
+    resolution: {integrity: sha512-7562fE+gXVnl7DfQazaiGrJhbQmK0aqBg66hkdOkcnReknGO5ajlPFg9RQZuYPEmfxVgP53VMSCk2Q7ZPzSDbA==}
+    engines: {node: '>=24', pnpm: '>=10'}
+
+  '@midnightntwrk/midnight-did@1.0.0':
+    resolution: {integrity: sha512-q9rshF1N3Q2+wCIC+GgHEOdbjkHUAsg3odW+7f10grL5XSRRbshqCumxVRgc1tlbNzEdHUb5GTAhqkL9UQNHmA==}
+    engines: {node: '>=24', pnpm: '>=10'}
 
   '@midnightntwrk/midnight-js-compact@5.0.1':
     resolution: {integrity: sha512-JSmI3r64MGv63wgHTeAP1Ntc8Nxlw3ghs9qB5kPwmKcToaKTrXkr5XGACPGFYG6FlcXT4mxsrhdRKAgeEZVMag==}
@@ -4306,41 +4303,6 @@ snapshots:
       '@types/object-inspect': 1.13.0
       object-inspect: 1.13.4
 
-  '@midnight-ntwrk/credential-compact@1.0.0-rc1':
-    dependencies:
-      '@midnight-ntwrk/compact-runtime': 0.21.0
-
-  '@midnight-ntwrk/credential-did-midnight@1.0.0-rc1':
-    dependencies:
-      '@midnight-ntwrk/compact-runtime': 0.21.0
-      '@midnight-ntwrk/credential-compact': 1.0.0-rc1
-      '@midnight-ntwrk/midnight-did-domain': 1.0.0-rc1
-      '@midnight-ntwrk/midnight-did-jubjub-schnorr': 1.0.0-rc1
-      '@noble/hashes': 2.4.0
-
-  '@midnight-ntwrk/midnight-did-contract@1.0.0-rc1':
-    dependencies:
-      '@midnight-ntwrk/compact-runtime': 0.21.0
-      '@midnight-ntwrk/midnight-did-jubjub-schnorr': 1.0.0-rc1
-
-  '@midnight-ntwrk/midnight-did-domain@1.0.0-rc1':
-    dependencies:
-      '@midnight-ntwrk/compact-runtime': 0.21.0
-      '@noble/hashes': 2.4.0
-      zod: 4.6.7
-
-  '@midnight-ntwrk/midnight-did-jubjub-schnorr@1.0.0-rc1':
-    dependencies:
-      '@midnight-ntwrk/compact-runtime': 0.21.0
-      '@midnightntwrk/ledger-v9': 1.0.0
-      '@noble/hashes': 2.4.0
-
-  '@midnight-ntwrk/midnight-did@1.0.0-rc1':
-    dependencies:
-      '@midnight-ntwrk/midnight-did-contract': 1.0.0-rc1
-      '@midnight-ntwrk/midnight-did-domain': 1.0.0-rc1
-      zod: 4.6.7
-
   '@midnight-ntwrk/onchain-runtime-v3@3.0.0': {}
 
   '@midnight-ntwrk/onchain-runtime-v3@3.1.2': {}
@@ -4351,13 +4313,48 @@ snapshots:
       effect: 3.22.3
       tslib: 2.8.1
 
+  '@midnightntwrk/credential-compact@1.0.0':
+    dependencies:
+      '@midnight-ntwrk/compact-runtime': 0.21.0
+
+  '@midnightntwrk/credential-did-midnight@1.0.0':
+    dependencies:
+      '@midnight-ntwrk/compact-runtime': 0.21.0
+      '@midnightntwrk/credential-compact': 1.0.0
+      '@midnightntwrk/midnight-did-domain': 1.0.0
+      '@midnightntwrk/midnight-did-jubjub-schnorr': 1.0.0
+      '@noble/hashes': 2.4.0
+
   '@midnightntwrk/dapp-connector-api@4.1.0': {}
 
   '@midnightntwrk/ledger-v8@8.1.3': {}
 
-  '@midnightntwrk/ledger-v9@1.0.0': {}
-
   '@midnightntwrk/ledger-v9@1.0.2': {}
+
+  '@midnightntwrk/midnight-did-contract@1.0.0':
+    dependencies:
+      '@midnight-ntwrk/compact-runtime': 0.21.0
+      '@midnightntwrk/midnight-did-jubjub-schnorr': 1.0.0
+
+  '@midnightntwrk/midnight-did-domain@1.0.0':
+    dependencies:
+      '@midnight-ntwrk/compact-runtime': 0.21.0
+      '@midnightntwrk/midnight-did-jubjub-schnorr': 1.0.0
+      '@noble/hashes': 2.4.0
+      zod: 4.6.7
+
+  '@midnightntwrk/midnight-did-jubjub-schnorr@1.0.0':
+    dependencies:
+      '@midnight-ntwrk/compact-runtime': 0.21.0
+      '@midnightntwrk/ledger-v9': 1.0.2
+      '@noble/hashes': 2.4.0
+
+  '@midnightntwrk/midnight-did@1.0.0':
+    dependencies:
+      '@midnightntwrk/midnight-did-contract': 1.0.0
+      '@midnightntwrk/midnight-did-domain': 1.0.0
+      '@midnightntwrk/midnight-did-jubjub-schnorr': 1.0.0
+      zod: 4.6.7
 
   '@midnightntwrk/midnight-js-compact@5.0.1':
     dependencies:

@@ -12,10 +12,11 @@ const runtimeSections = ["dependencies", "peerDependencies"];
 const readJson = (path) => JSON.parse(readFileSync(path, "utf8"));
 const declarations = (manifest, name) => runtimeSections.flatMap((section) =>
   manifest[section]?.[name] === undefined ? [] : [`${section}: ${manifest[section][name]}`]);
-const isIdentity = (name) => /^@midnight-ntwrk\/(?:midnight-did(?:-|$)|credential-)/.test(name);
+const isIdentity = (name) => /^@midnightntwrk\/(?:midnight-did(?:-|$)|credential-)/.test(name);
+const isLegacyIdentity = (name) => /^@midnight-ntwrk\/(?:midnight-did(?:-|$)|credential-)/.test(name);
 const overrideValues = (overrides, name) => Object.entries(overrides)
   .filter(([selector]) => {
-    const target = selector.split(/>(?=@midnight-ntwrk\/)/u).at(-1);
+    const target = selector.split(/>(?=@(?:midnight-ntwrk|midnightntwrk)\/)/u).at(-1);
     return target === name || target.startsWith(`${name}@`);
   })
   .map(([, value]) => value);
@@ -53,6 +54,7 @@ export function checkInstalledIdentityRuntime(directory = root) {
   const identities = new Map();
   const addIdentities = (manifest, manifestPath) => {
     for (const [name, pin] of Object.entries(manifest.dependencies ?? {})) {
+      if (isLegacyIdentity(name)) throw new Error(`Legacy identity dependency remains: ${name}`);
       if (!isIdentity(name)) continue;
       const existing = identities.get(name);
       if (existing && existing.pin !== pin) throw new Error(`${name} has conflicting workspace pins`);
@@ -103,6 +105,13 @@ export function checkInstalledIdentityRuntime(directory = root) {
     if (verified.has(manifestPath)) return;
     if (visiting.has(manifestPath)) throw new Error(`${manifest.name} has a cyclic identity runtime delegation`);
     const declared = declarations(manifest, runtimeName);
+    for (const section of runtimeSections) {
+      for (const dependency of Object.keys(manifest[section] ?? {})) {
+        if (isLegacyIdentity(dependency)) {
+          throw new Error(`${manifest.name} retains legacy identity dependency ${dependency}`);
+        }
+      }
+    }
     if (declared.some((value) => !value.endsWith(`: ${runtimePin}`))) {
       throw new Error(`${manifest.name} declares Compact runtime ${declared.join(", ")}, expected ${runtimePin}`);
     }

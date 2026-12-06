@@ -1,6 +1,6 @@
 import { Buffer } from "node:buffer";
 
-import { MidnightNetwork, type MidnightDIDResolverInterface } from "@midnight-ntwrk/midnight-did";
+import { MidnightNetwork, type MidnightDIDResolverInterface } from "@midnightntwrk/midnight-did";
 
 import {
   compareMaintainerKeyIds,
@@ -2553,6 +2553,7 @@ export class LocalTrustRegistryIntegrationHarness {
   }): Promise<PreparedRecognitionProposalAction> {
     const { fixture } = input;
     const verified = await verifyRecognitionAuthorityAssertion({
+      expectedNetwork: MidnightNetwork.Undeployed,
       signed: input.signed,
       expected: {
         targetRegistryId: this.registryId,

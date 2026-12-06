@@ -22,7 +22,7 @@ import {
   encodeJubjubSignature,
   JUBJUB_ORDER,
   signJubjubPayloadFromSeed,
-} from "@midnight-ntwrk/midnight-did-jubjub-schnorr";
+} from "@midnightntwrk/midnight-did-jubjub-schnorr";
 import {
   computeAuthorizationScopeCommitment,
   computeMutationPayloadCommitment,

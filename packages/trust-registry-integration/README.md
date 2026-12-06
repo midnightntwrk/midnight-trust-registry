@@ -12,7 +12,7 @@ Passing this policy does not authenticate ledger finality or qualify a release.
 The local-only package exports its Ledger 9 consumer source as
 `@midnightntwrk/trust-registry-integration/fixtures/vc-authority-consumer.compact`.
 Compile it with the repository's pinned Compact compiler and published VC
-`1.0.0-rc1` package cohort. The
+`1.0.0` package cohort. The
 packed-artifact smoke gate's `--vc-consumer` option tests that clean-install
 boundary and pinned authority-domain construction. It checks issuer/verifier
 proof acceptance plus forged signature, wrong-scope, and replay rejection.
@@ -174,8 +174,8 @@ Current coverage:
 - DID-backed resolution of trusted `did:midnight` subjects through official
   `midnight-did` helpers
 - VC-backed issuer-descriptor construction using the published
-  `@midnight-ntwrk/credential-compact` and
-  `@midnight-ntwrk/credential-did-midnight` packages after TR bundle and DID
+  `@midnightntwrk/credential-compact` and
+  `@midnightntwrk/credential-did-midnight` packages after TR bundle and DID
   method verification. This is a candidate descriptor, not a live
   cross-contract trust anchor. The bundle's `referencedStatusRegistryId` is
   metadata outside the signed authorization leaf and must not be treated as

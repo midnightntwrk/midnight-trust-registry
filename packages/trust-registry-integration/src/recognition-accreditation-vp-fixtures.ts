@@ -1,12 +1,13 @@
+import { MidnightNetwork } from "@midnightntwrk/midnight-did";
 import { Buffer } from "node:buffer";
 
 import {
   resolveMidnightDIDMethodBinding,
   signMidnightDIDCredentialProof,
   signMidnightDIDPresentationProof,
-} from "@midnight-ntwrk/credential-did-midnight";
-import { parseMidnightDIDString } from "@midnight-ntwrk/midnight-did";
-import { signJubjubDigestFromSeed } from "@midnight-ntwrk/midnight-did-jubjub-schnorr";
+} from "@midnightntwrk/credential-did-midnight";
+import { parseMidnightDIDString } from "@midnightntwrk/midnight-did";
+import { signJubjubDigestFromSeed } from "@midnightntwrk/midnight-did-jubjub-schnorr";
 import { deriveJubjubPublicKey, deriveJubjubPublicKeyFromSeed, encodeJubjubSignature } from "@midnightntwrk/trust-registry-contract";
 import {
   RecognitionAccreditorAnchorSchema,
@@ -93,12 +94,14 @@ export async function createRecognitionAccreditationVpScenarioFixture(options: {
   ]);
   const [accreditorMethod, holderMethod] = await Promise.all([
     resolveMidnightDIDMethodBinding({
+      expectedNetwork: MidnightNetwork.Undeployed,
       resolver,
       did: parseMidnightDIDString(anchor.accreditorDid),
       verificationMethodId: anchor.accreditorAssertionMethodId,
       relationship: "assertionMethod",
     }),
     resolveMidnightDIDMethodBinding({
+      expectedNetwork: MidnightNetwork.Undeployed,
       resolver,
       did: parseMidnightDIDString(authorityDid),
       verificationMethodId: "#auth-1",
@@ -189,6 +192,7 @@ export async function createRecognitionAccreditationVpScenarioFixture(options: {
   const statusSource = options.statusDecision
     ? { verifyPinnedStatus: async () => statusDecision }
     : createAttestedRecognitionStatusSource({
+      expectedNetwork: MidnightNetwork.Undeployed,
       resolver,
       fetchAttestation: async () => signedStatusAttestation,
     });
@@ -207,6 +211,7 @@ export async function createRecognitionAccreditationVpScenarioFixture(options: {
       nonce,
       evaluatedAtMs,
       resolver,
+      expectedNetwork: MidnightNetwork.Undeployed,
       statusSource,
     },
     claims,

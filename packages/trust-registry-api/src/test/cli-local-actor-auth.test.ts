@@ -4,7 +4,7 @@ import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
-import { createLongFormOffchainMidnightDIDString, CurveType, KeyType } from "@midnight-ntwrk/midnight-did-domain";
+import { createLongFormOffchainMidnightDIDString, CurveType, KeyType } from "@midnightntwrk/midnight-did-domain";
 import { actorAuthenticationDigestBytes } from "@midnightntwrk/trust-registry-domain";
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";

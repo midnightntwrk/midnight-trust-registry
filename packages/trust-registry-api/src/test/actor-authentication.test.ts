@@ -8,9 +8,9 @@ import {
   deriveJubjubPublicKeyFromSeed,
   encodeJubjubSignature,
   signJubjubPayloadFromSeed,
-} from "@midnight-ntwrk/midnight-did-jubjub-schnorr";
-import { createLongFormOffchainMidnightDIDString, CurveType, KeyType } from "@midnight-ntwrk/midnight-did-domain";
-import { resolveLongFormOffchainMidnightDID } from "@midnight-ntwrk/midnight-did";
+} from "@midnightntwrk/midnight-did-jubjub-schnorr";
+import { createLongFormOffchainMidnightDIDString, CurveType, KeyType } from "@midnightntwrk/midnight-did-domain";
+import { resolveLongFormOffchainMidnightDID } from "@midnightntwrk/midnight-did";
 import {
   ActorAuthenticationChallengeSchema,
   actorAuthenticationDigestBytes,

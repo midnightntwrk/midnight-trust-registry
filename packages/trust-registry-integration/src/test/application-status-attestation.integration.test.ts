@@ -1,6 +1,7 @@
+import { MidnightNetwork } from "@midnightntwrk/midnight-did";
 import { Buffer } from "node:buffer";
 
-import { signJubjubDigest } from "@midnight-ntwrk/midnight-did-jubjub-schnorr";
+import { signJubjubDigest } from "@midnightntwrk/midnight-did-jubjub-schnorr";
 import { deriveJubjubPublicKey, encodeJubjubSignature } from "@midnightntwrk/trust-registry-contract";
 import { sha256Hex } from "@midnightntwrk/trust-registry-domain";
 import { describe, expect, it } from "vitest";
@@ -23,7 +24,7 @@ const hex = (value: Uint8Array): string => `0x${Buffer.from(value).toString("hex
 async function fixture() {
   const scenario = await createApplicationVpScenarioFixture();
   let signed: SignedApplicationStatusStatement = structuredClone(scenario.signedStatusAttestation);
-  const source = createAttestedApplicationStatusSource({
+  const source = createAttestedApplicationStatusSource({ expectedNetwork: MidnightNetwork.Undeployed,
     resolver: scenario.input.resolver,
     fetchAttestation: async () => signed,
   });
@@ -67,7 +68,8 @@ describe("DID-signed application status attestation", () => {
     const { source, request, resolver, signed } = await fixture();
     const expectedCommitment = (await source(request)).statusDecisionCommitment;
     const expectedChallengeHash = sha256Hex(Buffer.from(request.nonce.slice(2), "hex"));
-    const audit = { ...request, resolver, signed, expectedCommitment, expectedChallengeHash };
+    const audit = { ...request, resolver, signed, expectedCommitment, expectedChallengeHash,
+      expectedNetwork: MidnightNetwork.Undeployed };
     await expect(verifyApplicationStatusDecisionWitness(audit)).resolves.toBe(true);
     await expect(verifyApplicationStatusDecisionWitness({
       ...audit,
@@ -108,7 +110,7 @@ describe("DID-signed application status attestation", () => {
     };
     const minimalRequest = { ...request, material };
     const result = await source(minimalRequest);
-    await expect(verifyApplicationStatusDecisionWitness({
+    await expect(verifyApplicationStatusDecisionWitness({ expectedNetwork: MidnightNetwork.Undeployed,
       ...minimalRequest, resolver, signed,
       expectedCommitment: result.statusDecisionCommitment,
       expectedChallengeHash: sha256Hex(Buffer.from(request.nonce.slice(2), "hex")),
@@ -130,7 +132,7 @@ describe("DID-signed application status attestation", () => {
     await expect(source({ ...request, material })).resolves.toMatchObject({
       statusDecisionCommitment: (await source(request)).statusDecisionCommitment,
     });
-    await expect(verifyApplicationStatusDecisionWitness({
+    await expect(verifyApplicationStatusDecisionWitness({ expectedNetwork: MidnightNetwork.Undeployed,
       signed: stored.signed, material, resolver,
       binding: request.binding, nonce: stored.nonce,
       expectedChallengeHash: sha256Hex(Buffer.from(stored.nonce.slice(2), "hex")),
@@ -186,7 +188,7 @@ describe("DID-signed application status attestation", () => {
         announcement: deriveJubjubPublicKey(nonce), response: nonce,
       })) },
     };
-    const source = createAttestedApplicationStatusSource({
+    const source = createAttestedApplicationStatusSource({ expectedNetwork: MidnightNetwork.Undeployed,
       resolver, fetchAttestation: async () => forged,
     });
     await expect(source(request)).rejects.toThrow(/signature or DID binding is invalid|non-identity point/u);

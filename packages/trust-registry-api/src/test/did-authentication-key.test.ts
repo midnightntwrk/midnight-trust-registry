@@ -1,13 +1,13 @@
 import { describe, expect, it } from "vitest";
 
-import { parseMidnightDIDString } from "@midnight-ntwrk/midnight-did";
+import { parseMidnightDIDString } from "@midnightntwrk/midnight-did";
 import {
   CurveType,
   encodeJubjubJwkCoordinate,
   KeyType,
   VerificationMethodType,
-} from "@midnight-ntwrk/midnight-did-domain";
-import { deriveJubjubPublicKeyFromSeed } from "@midnight-ntwrk/midnight-did-jubjub-schnorr";
+} from "@midnightntwrk/midnight-did-domain";
+import { deriveJubjubPublicKeyFromSeed } from "@midnightntwrk/midnight-did-jubjub-schnorr";
 
 import { resolvedMidnightDidSigningKey } from "../did-authentication-key.js";
 

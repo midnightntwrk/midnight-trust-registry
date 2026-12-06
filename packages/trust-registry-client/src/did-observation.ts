@@ -1,4 +1,4 @@
-import { parseMidnightDIDDocument } from "@midnight-ntwrk/midnight-did";
+import { parseMidnightDIDDocument } from "@midnightntwrk/midnight-did";
 import type { DecisionEvidence } from "@midnightntwrk/trust-registry-domain";
 
 export type DidStateObservation = {

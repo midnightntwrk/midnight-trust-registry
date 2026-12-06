@@ -1,3 +1,4 @@
+import { MidnightNetwork } from "@midnightntwrk/midnight-did";
 import { Buffer } from "node:buffer";
 
 import { mkdtemp, rm } from "node:fs/promises";
@@ -218,6 +219,7 @@ describe("governed recognition proposal HTTP", () => {
       governedRecognitionProposals: port,
       proposalSubmissionJournal: journal,
       recognitionAccreditation: {
+        expectedNetwork: MidnightNetwork.Undeployed,
         challengeStore: separateStore,
         admissionStore: separateStore,
         authorizeRequest: async () => {},
@@ -231,6 +233,7 @@ describe("governed recognition proposal HTTP", () => {
       governedRecognitionProposals: noPreflightPort,
       proposalSubmissionJournal: journal,
       recognitionAccreditation: {
+        expectedNetwork: MidnightNetwork.Undeployed,
         challengeStore: admissionStore,
         admissionStore,
         authorizeRequest: async () => {},
@@ -244,6 +247,7 @@ describe("governed recognition proposal HTTP", () => {
       governedRecognitionProposals: port,
       proposalSubmissionJournal: journal,
       recognitionAccreditation: {
+        expectedNetwork: MidnightNetwork.Undeployed,
         challengeStore: admissionStore,
         admissionStore,
         authorizeRequest: async () => {

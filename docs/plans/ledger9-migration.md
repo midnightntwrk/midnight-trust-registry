@@ -18,8 +18,8 @@ qualification claim. The historical Ledger 8 source is the `ledger8` branch at
 | Compact.js | 3.0.2 | Exact tested client patch installed; simulator, client, harness, and integration tests use awaited circuit/read APIs |
 | `@midnightntwrk/ledger-v9` | 1.0.2 | Client fee calculations aligned with the node's Ledger 9.1.0.1 rules |
 | `@midnightntwrk/onchain-runtime-v4` | 4.0.2 | Exact tested client patch installed |
-| Midnight DID | exact 1.0.0-rc1 cohort | Published and installed locally under four dated, exact-version age exceptions |
-| VC Compact and DID binding | published 1.0.0-rc1 | Exact versions installed from npm; packed Registry consumer and fixture journeys pass, deployed VP actor journey unqualified |
+| Midnight DID | exact 1.0.0 cohort | Published official-scope packages; the Registry upgrade pins the four direct DID packages and verifies their installed runtime graph |
+| VC Compact and DID binding | published 1.0.0 | Official-scope archives and npm integrity match; the Registry upgrade requires fresh integration and packed-consumer qualification, while the deployed VP actor journey remains unqualified |
 
 ## Localnet ownership and attach
 
@@ -1180,13 +1180,13 @@ transaction evidence or an approved recovery path.
    progress checks now pass. Confirm the exact ledger crate provenance through
    the image build inventory rather than treating `midnight_ledgerVersion` as
    that value; still verify deployed contract-state decoding before application calls.
-3. Consume published, exact-version DID 1.0.0-rc1 packages. Complete API
+3. Consume published, exact-version DID and VC 1.0.0 packages. Complete API
    actor-authentication qualification with the DID-owned key lookup and
    preserve key relationship, controller and origin checks. Core actor
-   authentication can qualify before the VC migration. VP evidence journeys wait for a tested
-   Ledger 9 VC core and DID binding from
-   [VC #754](https://github.com/midnightntwrk/midnight-verifiable-credentials/issues/754)
-   and PR #755. Do not combine VC 0.3.0/runtime 0.16.0 with
+   authentication can qualify before deployed VP journeys. The official VC
+   [v1.0.0 release](https://github.com/midnightntwrk/midnight-verifiable-credentials/releases/tag/v1.0.0)
+   supplies the Ledger 9 core and DID binding; Registry source, consumer, and
+   deployed actor qualification remain separate gates. Do not combine VC 0.3.0/runtime 0.16.0 with
    runtime 0.21.0 or weaken the installed-runtime guard.
 4. Move all core dependencies, workspace overrides, compiler/runtime pins,
    Nix hashes and lockfile together. Replace Midnight.js 4 provider and global
