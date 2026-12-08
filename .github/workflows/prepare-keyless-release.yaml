@@ -52,7 +52,7 @@ jobs:
         uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
         with:
           path: contracts/trust-registry/src/managed/trust-registry/sharded-keys/12/${{ matrix.shard }}
-          key: tr-proving-shard-v1-${{ runner.os }}-${{ runner.arch }}-compact-0.36.0-12-${{ matrix.shard }}-fa52b240be0f6644436da67a90e83daa90033fc3
+          key: tr-proving-shard-v1-${{ runner.os }}-${{ runner.arch }}-compact-0.36.0-12-${{ matrix.shard }}-90e45deb1f3de81faa6698a5c1bd289b992d8158
           fail-on-cache-miss: true
 
       - name: Download authenticated Linux keyless reference

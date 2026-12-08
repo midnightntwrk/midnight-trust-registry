@@ -7,8 +7,8 @@ import process from "node:process";
 import { reuseKeylessZkirReference, verifyKeylessZkirBundle } from "./keyless-zkir-bundle.mjs";
 
 const SHARDS = 12;
-const REFERENCE_DIGEST = "d95f9a92fbffa5be4fe6f63be25d380f1188bd1bbe8754de7f64b2f162fc7b58";
-const REFERENCE_REVISION = "929c07982f1c16571b5ce0f5eee8ed70501677d5";
+const REFERENCE_DIGEST = "4adc8c148c6a30755bd54b3369104762d510ff9c7828b91a8fb6412d3fca20ae";
+const REFERENCE_REVISION = "921e66e8938398fcdfbabd9f9dae3de9ce8c7738";
 
 async function hash(path) {
   if (!(await lstat(path)).isFile()) throw new Error(`Expected a regular cache file: ${path}`);
