@@ -323,16 +323,16 @@ Remotely publishable core packages:
 - `@midnightntwrk/trust-registry-contract`
 - `@midnightntwrk/trust-registry-domain`
 - `@midnightntwrk/trust-registry-client`
-- `@midnightntwrk/trust-registry-trqp-adapter`
-- `@midnightntwrk/trust-registry-openid-federation-adapter`
 
 Local-only artifact packages for now:
 
 - `@midnightntwrk/trust-registry-integration`
 - `@midnightntwrk/trust-registry-cli`
 - `@midnightntwrk/trust-registry-api`
+- `@midnightntwrk/trust-registry-trqp-adapter`
+- `@midnightntwrk/trust-registry-openid-federation-adapter`
 
-Those packages remain private, local-only artifacts while their public
+Those packages remain local-only release artifacts while their public
 packaging and deployment policy is finalized. They are packed into
 `artifacts/npm/` for downstream workspace use and smoke-tested there; DID and
 VC dependencies come from npm. The UI artifacts export only their API clients
@@ -465,30 +465,49 @@ and the npm release manifest, but no prover or verifier keys. Refresh the
 reference through a new reviewed Linux generation if the contract inputs
 change or the reference expires.
 
-1. Manually run `Prepare Keyless Release` on `develop`. Record its run ID
-   and wait for success. Pull-request preparation is not eligible for publish.
-2. On the same `develop` commit, run `Publish Packages` with that
+1. Run `Prepare Keyless Release` on the release branch: `develop` for an RC,
+   or `main` for the exact promoted `1.0.0` source. Restore the approved
+   caches on that branch; a `develop` prepare run cannot qualify a `main`
+   release. Record the run ID and wait for success. Pull-request preparation
+   is not eligible for publish.
+2. On the same branch and commit, run `Publish Packages` with that
    `prepare_run_id` and `publish: false`. It checks the signed/DCO source,
    successful exact-source CI, Quality, and Scan push runs, and the downloaded
    artifact and manifest. It requests no npm credentials and uploads nothing
    to npm.
-3. Review the source SHA, package version, preparation run, and manifest
+3. Review the source SHA, package version, intended npm dist-tag, preparation run, and manifest
    SHA-256 in the summary. Dispatch again with the same `prepare_run_id` and
    `publish: true`. The protected job downloads and verifies the exact same
-   bytes again after approval; it never rebuilds or repacks. If `develop`
+   bytes again after approval; it never rebuilds or repacks. If the release branch
    advances, prepare a new candidate. The workflow publishes only packages
-   marked for npm in the manifest, to the `next` dist-tag.
+   marked for npm in the manifest under `@midnightntwrk`. Committed
+   `0.1.0-rcN` and `1.0.0-rcN` publish to `next`; only committed
+   `1.0.0` can publish to `latest`. The dispatch input cannot select a version
+   or override its tag. The publisher verifies the expected tag on npm for
+   every published package. An already published version with identical bytes
+   is skipped, not retagged; a tag mismatch fails for explicit release-owner
+   review.
 
-The publishing job pauses at the protected
-`npm-publish-stable` environment, whose required reviewers are managed in
-`midnightntwrk/midnight-iac`. The first publication uses the
-temporary `MIDNIGHTCI_NPMJS_TOKEN` secret to create the packages. After npm
-Trusted Publishers are configured for the packages, the token can be removed
-and npm can exchange the job's OIDC token (`id-token: write`) for a publish
-credential. The workflow requests provenance in either case.
+Before dispatch, have SRE verify both environments in
+`midnightntwrk/midnight-iac` and GitHub. Set selected deployment branches and
+tags to a single **branch** rule: `main` for `npm-publish-stable`, `develop`
+for `npm-publish-canary`. Do not add tag rules or wildcards. Both need required
+release reviewers, self-review prevention, and administrator bypass disabled.
+The publication preflight fails if these controls are absent.
 
-`Published Package Smoke` reruns only the final published-package import smoke
-for a specified version.
+For each approved npm package, preserve the existing environment-bound
+`npm-publish-stable` Trusted Publisher. For RCs, verify a separate
+`npm-publish-canary` binding in that package's npm settings for
+`midnightntwrk/midnight-trust-registry` and `publish.yml`, with direct publish
+allowed. Do not remove the environment claim or grant dist-tag mutation
+permission for this workflow. Confirm support for both bindings in the
+[npm settings](https://docs.npmjs.com/trusted-publishers/) before changing
+either. A new binding must complete its first successful publish within two
+days. npm exchanges the protected job's OIDC token for a publish credential
+and attaches provenance; no bootstrap token is used.
+
+`Published Package Smoke` reruns the import smoke for the committed version on
+its permitted release branch.
 
 To prepare a version bump in source:
 

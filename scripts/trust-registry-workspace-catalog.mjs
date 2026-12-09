@@ -124,7 +124,7 @@ export const workspaceCatalog = [
   {
     workspace: "adapters/trqp",
     artifactPackage: true,
-    publishPackage: true,
+    publishPackage: false,
     manifest: {
       name: "@midnightntwrk/trust-registry-trqp-adapter",
       files: ["dist/**", "README.md"],
@@ -162,7 +162,7 @@ export const workspaceCatalog = [
   {
     workspace: "adapters/openid-federation",
     artifactPackage: true,
-    publishPackage: true,
+    publishPackage: false,
     manifest: {
       name: "@midnightntwrk/trust-registry-openid-federation-adapter",
       files: ["dist/**", "README.md"],

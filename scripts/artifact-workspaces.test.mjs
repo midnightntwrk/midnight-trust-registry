@@ -20,6 +20,11 @@ assert.ok(
   publishWorkspaces.length > 0,
   "publish workspace catalog must contain at least one remotely publishable package",
 );
+assert.deepEqual(publishWorkspaces, [
+  "contracts/trust-registry",
+  "packages/trust-registry-domain",
+  "packages/trust-registry-client",
+], "stable npm publication is limited to the approved core packages");
 assert.ok(
   localOnlyArtifactWorkspaces.length > 0,
   "artifact workspace catalog must track local-only packages separately",
