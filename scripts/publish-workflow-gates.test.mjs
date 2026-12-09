@@ -196,11 +196,12 @@ test("publication is opt-in and preparation cannot obtain npm credentials", () =
   assert.equal(parsed.jobs.prepare.permissions?.["id-token"], undefined);
   const prepare = JSON.stringify(parsed.jobs.prepare);
   assert.doesNotMatch(prepare, /NODE_AUTH_TOKEN|secrets\.|npm publish|publish-npm-packages/u);
-  const policy = parsed.jobs.prepare.steps.find((step) => step.name === "Require independent npm environment approval policy");
+  const policy = parsed.jobs.prepare.steps.find((step) => step.name === "Require npm environment reviewers and release branch policy");
   assert.equal(policy.if, "inputs.publish == true");
   assert.equal(policy.env.PUBLISH_ENVIRONMENT, parsed.jobs.publish.environment.name);
-  assert.match(policy.run, /can_admins_bypass == false/u);
-  assert.match(policy.run, /prevent_self_review == true/u);
+  assert.match(policy.run, /\.deployment_branch_policy == \{protected_branches: false, custom_branch_policies: true\}/u);
+  assert.match(policy.run, /\.type == "required_reviewers"[\s\S]*\(\.reviewers \| length\) > 0/u);
+  assert.doesNotMatch(policy.run, /can_admins_bypass|prevent_self_review/u);
   assert.match(policy.run, /\.branch_policies\[0\]\.type == "branch" and \.branch_policies\[0\]\.name == \$branch/u);
 });
 
