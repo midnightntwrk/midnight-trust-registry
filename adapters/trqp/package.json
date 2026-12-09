@@ -2,7 +2,7 @@
   "name": "@midnightntwrk/trust-registry-trqp-adapter",
   "version": "0.1.0-rc3",
   "license": "Apache-2.0",
-  "private": false,
+  "private": true,
   "type": "module",
   "engines": {
     "node": ">=24",
@@ -15,9 +15,6 @@
     "type": "git",
     "url": "git+https://github.com/midnightntwrk/midnight-trust-registry.git",
     "directory": "adapters/trqp"
-  },
-  "publishConfig": {
-    "access": "public"
   },
   "exports": {
     ".": {

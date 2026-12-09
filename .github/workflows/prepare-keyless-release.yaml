@@ -20,7 +20,10 @@ permissions:
 jobs:
   restore:
     name: Restore and verify shard ${{ matrix.shard }}
-    if: github.ref == 'refs/heads/develop' || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository)
+    if: >-
+      (github.event_name == 'workflow_dispatch'
+        && (github.ref == 'refs/heads/develop' || github.ref == 'refs/heads/main'))
+      || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository)
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     strategy:
@@ -34,12 +37,22 @@ jobs:
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
           persist-credentials: false
 
-      - name: Restore verified develop cache generation
+      - name: Set up Node.js for release context validation
+        if: github.event_name == 'workflow_dispatch'
+        uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
+        with:
+          node-version-file: .nvmrc
+
+      - name: Require committed version on the release ref
+        if: github.event_name == 'workflow_dispatch'
+        run: node scripts/select-publish-version.mjs --github-output
+
+      - name: Restore verified release cache generation
         id: proving-cache
         uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
         with:
           path: contracts/trust-registry/src/managed/trust-registry/sharded-keys/12/${{ matrix.shard }}
-          key: tr-proving-shard-v1-${{ runner.os }}-${{ runner.arch }}-compact-0.36.0-12-${{ matrix.shard }}-fa52b240be0f6644436da67a90e83daa90033fc3
+          key: tr-proving-shard-v1-${{ runner.os }}-${{ runner.arch }}-compact-0.36.0-12-${{ matrix.shard }}-90e45deb1f3de81faa6698a5c1bd289b992d8158
           fail-on-cache-miss: true
 
       - name: Download authenticated Linux keyless reference
