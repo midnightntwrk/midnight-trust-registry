@@ -23,12 +23,11 @@ const git = (args) => execFileSync("git", args, { encoding: "utf8" }).trim();
 
 export async function buildKeylessNpmRelease(directory, revision) {
   const packageVersion = selectPublishVersion((await json("package.json")).version);
-  const receipt = await json(join(directory, "cache-receipt.json"));
+  const receipt = await json(join(directory, "reference-receipt.json"));
   const regeneration = await json(join(directory, "key-regeneration.json"));
   if (!/^[a-f0-9]{40}$/u.test(revision) || receipt.sourceRevision !== revision
-    || !SHA256.test(receipt.manifestSha256) || receipt.restoredShards !== 12
-    || receipt.reused !== 66 || receipt.generated !== 0) {
-    throw new Error("Cache verification receipt differs from the exact source or expected catalog");
+    || !SHA256.test(receipt.manifestSha256) || receipt.circuitCount !== 66) {
+    throw new Error("Reference verification receipt differs from the exact source or expected catalog");
   }
   const packages = [];
   for (const workspace of artifactWorkspaces) {
@@ -59,7 +58,7 @@ export async function buildKeylessNpmRelease(directory, revision) {
       const verified = await verifyKeylessContractPackage(path, sha256, receipt.manifestSha256);
       const embedded = JSON.parse(execFileSync("tar", ["-xOzf", path, `${MANAGED}/keyless-manifest.json`],
         { encoding: "utf8", maxBuffer: 1024 * 1024 }));
-      if (verified.sourceRevision !== revision || verified.circuitCount !== receipt.reused
+      if (verified.sourceRevision !== revision || verified.circuitCount !== receipt.circuitCount
         || embedded.compilerVersion !== (await readFile(".compact-version", "utf8")).trim()
         || embedded.platform !== "linux/x64"
         || hashPackedTarEntry(path, "package/src/trust-registry.compact")

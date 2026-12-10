@@ -35,7 +35,7 @@
     "packages:check-contents": "node scripts/check-package-contents.mjs",
     "packages:check-contents:light": "node scripts/check-package-contents.mjs --light",
     "contract:check-full-artifacts": "node scripts/check-full-contract-artifacts.mjs",
-    "test:package-contents-policy": "node --test scripts/package-contents-policy.test.mjs scripts/check-full-contract-artifacts.test.mjs",
+    "test:package-contents-policy": "node --test scripts/package-contents-policy.test.mjs scripts/check-full-contract-artifacts.test.mjs scripts/registry-proof-keys.test.mjs",
     "artifacts:pack": "node scripts/pack-artifacts.mjs",
     "artifacts:release-manifest": "node scripts/release-candidate-manifest.mjs",
     "packed-artifacts:smoke": "node scripts/smoke-packed-artifacts.mjs",

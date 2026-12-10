@@ -45,7 +45,7 @@ jobs:
     if: >-
       !cancelled() && (github.event_name != 'pull_request' ||
       (needs.validation-scope.result == 'success' && needs.validation-scope.outputs.light == 'true'))
-    runs-on: ubuntu-24.04
+    runs-on: ${{ vars.TR_LINUX_X64_HEAVY_RUNNER || 'ubuntu-24.04' }}
     timeout-minutes: 60
     permissions:
       contents: read
@@ -68,6 +68,9 @@ jobs:
       - name: Read checked-in Compact version
         id: compact-version
         run: node scripts/check-compact-version.mjs --github-output
+
+      - name: Verify Linux x64 runner image
+        run: bash scripts/check-heavy-runner.sh
 
       - name: Restore pinned Compact installation
         id: compact-cache

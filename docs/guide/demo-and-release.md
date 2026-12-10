@@ -454,21 +454,22 @@ tracks the remaining public-network qualification and recovery model. Until its
 criteria are met, this repository's 0.1.0 result is a simulator-validated
 reference implementation, not a public-network security claim.
 
-`Prepare Keyless Release` restores the 12 exact Ledger 9 shards and compares every pair to the
-digest-pinned Linux inventory from run 44442954026. A missing shard, different
-key, expired reference, or changed Compact output fails rather than
-regenerating cache entries. A clean consumer installs the packed tarballs,
-checks VC interoperability, and independently regenerates and compares the
-prover/verifier keys for one governance write and one read circuit. The
-uploaded artifact contains the tarballs, SHA-256 sums, verification receipts,
-and the npm release manifest, but no prover or verifier keys. Refresh the
-reference through a new reviewed Linux generation if the contract inputs
-change or the reference expires.
+`Prepare Keyless Release` compares freshly compiled Compact output with the
+digest-pinned Linux reference. It does not restore proving-key shards. A clean
+consumer installs the packed tarballs, checks VC interoperability, and uses the
+published key module to generate and verify one governance write and one read
+circuit, then tests cache reuse. The artifact contains the tarballs, checksums,
+receipts, and the npm release manifest, but no prover or verifier keys. A
+changed Compact output or expired reference still requires a reviewed refresh.
+
+For heavy CI jobs, set the repository Actions variable `TR_LINUX_X64_HEAVY_RUNNER`
+to an approved GitHub-hosted larger runner label with an Ubuntu 24.04 x64 image.
+If unset, the jobs use `ubuntu-24.04`. The image is checked before caches are
+restored. Keyless npm publishing and its approval job stay on the standard runner.
 
 1. Run `Prepare Keyless Release` on the release branch: `develop` for an RC,
-   or `main` for the exact promoted `1.0.0` source. Restore the approved
-   caches on that branch; a `develop` prepare run cannot qualify a `main`
-   release. Record the run ID and wait for success. Pull-request preparation
+   or `main` for the exact promoted `1.0.0` source. A `develop` prepare run cannot
+   qualify a `main` release. Record the run ID and wait for success. Pull-request preparation
    is not eligible for publish.
 2. On the same branch and commit, run `Publish Packages` with that
    `prepare_run_id` and `publish: false`. It checks the signed/DCO source,

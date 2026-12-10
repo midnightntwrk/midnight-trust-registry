@@ -150,7 +150,7 @@ jobs:
     name: Proving Keys (shard ${{ matrix.shard }})
     needs: quality
     if: needs.quality.outputs.proving_required == 'true' && !inputs.keyless_linux
-    runs-on: ubuntu-24.04
+    runs-on: ${{ vars.TR_LINUX_X64_HEAVY_RUNNER || 'ubuntu-24.04' }}
     timeout-minutes: 90
     strategy:
       fail-fast: false
@@ -175,6 +175,9 @@ jobs:
       - name: Read checked-in Compact version
         id: compact-version
         run: node scripts/check-compact-version.mjs --github-output
+
+      - name: Verify Linux x64 runner image
+        run: bash scripts/check-heavy-runner.sh
 
       - name: Restore pinned Compact installation
         id: compact-cache
@@ -247,7 +250,7 @@ jobs:
     name: Linux keyless ZKIR candidate
     needs: quality
     if: github.event_name == 'workflow_dispatch' && inputs.keyless_linux
-    runs-on: ubuntu-24.04
+    runs-on: ${{ vars.TR_LINUX_X64_HEAVY_RUNNER || 'ubuntu-24.04' }}
     timeout-minutes: 240
     steps:
       - name: Checkout exact source
@@ -268,6 +271,9 @@ jobs:
       - name: Read checked-in Compact version
         id: compact-version
         run: node scripts/check-compact-version.mjs --github-output
+
+      - name: Verify Linux x64 runner image
+        run: bash scripts/check-heavy-runner.sh
 
       - name: Restore pinned Compact installation
         id: compact-cache

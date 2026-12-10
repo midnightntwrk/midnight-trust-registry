@@ -44,6 +44,12 @@
       "import": "./dist/testing.js",
       "default": "./dist/testing.js"
     },
+    "./proof-keys": {
+      "types": "./dist/proof-keys.d.ts",
+      "node": "./dist/proof-keys.js"
+    },
+    "./resources/zkir/*": "./dist/managed/trust-registry/zkir/*",
+    "./resources/keyless-manifest.json": "./dist/managed/trust-registry/keyless-manifest.json",
     "./managed/trust-registry/contract/index.js": {
       "types": "./dist/managed/trust-registry/contract/index.d.ts",
       "import": "./dist/managed/trust-registry/contract/index.js",
@@ -60,6 +66,9 @@
       ],
       "testing": [
         "dist/testing.d.ts"
+      ],
+      "proof-keys": [
+        "dist/proof-keys.d.ts"
       ],
       "managed/trust-registry/contract/index.js": [
         "dist/managed/trust-registry/contract/index.d.ts"

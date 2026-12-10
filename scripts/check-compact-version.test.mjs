@@ -68,7 +68,12 @@ test("a pinned cache hit bypasses network setup and only verified installs are s
       assert.ok(steps.indexOf(addPath) < steps.indexOf(verify), `${path} must verify the restored compiler`);
       assert.ok(steps.indexOf(verify) < steps.indexOf(verifyPaths), `${path} must verify before checking cache paths`);
       assert.ok(steps.indexOf(verifyPaths) < steps.indexOf(save), `${path} must check cache paths before save`);
-      assert.equal(job["runs-on"], "ubuntu-24.04", `${path} must pin the runner generation`);
+      if (job["runs-on"] === "${{ vars.TR_LINUX_X64_HEAVY_RUNNER || 'ubuntu-24.04' }}") {
+        const checkRunner = steps.find((step) => step.run === "bash scripts/check-heavy-runner.sh");
+        assert.ok(checkRunner && steps.indexOf(checkRunner) < steps.indexOf(restore), path);
+      } else {
+        assert.equal(job["runs-on"], "ubuntu-24.04", `${path} must pin the runner generation`);
+      }
       assert.equal(restore.id, "compact-cache", path);
       assert.match(restore.uses, /^actions\/cache\/restore@/u, path);
       assert.match(restore.with.path, /~\/\.compact\//u, `${path} must cache the compiler directory`);
