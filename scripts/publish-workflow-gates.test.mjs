@@ -259,6 +259,8 @@ test("keyless prepare verifies twelve exact cache hits and has no publish job", 
   assert.ok(candidate.jobs.restore.steps.indexOf(context) < candidate.jobs.restore.steps.indexOf(restore));
   assert.equal(restore.with["fail-on-cache-miss"], true);
   assert.equal(restore.with["restore-keys"], undefined);
+  assert.deepEqual(candidate.on.pull_request.branches, ["develop", "main"]);
+  assert.match(restore.with.key, /\(github\.ref == 'refs\/heads\/main' \|\| github\.base_ref == 'main'\) && '[a-f0-9]{40}' \|\| '[a-f0-9]{40}'/u);
   assert.equal(candidate.jobs.prepare.needs, "restore");
   assert.ok(candidate.jobs.restore.steps.some((step) => step.name === "Upload shard receipt only"));
   const workflowText = JSON.stringify(candidate);
