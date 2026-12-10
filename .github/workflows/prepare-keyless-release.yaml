@@ -52,7 +52,9 @@ jobs:
         uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
         with:
           path: contracts/trust-registry/src/managed/trust-registry/sharded-keys/12/${{ matrix.shard }}
-          key: tr-proving-shard-v1-${{ runner.os }}-${{ runner.arch }}-compact-0.36.0-12-${{ matrix.shard }}-90e45deb1f3de81faa6698a5c1bd289b992d8158
+          # GitHub exposes the default branch's cache to develop. This Linux
+          # generation has already passed all twelve reference digest checks.
+          key: tr-proving-shard-v1-${{ runner.os }}-${{ runner.arch }}-compact-0.36.0-12-${{ matrix.shard }}-ab37152d1609b9b4bd87d22533ef8e5017407749
           fail-on-cache-miss: true
 
       - name: Download authenticated Linux keyless reference
