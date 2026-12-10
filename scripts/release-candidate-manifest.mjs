@@ -509,8 +509,8 @@ export function verifySignedHead(revision, allowPullRequestPreparation = false) 
     const event = JSON.parse(readFileSync(process.env.GITHUB_EVENT_PATH ?? "", "utf8"));
     if (event.pull_request?.head?.repo?.full_name !== repository
       || event.pull_request?.base?.repo?.full_name !== repository
-      || event.pull_request?.base?.ref !== "develop") {
-      throw new Error("Only same-repository develop pull requests can prepare keyless artifacts");
+      || !["develop", "main"].includes(event.pull_request?.base?.ref)) {
+      throw new Error("Only same-repository main or develop pull requests can prepare keyless artifacts");
     }
     expectedRevision = event.pull_request.head.sha;
   }

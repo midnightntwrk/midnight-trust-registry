@@ -270,6 +270,38 @@ test("keyless prepare verifies twelve exact cache hits and has no publish job", 
   assert.match(workflowText, /keyless-npm-release\.mjs create/u);
 });
 
+test("GitHub signature verification allows only exact same-repository release PR heads", () => {
+  const directory = mkdtempSync(join(tmpdir(), "tr-release-pr-"));
+  const repository = "midnightntwrk/midnight-trust-registry";
+  const revision = "a".repeat(40);
+  const eventPath = join(directory, "event.json");
+  const env = { ...process.env, PATH: `${directory}:${process.env.PATH}`, GITHUB_ACTIONS: "true",
+    GITHUB_EVENT_NAME: "pull_request", GITHUB_REPOSITORY: repository,
+    GITHUB_EVENT_PATH: eventPath, GITHUB_SHA: "b".repeat(40), GH_TOKEN: "test-token",
+    TR_MANIFEST_GITHUB_VERIFIED_COMMIT: "true" };
+  try {
+    writeFileSync(join(directory, "gh"), `#!/bin/sh\n[ "$2" = 'repos/${repository}/commits/${revision}' ] || exit 1\necho '{"verified":true,"reason":"valid"}'\n`, { mode: 0o700 });
+    const verify = (base, head = repository, sha = revision, baseRepo = repository) => {
+      writeFileSync(eventPath, JSON.stringify({ pull_request: {
+        base: { ref: base, repo: { full_name: baseRepo } }, head: { sha, repo: { full_name: head } },
+      } }));
+      return spawnSync(process.execPath, ["--input-type=module", "-e",
+        `import { verifySignedHead } from './scripts/release-candidate-manifest.mjs'; verifySignedHead('${revision}', true);`],
+      { cwd: root, env, encoding: "utf8" });
+    };
+    for (const base of ["main", "develop"]) {
+      const result = verify(base);
+      assert.equal(result.status, 0, result.stderr);
+    }
+    assert.match(verify("other").stderr, /Only same-repository/u);
+    assert.match(verify("main", "fork/registry").stderr, /Only same-repository/u);
+    assert.match(verify("main", repository, revision, "fork/registry").stderr, /Only same-repository/u);
+    assert.match(verify("main", repository, "c".repeat(40)).stderr, /exact Actions checkout/u);
+  } finally {
+    rmSync(directory, { recursive: true, force: true });
+  }
+});
+
 test("publish only accepts a successful exact-source manual preparation and an immutable artifact digest", () => {
   const repository = "midnightntwrk/midnight-trust-registry";
   const revision = "a".repeat(40);
