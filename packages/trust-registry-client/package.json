@@ -1,6 +1,6 @@
 {
   "name": "@midnightntwrk/trust-registry-client",
-  "version": "0.1.0-rc3",
+  "version": "1.0.0",
   "license": "Apache-2.0",
   "private": false,
   "type": "module",
@@ -59,7 +59,7 @@
   "dependencies": {
     "@midnight-ntwrk/compact-runtime": "0.21.0",
     "@midnightntwrk/midnight-did": "1.0.0",
-    "@midnightntwrk/trust-registry-contract": "workspace:0.1.0-rc3",
-    "@midnightntwrk/trust-registry-domain": "workspace:0.1.0-rc3"
+    "@midnightntwrk/trust-registry-contract": "workspace:1.0.0",
+    "@midnightntwrk/trust-registry-domain": "workspace:1.0.0"
   }
 }
