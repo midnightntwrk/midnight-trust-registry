@@ -11,7 +11,7 @@ vi.mock("../local-trust-anchor-file.js", () => ({
 }));
 
 import { sampleSigningKey, signatureVerifyingKey } from "@midnight-ntwrk/compact-runtime";
-import { committeeMaintenanceUpdateSha256 } from "@midnight-ntwrk/trust-registry-integration";
+import { committeeMaintenanceUpdateSha256 } from "@midnightntwrk/trust-registry-integration";
 
 import { assertLocalApiTrustAnchor, verifyLocalApiApprovalChain } from "../local-approval-chain.js";
 import { loadApprovedLocalLedgerRuntimePlan } from "../local-ledger-runtime.js";
@@ -67,7 +67,7 @@ it("verifies signed standalone approvals and rejects substitution", async () => 
     await writeFile(inventoryPath, inventoryBytes);
     const expectedGenesisHash = `0x${"d".repeat(64)}`;
     const contractAddress = `0x${"e".repeat(64)}`;
-    const committee = Array.from({ length: 3 }, () => `0x${signatureVerifyingKey(sampleSigningKey())}`);
+    const committee = Array.from({ length: 3 }, () => `0x${signatureVerifyingKey(sampleSigningKey()).value}`);
     const plan = { sourceRevision, installInventorySha256, releaseManifestSha256,
       networkId: "undeployed", rpcUrl: "http://127.0.0.1:29944",
       expectedGenesisHash, contractAddress,

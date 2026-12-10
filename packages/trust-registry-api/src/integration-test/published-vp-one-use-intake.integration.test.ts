@@ -1,12 +1,14 @@
+import { MidnightNetwork } from "@midnightntwrk/midnight-did";
 import { describe, expect, it, vi } from "vitest";
 
 import {
   ApplicationChallengeBindingSchema,
   computeAuthorizationScopeCommitment,
   issuerGovernedResourceId,
-} from "@midnight-ntwrk/trust-registry-domain";
+} from "@midnightntwrk/trust-registry-domain";
 import {
   createApplicationVpIntakePorts,
+  createQualifiedApplicationVpIntakePorts,
   createApplicationVpScenarioFixture,
   createIssuerAuthorizationScopeFixture,
   createIssuerScenarioFixture,
@@ -14,7 +16,8 @@ import {
   createMidnightDidResolver,
   createMidnightDid,
   VP_FIXTURE_TIME_MS,
-} from "@midnight-ntwrk/trust-registry-integration";
+  VP_FIXTURE_TRUST_CONTEXT,
+} from "@midnightntwrk/trust-registry-integration";
 
 import { ApplicationChallengeService, InMemoryApplicationChallengeStore } from "../application-challenges.js";
 import { consumeChallengeAndSubmitApplication } from "../application-intake.js";
@@ -24,7 +27,7 @@ describe("published VP proof through one-use application intake", () => {
     const scope = createIssuerAuthorizationScopeFixture(createIssuerScenarioFixture("vp"));
     const verifierDid = createMidnightDid("vp-evidence-verifier");
     const binding = ApplicationChallengeBindingSchema.parse({
-      registryId: "registry:vp:test",
+      registryId: VP_FIXTURE_TRUST_CONTEXT.registryId,
       applicationId: "application:vp:one-use",
       subjectDid: createMidnightDid("vp-holder"),
       evidenceVerifierDid: verifierDid,
@@ -39,10 +42,11 @@ describe("published VP proof through one-use application intake", () => {
     const issued = await service.issue(binding);
     const fixture = await createApplicationVpScenarioFixture(issued.nonce);
     const signer = fixture.signer;
-    const ports = await createApplicationVpIntakePorts({
+    const ports = await createQualifiedApplicationVpIntakePorts({ expectedNetwork: MidnightNetwork.Undeployed,
       resolver: fixture.input.resolver,
       family: fixture.input.family,
       signer,
+      trustContext: VP_FIXTURE_TRUST_CONTEXT,
     });
     const propose = vi.fn(async ({ evidence }: { evidence: { envelope: { presentationHash: string }; signature: { value: string } } }) => evidence);
     const input = {
@@ -62,6 +66,23 @@ describe("published VP proof through one-use application intake", () => {
       ...input,
       authorizedVerifiers: [],
     })).rejects.toThrow(/not authorized by policy/u);
+    expect(await service.isLive({ binding, nonce: issued.nonce, challengeHash: issued.challengeHash })).toBe(true);
+    expect(propose).not.toHaveBeenCalled();
+
+    const wrongAudience = await createApplicationVpScenarioFixture(issued.nonce, {
+      presentationContext: { audience: "https://other.example" },
+    });
+    const wrongPorts = await createQualifiedApplicationVpIntakePorts({ expectedNetwork: MidnightNetwork.Undeployed,
+      resolver: wrongAudience.input.resolver,
+      family: wrongAudience.input.family,
+      signer: wrongAudience.signer,
+      trustContext: VP_FIXTURE_TRUST_CONTEXT,
+    });
+    await expect(consumeChallengeAndSubmitApplication({
+      ...input,
+      presentation: wrongAudience.input.submission,
+      ...wrongPorts,
+    })).rejects.toThrow(/Application VP invalid_presentation/u);
     expect(await service.isLive({ binding, nonce: issued.nonce, challengeHash: issued.challengeHash })).toBe(true);
     expect(propose).not.toHaveBeenCalled();
 
@@ -102,7 +123,7 @@ describe("published VP proof through one-use application intake", () => {
       return signature;
     });
     const signer = { ...fixture.signer, signCommitment };
-    const ports = await createApplicationVpIntakePorts({
+    const ports = await createApplicationVpIntakePorts({ expectedNetwork: MidnightNetwork.Undeployed,
       resolver: fixture.input.resolver,
       family: fixture.input.family,
       signer,

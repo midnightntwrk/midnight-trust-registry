@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 
 import { describe, expect, it } from "vitest";
-import { createDemoSnapshot } from "@midnight-ntwrk/trust-registry-cli";
+import { createDemoSnapshot } from "@midnightntwrk/trust-registry-cli";
 
 import { createPortalStaticHandler } from "../portal-static.js";
 import { createTrustRegistryApiServer } from "../server.js";
@@ -88,7 +88,7 @@ describe("same-origin local portals", () => {
         await writeFile(join(root, role, "index.js"), "export {};");
       }
       server = createTrustRegistryApiServer({
-        source: createInMemorySource(createDemoSnapshot()),
+        source: createInMemorySource(await createDemoSnapshot()),
         nonApiGetHandler: await createPortalStaticHandler(root),
       });
       await new Promise<void>((resolve) => server!.listen(0, "127.0.0.1", resolve));

@@ -1,18 +1,18 @@
 import { Buffer } from "node:buffer";
 
-import { MidnightNetwork } from "@midnight-ntwrk/midnight-did";
+import { MidnightNetwork } from "@midnightntwrk/midnight-did";
 import {
   deriveJubjubPublicKey,
   deriveJubjubPublicKeyFromSeed,
   encodeJubjubSignature,
   signJubjubPayloadFromSeed,
-} from "@midnight-ntwrk/midnight-did-jubjub-schnorr";
-import { mutationIntentDigestBytes, type MutationIntent } from "@midnight-ntwrk/trust-registry-domain";
+} from "@midnightntwrk/midnight-did-jubjub-schnorr";
+import { mutationIntentDigestBytes, type MutationIntent } from "@midnightntwrk/trust-registry-domain";
 import {
   createMidnightDid,
   createMidnightDidLedgerFixture,
   createMidnightDidResolver,
-} from "@midnight-ntwrk/trust-registry-integration";
+} from "@midnightntwrk/trust-registry-integration";
 import { describe, expect, it } from "vitest";
 
 import { MutationIntentDidResolutionUnavailableError, verifyMutationIntentDidSignature } from "../mutation-intent-verifier.js";

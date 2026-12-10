@@ -12,7 +12,8 @@ import {
   type ApplicationEvidenceSignatureVerifier,
   type ApplicationEvidenceSubmission,
   type AuthorizedEvidenceVerifier,
-} from "@midnight-ntwrk/trust-registry-domain";
+} from "@midnightntwrk/trust-registry-domain";
+import type { PrivateApplicationStatusWitness } from "@midnightntwrk/trust-registry-integration";
 import { z } from "zod";
 
 import {
@@ -49,8 +50,8 @@ export type ApplicationVpHttpSubmissionResult = {
 /** The embedding application owns authenticated applicant access, policy and atomic redacted persistence. */
 export interface ApplicationVpHttpPort {
   challengeStore: ApplicationChallengeStore;
-  /** Authenticate the caller and authorize access; return its verified DID for challenge issuance. The body is unread. */
-  authorizeRequest(applicationId: string, request: IncomingMessage): Promise<string | void>;
+  /** Authenticate the caller and return its verified DID before any private route reads a body or record. */
+  authorizeRequest(applicationId: string, request: IncomingMessage): Promise<string>;
   resolvePendingApplication(applicationId: string): Promise<{
     binding: ApplicationChallengeBinding;
     authorizedVerifiers: readonly AuthorizedEvidenceVerifier[];
@@ -58,7 +59,8 @@ export interface ApplicationVpHttpPort {
   verifyPresentation(presentation: unknown, context: ApplicationPresentationContext): Promise<VerifiedApplicationPresentation>;
   signEvidence(commitment: string): Promise<ApplicationEvidenceSignature>;
   verifyEvidenceSignature: ApplicationEvidenceSignatureVerifier;
-  persistRedactedEvidence(applicationId: string, evidence: ApplicationEvidenceSubmission): Promise<ApplicationVpReceipt>;
+  persistRedactedEvidence(applicationId: string, evidence: ApplicationEvidenceSubmission,
+    privateStatusWitness?: PrivateApplicationStatusWitness): Promise<ApplicationVpReceipt>;
   /** Read trusted redacted acceptance after a lost HTTP response; never repeat VP verification or consume a nonce. */
   resolveAcceptedEvidence?(applicationId: string): Promise<ApplicationVpHttpSubmissionResult | null>;
 }
@@ -108,7 +110,7 @@ function samePolicy(
 export function createApplicationVpHttpService(port: ApplicationVpHttpPort, clock: () => number) {
   const challenges = new ApplicationChallengeService(port.challengeStore, clock);
   return {
-    async accepted(applicationIdInput: string): Promise<ApplicationVpHttpSubmissionResult> {
+    async accepted(applicationIdInput: string, authenticatedSubjectDid: string): Promise<ApplicationVpHttpSubmissionResult> {
       const applicationId = parseApplicationId(applicationIdInput);
       const saved = await port.resolveAcceptedEvidence?.(applicationId);
       if (saved === undefined || saved === null) throw new ApplicationVpHttpError("not-found");
@@ -116,6 +118,7 @@ export function createApplicationVpHttpService(port: ApplicationVpHttpPort, cloc
         const evidence = ApplicationEvidenceSubmissionSchema.parse(saved.evidence);
         const receipt = ApplicationVpReceiptSchema.parse(saved.receipt);
         if (evidence.envelope.applicationId !== applicationId
+          || evidence.envelope.subjectDid !== authenticatedSubjectDid
           || evidence.commitment !== computeApplicationEvidenceCommitment(evidence.envelope)
           || receipt.evidenceCommitment !== evidence.commitment) {
           throw new ApplicationVpHttpError("rejected");
@@ -125,9 +128,11 @@ export function createApplicationVpHttpService(port: ApplicationVpHttpPort, cloc
         throw new ApplicationVpHttpError("rejected");
       }
     },
-    async binding(applicationIdInput: string): Promise<ApplicationChallengeBinding> {
+    async binding(applicationIdInput: string, authenticatedSubjectDid: string): Promise<ApplicationChallengeBinding> {
       const applicationId = parseApplicationId(applicationIdInput);
-      return (await resolve(port, applicationId)).binding;
+      const current = await resolve(port, applicationId);
+      if (current.binding.subjectDid !== authenticatedSubjectDid) throw new ApplicationVpHttpError("rejected");
+      return current.binding;
     },
     async issue(applicationIdInput: string, body: unknown, authenticatedSubjectDid: string) {
       const applicationId = parseApplicationId(applicationIdInput);
@@ -138,10 +143,11 @@ export function createApplicationVpHttpService(port: ApplicationVpHttpPort, cloc
       const challenge = await challenges.issue(current.binding, authenticatedSubjectDid);
       return { applicationId, ...challenge };
     },
-    async submit(applicationIdInput: string, body: unknown) {
+    async submit(applicationIdInput: string, body: unknown, authenticatedSubjectDid: string) {
       const applicationId = parseApplicationId(applicationIdInput);
       const request = parseSubmission(body);
       const current = await resolve(port, applicationId);
+      if (current.binding.subjectDid !== authenticatedSubjectDid) throw new ApplicationVpHttpError("rejected");
       const live = await challenges.isLive({
         binding: current.binding, nonce: request.nonce, challengeHash: request.challengeHash,
       });
@@ -161,10 +167,12 @@ export function createApplicationVpHttpService(port: ApplicationVpHttpPort, cloc
           authorizedVerifiers: current.authorizedVerifiers,
           verifyEvidenceSignature: port.verifyEvidenceSignature,
           evaluatedAt: new Date(clock()).toISOString(),
-          propose: async ({ evidence }) => {
+          propose: async ({ evidence, privateStatusWitness }) => {
             const latest = await resolve(port, applicationId);
             if (!samePolicy(current, latest)) throw new ApplicationVpHttpError("stale-policy");
-            const receipt = ApplicationVpReceiptSchema.parse(await port.persistRedactedEvidence(applicationId, evidence));
+            const receipt = ApplicationVpReceiptSchema.parse(await port.persistRedactedEvidence(
+              applicationId, evidence, privateStatusWitness,
+            ));
             if (receipt.evidenceCommitment !== evidence.commitment) throw new ApplicationVpHttpError("rejected");
             persisted = receipt;
             signedEvidence = evidence;

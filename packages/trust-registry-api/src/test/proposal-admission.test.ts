@@ -7,20 +7,19 @@ import {
   issuerGovernedResourceId,
   type ApplicationChallengeBinding,
   type ApplicationEvidenceSubmission,
-} from "@midnight-ntwrk/trust-registry-domain";
-import { bytes32Commitment } from "@midnight-ntwrk/trust-registry-client";
+} from "@midnightntwrk/trust-registry-domain";
+import { bytes32Commitment } from "@midnightntwrk/trust-registry-client";
 import {
   deriveJubjubPublicKeyFromSeed,
   signDeploymentBoundMaintainerActionFromSeed,
   signIssuerProposalEvidenceFromSeed,
   TrustRegistryContract,
-} from "@midnight-ntwrk/trust-registry-contract";
-import { setNetworkId } from "@midnight-ntwrk/midnight-js-network-id";
+} from "@midnightntwrk/trust-registry-contract";
 import { describe, expect, it, vi } from "vitest";
 
 import { createTrustRegistryApiServer } from "../server.js";
 import { createInMemorySource } from "../source.js";
-import { createOperatorWorkspace } from "@midnight-ntwrk/trust-registry-cli";
+import { createOperatorWorkspace } from "@midnightntwrk/trust-registry-cli";
 import { InMemoryApplicationChallengeStore } from "../application-challenges.js";
 import {
   assertProposalAdmission,
@@ -37,8 +36,8 @@ import {
 import type { PendingApplicationRecord } from "../pending-application-registration.js";
 
 const submitCallTx = vi.hoisted(() => vi.fn());
-vi.mock("@midnight-ntwrk/midnight-js-contracts", async (importOriginal) => ({
-  ...await importOriginal<typeof import("@midnight-ntwrk/midnight-js-contracts")>(),
+vi.mock("@midnightntwrk/midnight-js-contracts", async (importOriginal) => ({
+  ...await importOriginal<typeof import("@midnightntwrk/midnight-js-contracts")>(),
   submitCallTx,
 }));
 
@@ -202,7 +201,6 @@ describe("local issuer proposal terms", () => {
   });
 
   it("prepares a signable payload only for the selected policy and current verifier key", async () => {
-    setNetworkId("undeployed");
     const policySnapshot = GovernancePolicySnapshotSchema.parse({
       format: "tr-policy-snapshot-v1",
       registryId: binding.registryId,
@@ -660,12 +658,13 @@ describe("proposal admission", () => {
     }
   });
 
-  it("refuses a combined VP and proposal server without a receipt-backed admission port", () => {
+  it("refuses a combined VP and proposal server without a receipt-backed admission port", async () => {
+    const workspace = await createOperatorWorkspace({ label: "proposal-admission" });
     expect(() => createTrustRegistryApiServer({
-      source: createInMemorySource(createOperatorWorkspace({ label: "proposal-admission" }).snapshot),
+      source: createInMemorySource(workspace.snapshot),
       applicationVp: {
         challengeStore: new InMemoryApplicationChallengeStore(),
-        authorizeRequest: async () => {},
+        authorizeRequest: async () => "did:midnight:issuer:unused",
         resolvePendingApplication: async () => null,
         verifyPresentation: async () => { throw new Error("unused"); },
         signEvidence: async () => evidence.signature,

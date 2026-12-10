@@ -9,16 +9,16 @@ signature, signing time, and revocation/expiry statuses; callers still own
 their bounded input reads, pinned public keyring, and fixed GPG execution.
 Passing this policy does not authenticate ledger finality or qualify a release.
 
-The local-only package exports its Ledger 8 consumer source as
-`@midnight-ntwrk/trust-registry-integration/fixtures/vc-authority-consumer.compact`.
-Compile it with the repository's pinned Compact compiler and the published
-`@midnight-ntwrk/credential-compact` include path. The packed-artifact smoke
-gate's `--vc-consumer` option tests that clean-install boundary, pinned
-authority-domain construction, issuer/verifier proof acceptance, and forged
-signature, wrong-scope, and replay rejection. Source integration tests add
+The local-only package exports its Ledger 9 consumer source as
+`@midnightntwrk/trust-registry-integration/fixtures/vc-authority-consumer.compact`.
+Compile it with the repository's pinned Compact compiler and published VC
+`1.0.0` package cohort. The
+packed-artifact smoke gate's `--vc-consumer` option tests that clean-install
+boundary and pinned authority-domain construction. It checks issuer/verifier
+proof acceptance plus forged signature, wrong-scope, and replay rejection.
+Source integration tests add
 verified Trust Registry decisions and the broader negative matrix. Neither
-path proves deployed
-cross-contract synchronization or network finality.
+path proves deployed cross-contract synchronization or network finality. The
 
 Current coverage:
 
@@ -78,6 +78,27 @@ Current coverage:
   and invalid signed answers
   never establish eligibility. The transport does not authenticate Midnight
   finality or provide an independent live status-registry proof.
+  `createCanonicalApplicationVpFamilyAdapter` is the non-fixture parser for
+  this application's `tr-application-vp-credential-v1` and
+  `tr-application-vp-presentation-v1` signed bodies. It rejects noncanonical
+  JSON, unknown fields, and fixture-only versions; resolves the holder and
+  status-authority DID methods; and binds the exact body roots, issuer,
+  holder, signed credential schema ID and full issuer-scope commitment, status
+  handle, role scope, challenge,
+  origin, registry, deployment, and policy before the qualified VP verifier
+  accepts the proofs. Prefer `createGovernedCanonicalApplicationVpFamilyAdapter`:
+  it requires an exact `schema` issuer grant selection, derives the signed
+  credential schema ID and full issuer scope from that grant, and uses
+  authenticated finalized decision readers. The lower-level factory requires
+  the host to pin the same schema and scope commitment and supply an
+  independently verified `issuerEligibility` callback.
+  Both require a signed status source such as
+  `createHttpApplicationStatusSource`.
+  Neither callback can be derived from the presented credential. A body-level
+  claims commitment is not a general VC schema or an independently proven
+  disclosure claim. This adapter has fixture-DID/proof tests only; it does
+  not establish a deployed DID, published Registry decision epoch, live
+  VC-owned status service, or release-qualified actor journey.
 
 - local simulator trust-decision flows for issuer, verifier, and recognition
 - `prepareIssuerProposalAction`/`executeIssuerProposalWithSignatures` and
@@ -90,7 +111,7 @@ Current coverage:
   submit external approval/activation signatures to this simulator path;
   proposal and production network submission still need a deployable adapter.
   Fixture-driven issuer helpers still sign internally.
-  Run `pnpm --filter @midnight-ntwrk/trust-registry-integration exec vitest run
+  Run `pnpm --filter @midnightntwrk/trust-registry-integration exec vitest run
   src/test/external-issuer-signers.integration.test.ts` to reproduce it.
 - `prepareVerifierProposalAction`/`executeVerifierProposalWithSignatures` and
   `prepareVerifierDecisionAction`/`executeVerifierDecisionWithSignatures` expose
@@ -153,8 +174,8 @@ Current coverage:
 - DID-backed resolution of trusted `did:midnight` subjects through official
   `midnight-did` helpers
 - VC-backed issuer-descriptor construction using the published
-  `@midnight-ntwrk/credential-compact` and
-  `@midnight-ntwrk/credential-did-midnight` packages after TR bundle and DID
+  `@midnightntwrk/credential-compact` and
+  `@midnightntwrk/credential-did-midnight` packages after TR bundle and DID
   method verification. This is a candidate descriptor, not a live
   cross-contract trust anchor. The bundle's `referencedStatusRegistryId` is
   metadata outside the signed authorization leaf and must not be treated as
@@ -247,8 +268,10 @@ Current coverage:
   The scenario fixture serializes both proofs into canonical JSON and derives
   body roots from the submitted credential and presentation body strings;
   changing either submitted body or a proof signature fails verification.
-  The signed fixture presentation body names the credential body root and
-  subject DID; a validly signed presentation naming a different credential is
+  The signed fixture presentation body names the credential body root,
+  subject DID, audience, registry, deployment tuple, nonce, role, scope,
+  policy ID, and policy version
+  commitment; a validly signed presentation naming a different credential is
   rejected before eligibility checks.
   The fixture's role scope, expiry, holder, status registry, handle, and
   authority method are read from
@@ -277,7 +300,7 @@ Current coverage:
   outages produce a redacted `unavailable` result rather than an eligibility
   denial; adapters must signal their own infrastructure outages explicitly.
   Run its focused tests with
-  `pnpm --filter @midnight-ntwrk/trust-registry-integration exec vitest run src/test/application-vp-verifier.integration.test.ts`.
+  `pnpm --filter @midnightntwrk/trust-registry-integration exec vitest run src/test/application-vp-verifier.integration.test.ts`.
 - `createApplicationVpIntakePorts` supplies the existing API one-use intake
   with published VC/VP verification and DID-bound signing/verification
   callbacks. It matches the configured signer key to its Midnight DID
@@ -286,6 +309,18 @@ Current coverage:
   construction, and proposal submission. The family adapter must authenticate
   credential claims and status; these ports do not make the resolver trusted,
   establish governed key membership, or create a public route.
+- `createQualifiedApplicationVpIntakePorts` additionally requires an
+  independently pinned registry ID, API origin, genesis hash, and contract
+  address. Its family adapter must derive and compare the corresponding
+  audience, deployment, nonce, role, scope, policy ID/version, and subject from the verified
+  signed presentation body. A different host origin or deployment fails
+  before an eligibility result can be returned; an unavailable binding source
+  fails closed. The issuer's returned status-policy authorization must also
+  name that same trust registry. `createApplicationVpIntakePorts` remains the unqualified
+  fixture/reference path and must not be selected for a live host. The
+  qualified factory does not provide a production VC/status adapter, trust
+  the resolver, or independently prove ledger finality; the embedding host
+  must supply those sources and keep its pinned context current.
 
 The repository pins the compiler in `.compact-version` and Nix, and pins the
 runtime in `contracts/trust-registry/package.json`. The probe

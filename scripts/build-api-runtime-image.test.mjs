@@ -29,11 +29,11 @@ test("API payload contains runtime code but no proving keys", async () => {
   const root = await mkdtemp(join(tmpdir(), "tr-api-payload-test-"));
   try {
     const app = join(root, "app");
-    const contract = join(app, "node_modules/@midnight-ntwrk/trust-registry-contract/dist/managed/trust-registry");
+    const contract = join(app, "node_modules/@midnightntwrk/trust-registry-contract/dist/managed/trust-registry");
     await mkdir(join(app, "bin"), { recursive: true });
     await mkdir(join(app, "dist"), { recursive: true });
     await mkdir(join(contract, "contract"), { recursive: true });
-    await writeFile(join(app, "package.json"), JSON.stringify({ name: "@midnight-ntwrk/trust-registry-api" }));
+    await writeFile(join(app, "package.json"), JSON.stringify({ name: "@midnightntwrk/trust-registry-api" }));
     for (const path of [join(app, "bin/trust-registry-api.mjs"), join(app, "dist/cli.js"),
       join(app, "dist/local-ledger-runtime.js"), join(contract, "contract/index.js")]) {
       await writeFile(path, "export {};\n");
@@ -90,13 +90,13 @@ test("API image stages both clean portal asset sets under one origin", async () 
 test("known published DID proof assets are removed from isolated staging only", async () => {
   const root = await mkdtemp(join(tmpdir(), "tr-api-did-payload-test-"));
   try {
-    const did = join(root, "app/node_modules/.pnpm/@midnight-ntwrk+midnight-did-contract@0.7.0/node_modules/@midnight-ntwrk/midnight-did-contract");
+    const did = join(root, "app/node_modules/.pnpm/@midnightntwrk+midnight-did-contract@1.0.0/node_modules/@midnightntwrk/midnight-did-contract");
     for (const name of ["keys", "zkir"]) {
       await mkdir(join(did, "dist/managed/did", name), { recursive: true });
       await writeFile(join(did, "dist/managed/did", name, "example.prover"), "proof\n");
     }
     await writeFile(join(did, "package.json"), JSON.stringify({
-      name: "@midnight-ntwrk/midnight-did-contract", version: "0.7.0",
+      name: "@midnightntwrk/midnight-did-contract", version: "1.0.0",
     }));
     await stripPublishedDidProofArtifacts(root);
     await apiPayloadInventory(root, "linux/arm64");

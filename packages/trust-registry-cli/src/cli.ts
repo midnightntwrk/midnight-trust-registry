@@ -2,6 +2,7 @@ import { mkdir, writeFile } from "node:fs/promises";
 import { dirname } from "node:path";
 import { parseArgs } from "node:util";
 
+import { runActorApiCommand, runActorDidCommand } from "./actor-api.js";
 import { createDemoSnapshot } from "./demo-snapshot.js";
 import { serializeJson } from "./model.js";
 import { renderAuditReport, type AuditReportKind } from "./report.js";
@@ -58,11 +59,19 @@ type CommandName =
   | "archive"
   | "publish-epoch"
   | "inspect-deployment"
+  | "api-register"
+  | "api-reconcile"
+  | "api-applications"
+  | "api-did-challenge"
+  | "api-did-sign-in"
+  | "api-did-session"
+  | "api-did-sign-out"
   | "help";
 
 type CliIo = {
   stderr: (value: string) => void;
   stdout: (value: string) => void;
+  readStdin?: () => Promise<string>;
 };
 
 const defaultIo: CliIo = {
@@ -88,6 +97,16 @@ Commands:
   archive          Archive a revoked or historical workspace record
   publish-epoch    Publish the current workspace registry epoch anchor
   inspect-deployment  Read a Trust Registry deployment at a pinned finalized network checkpoint
+  api-register     Register an externally signed pending application via an applicant DID session on stdin
+  api-reconcile    Check the exact signed request after an unknown registration outcome
+  api-applications List this DID session's pending applications via stdin
+  api-did-challenge  Request a DID challenge and digest using pinned context on stdin
+  api-did-sign-in    Exchange a challenge and external signature for an identity session
+  api-did-session    Check the identity session on stdin without printing the bearer
+  api-did-sign-out   Revoke the identity session on stdin
+
+Actor API commands require --api-base; the DID session on stdin carries its sign-in origin.
+Pass the ephemeral session JSON through stdin; never put the bearer on a command line.
 
 Examples:
   trust-registry init-demo --output ./artifacts/trust-registry/demo.json
@@ -232,7 +251,7 @@ const runInitDemo = async (argv: readonly string[], io: CliIo): Promise<number> 
     strict: true,
   });
   const outputPath = requireStringOption(parsed.values.output, "--output");
-  const snapshot = createDemoSnapshot(
+  const snapshot = await createDemoSnapshot(
     typeof parsed.values.label === "string"
       ? { label: parsed.values.label }
       : {},
@@ -257,7 +276,7 @@ const runInitWorkspace = async (
     strict: true,
   });
   const workspacePath = requireStringOption(parsed.values.workspace, "--workspace");
-  const workspace = createOperatorWorkspace(
+  const workspace = await createOperatorWorkspace(
     typeof parsed.values.label === "string"
       ? { label: parsed.values.label }
       : {},
@@ -505,7 +524,7 @@ const runWorkspaceMutation = async (
 ): Promise<number> => {
   const updatedWorkspace = await withExclusiveWorkspaceWrite(workspacePath, async () => {
     const workspace = await loadWorkspaceFromFile(workspacePath);
-    const updated = applyWorkspaceOperation(workspace, operation);
+    const updated = await applyWorkspaceOperation(workspace, operation);
     await writeWorkspaceToFile(workspacePath, updated);
     return updated;
   });
@@ -627,7 +646,7 @@ const runInspectDeployment = async (argv: readonly string[], io: CliIo): Promise
   });
   const address = requireStringOption(parsed.values.address, "--address");
   const { createPublicNetworkDeploymentActionReader, getNetworkProfile } = await import(
-    "@midnight-ntwrk/trust-registry-integration"
+    "@midnightntwrk/trust-registry-integration"
   );
   const profile = getNetworkProfile(requireStringOption(parsed.values.network, "--network"));
   if (profile.kind !== "public") throw new Error("inspect-deployment requires a public network profile");
@@ -662,7 +681,8 @@ export const runCli = async (
   }
 
   try {
-    switch (command as CommandName) {
+    const commandName = command as CommandName;
+    switch (commandName) {
       case "init-demo":
         return await runInitDemo(rest, io);
       case "init-workspace":
@@ -693,6 +713,17 @@ export const runCli = async (
         return await runPublishEpoch(rest, io);
       case "inspect-deployment":
         return await runInspectDeployment(rest, io);
+      case "api-register":
+        return await runActorApiCommand("api-register", rest, io);
+      case "api-reconcile":
+        return await runActorApiCommand("api-reconcile", rest, io);
+      case "api-applications":
+        return await runActorApiCommand("api-applications", rest, io);
+      case "api-did-challenge":
+      case "api-did-sign-in":
+      case "api-did-session":
+      case "api-did-sign-out":
+        return await runActorDidCommand(commandName, rest, io);
       case "help":
         io.stdout(HELP_TEXT);
         return 0;

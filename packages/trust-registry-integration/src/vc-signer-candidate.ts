@@ -1,23 +1,23 @@
 import { Buffer } from "node:buffer";
 
-import { AuthorizationState, SignerRole, VerificationRelationship, pureCircuits } from "@midnight-ntwrk/credential-compact";
+import { AuthorizationState, SignerRole, VerificationRelationship, pureCircuits } from "@midnightntwrk/credential-compact";
 import {
   createMidnightDIDSignerDescriptor,
   midnightDIDMethodId,
   type MidnightDIDMethodBinding,
-} from "@midnight-ntwrk/credential-did-midnight";
-import { decodeJubjubJwkCoordinate, parseMidnightDID, parseMidnightDIDString } from "@midnight-ntwrk/midnight-did-domain";
+} from "@midnightntwrk/credential-did-midnight";
+import { decodeJubjubJwkCoordinate, parseMidnightDID, parseMidnightDIDString } from "@midnightntwrk/midnight-did-domain";
 import {
   verifyDecisionEvidenceFromApi,
   verifyDecisionEvidenceWithTrustedReaders,
   verifyInactiveDecisionEvidenceWithTrustedReaders,
   type DecisionEvidenceCandidate,
   type TrustedDecisionEvidenceReaders,
-} from "@midnight-ntwrk/trust-registry-client";
+} from "@midnightntwrk/trust-registry-client";
 import {
   sha256Hex,
   type DecisionEvidenceSelection,
-} from "@midnight-ntwrk/trust-registry-domain";
+} from "@midnightntwrk/trust-registry-domain";
 import { assertVcIssuerSchemaGrant, vcScopeCommitmentFromRegistryScope } from "./vc-scope.js";
 
 const bytes32FromHex = (value: string, label: string): Uint8Array => {

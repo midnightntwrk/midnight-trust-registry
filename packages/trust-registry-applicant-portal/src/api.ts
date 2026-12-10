@@ -17,8 +17,10 @@ import type {
   ApplicationVpHttpSubmissionResult,
   ApplicationChallengeBinding,
   PendingApplicationRecord,
+  PendingApplicationSummary,
   RecognitionAdmissionReceipt,
-} from "@midnight-ntwrk/trust-registry-api";
+} from "@midnightntwrk/trust-registry-api";
+import { PendingApplicationListResponseSchema } from "@midnightntwrk/trust-registry-api/browser-schemas";
 import type { PortalSubmissionTarget, PublicInspection } from "./model.js";
 
 type FetchLike = typeof fetch;
@@ -223,8 +225,27 @@ export class TrustRegistryApplicantPortalClient {
   constructor(
     baseUrl: string,
     private readonly fetchImpl: FetchLike = fetch,
+    private readonly applicantSession?: { accessToken: string; pageOrigin: string },
   ) {
     this.baseUrl = normalizeApiBaseUrl(baseUrl);
+    if (applicantSession !== undefined && new URL(this.baseUrl).origin !== applicantSession.pageOrigin) {
+      throw new Error("Applicant DID session cannot be sent to a different API origin.");
+    }
+  }
+
+  private privateSessionHeaders(): Record<string, string> {
+    return this.applicantSession === undefined ? {} : {
+      authorization: `Bearer ${this.applicantSession.accessToken}`,
+    };
+  }
+
+  private privateRequestOptions(): RequestInit {
+    return this.applicantSession === undefined
+      ? { credentials: "same-origin" }
+      : {
+          credentials: "omit", cache: "no-store", redirect: "error",
+          headers: this.privateSessionHeaders(),
+        };
   }
 
   async loadHistoricalAuthorizationEvidence(
@@ -257,6 +278,14 @@ export class TrustRegistryApplicantPortalClient {
 
   async loadPublicInspection(): Promise<PublicInspection> {
     const health = await this.request<TrustRegistryApiHealthResponse>("/health", { cache: "no-store" });
+    if (health.pendingApplicationRegistrationConfigured !== undefined
+      && typeof health.pendingApplicationRegistrationConfigured !== "boolean") {
+      throw new Error("API health has an invalid private application registration capability.");
+    }
+    if (health.pendingApplicationListConfigured !== undefined
+      && typeof health.pendingApplicationListConfigured !== "boolean") {
+      throw new Error("API health has an invalid private application list capability.");
+    }
     if (health.sourceMode === "local-ledger") {
       const localHealth = requireLocalHealth(health);
       const summary = await this.request<TrustRegistryApiSummary>("/v1/registry/summary", { cache: "no-store" });
@@ -266,6 +295,10 @@ export class TrustRegistryApplicantPortalClient {
       }
       const unavailableLists = ["issuer", "verifier", "auditor", "recognition"] as const;
       return { summary, sourceMode: "local-ledger", localPlanSha256: localHealth.localPlanSha256,
+        ...(health.pendingApplicationRegistrationConfigured === undefined ? {}
+          : { pendingApplicationRegistrationConfigured: health.pendingApplicationRegistrationConfigured }),
+        ...(health.pendingApplicationListConfigured === undefined ? {}
+          : { pendingApplicationListConfigured: health.pendingApplicationListConfigured }),
         ...(localHealth.deploymentIdentity === undefined ? {} : { deploymentIdentity: deploymentIdentity(localHealth.deploymentIdentity) }),
         nodeReportedCheckpointHash: localHealth.finalizedBlockHash,
         snapshotGeneratedAt: localHealth.generatedAt,
@@ -319,6 +352,10 @@ export class TrustRegistryApplicantPortalClient {
     return {
       summary,
       sourceMode: health.sourceMode,
+      ...(health.pendingApplicationRegistrationConfigured === undefined ? {}
+        : { pendingApplicationRegistrationConfigured: health.pendingApplicationRegistrationConfigured }),
+      ...(health.pendingApplicationListConfigured === undefined ? {}
+        : { pendingApplicationListConfigured: health.pendingApplicationListConfigured }),
       activeAuditors: auditorEntries?.filter((entry) =>
         entry?.authorization?.role === "auditor"
           && isCurrentlyActive(entry.authorization, entry.authorization.activeFrom, nowMs)) ?? [],
@@ -425,18 +462,27 @@ export class TrustRegistryApplicantPortalClient {
   async registerPendingApplication(request: unknown): Promise<PendingApplicationRecord> {
     const response = await this.fetchImpl(`${this.baseUrl}/v1/pending-applications`, {
       method: "POST",
-      credentials: "same-origin",
-      headers: { "content-type": "application/json" },
+      ...this.privateRequestOptions(),
+      headers: { "content-type": "application/json", ...this.privateSessionHeaders() },
       body: JSON.stringify(request),
     });
     return parsePrivateResponse<PendingApplicationRecord>(response);
+  }
+
+  async listMyApplications(): Promise<readonly PendingApplicationSummary[]> {
+    if (this.applicantSession === undefined) throw new Error("Applicant DID sign-in is required.");
+    const response = await this.fetchImpl(`${this.baseUrl}/v1/pending-applications`, {
+      method: "GET", credentials: "omit", cache: "no-store", redirect: "error",
+      headers: this.privateSessionHeaders(),
+    });
+    return PendingApplicationListResponseSchema.parse(await parsePrivateResponse<unknown>(response)).entries;
   }
 
   /** Use only with an authenticated same-origin host; no presentation is stored by this client. */
   async loadPendingApplicationBinding(applicationId: string): Promise<ApplicationChallengeBinding> {
     const response = await this.fetchImpl(`${this.baseUrl}${privateApplicationPath(applicationId, "binding")}`, {
       method: "GET",
-      credentials: "same-origin",
+      ...this.privateRequestOptions(),
     });
     return parsePrivateResponse<ApplicationChallengeBinding>(response);
   }
@@ -445,8 +491,8 @@ export class TrustRegistryApplicantPortalClient {
   async issueApplicationChallenge(applicationId: string): Promise<ApplicationVpHttpIssueResult> {
     const response = await this.fetchImpl(`${this.baseUrl}${privateApplicationPath(applicationId, "challenges")}`, {
       method: "POST",
-      credentials: "same-origin",
-      headers: { "content-type": "application/json" },
+      ...this.privateRequestOptions(),
+      headers: { "content-type": "application/json", ...this.privateSessionHeaders() },
       body: "{}",
     });
     return parsePrivateResponse<ApplicationVpHttpIssueResult>(response);
@@ -460,8 +506,8 @@ export class TrustRegistryApplicantPortalClient {
   ): Promise<ApplicationVpHttpSubmissionResult> {
     const response = await this.fetchImpl(`${this.baseUrl}${privateApplicationPath(applicationId, "submissions")}`, {
       method: "POST",
-      credentials: "same-origin",
-      headers: { "content-type": "application/json" },
+      ...this.privateRequestOptions(),
+      headers: { "content-type": "application/json", ...this.privateSessionHeaders() },
       body: JSON.stringify({
         nonce: challenge.nonce,
         challengeHash: challenge.challengeHash,
@@ -475,7 +521,7 @@ export class TrustRegistryApplicantPortalClient {
   async loadAcceptedApplicationEvidence(applicationId: string): Promise<ApplicationVpHttpSubmissionResult> {
     const response = await this.fetchImpl(`${this.baseUrl}${privateApplicationPath(applicationId, "receipt")}`, {
       method: "GET",
-      credentials: "same-origin",
+      ...this.privateRequestOptions(),
     });
     return parsePrivateResponse<ApplicationVpHttpSubmissionResult>(response);
   }

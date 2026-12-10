@@ -1,6 +1,6 @@
 {
-  "name": "@midnight-ntwrk/trust-registry-applicant-portal",
-  "version": "0.1.0",
+  "name": "@midnightntwrk/trust-registry-applicant-portal",
+  "version": "1.0.0",
   "private": true,
   "license": "Apache-2.0",
   "type": "module",
@@ -40,8 +40,9 @@
     "test:light": "pnpm run test"
   },
   "dependencies": {
-    "@midnight-ntwrk/trust-registry-api": "workspace:0.1.0",
-    "@midnight-ntwrk/trust-registry-domain": "workspace:0.1.0"
+    "@midnightntwrk/trust-registry-api": "workspace:1.0.0",
+    "@midnightntwrk/trust-registry-client": "workspace:1.0.0",
+    "@midnightntwrk/trust-registry-domain": "workspace:1.0.0"
   },
   "devDependencies": {
     "happy-dom": "21.0.4"

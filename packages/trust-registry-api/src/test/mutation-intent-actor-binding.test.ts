@@ -1,28 +1,28 @@
 import { Buffer } from "node:buffer";
 
-import { createOperatorWorkspace } from "@midnight-ntwrk/trust-registry-cli";
+import { createOperatorWorkspace } from "@midnightntwrk/trust-registry-cli";
 import {
   deriveJubjubPublicKeyFromSeed,
   encodeJubjubSignature,
   signJubjubPayloadFromSeed,
-} from "@midnight-ntwrk/midnight-did-jubjub-schnorr";
+} from "@midnightntwrk/midnight-did-jubjub-schnorr";
 import {
   computeMutationPayloadCommitment,
   mutationIntentDigestBytes,
   type MutationIntent,
-} from "@midnight-ntwrk/trust-registry-domain";
+} from "@midnightntwrk/trust-registry-domain";
 import {
   createMidnightDid,
   createMidnightDidLedgerFixture,
   createMidnightDidResolver,
-} from "@midnight-ntwrk/trust-registry-integration";
+} from "@midnightntwrk/trust-registry-integration";
 import { describe, expect, it } from "vitest";
 
 import { preflightMutationIntentActor } from "../mutation-intent-actor-binding.js";
 import { MutationIntentDidResolutionUnavailableError } from "../mutation-intent-verifier.js";
 import { computeOperatorWorkspaceCommitment } from "../workspace-commitment.js";
 
-const workspace = createOperatorWorkspace({ label: "actor-binding" });
+const workspace = await createOperatorWorkspace({ label: "actor-binding" });
 const applicantDid = createMidnightDid("actor-binding:applicant");
 const maintainerDid = workspace.snapshot.registry.maintainerDids[0];
 if (maintainerDid === undefined) throw new Error("missing bootstrap maintainer");

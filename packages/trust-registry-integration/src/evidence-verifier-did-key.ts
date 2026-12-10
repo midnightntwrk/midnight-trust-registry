@@ -4,11 +4,11 @@ import { timingSafeEqual } from "node:crypto";
 import {
   resolveMidnightDIDMethodBinding,
   type ResolveMidnightDIDMethodBindingOptions,
-} from "@midnight-ntwrk/credential-did-midnight";
-import { MidnightNetwork, parseMidnightDID, parseMidnightDIDString } from "@midnight-ntwrk/midnight-did";
-import { bytes32Commitment } from "@midnight-ntwrk/trust-registry-client";
-import { isPrimeOrderJubjubPoint } from "@midnight-ntwrk/trust-registry-contract";
-import { EvidenceVerifierKeyStatus } from "@midnight-ntwrk/trust-registry-contract/managed/trust-registry/contract/index.js";
+} from "@midnightntwrk/credential-did-midnight";
+import { MidnightNetwork, parseMidnightDID, parseMidnightDIDString } from "@midnightntwrk/midnight-did";
+import { bytes32Commitment } from "@midnightntwrk/trust-registry-client";
+import { isPrimeOrderJubjubPoint } from "@midnightntwrk/trust-registry-contract";
+import { EvidenceVerifierKeyStatus } from "@midnightntwrk/trust-registry-contract/managed/trust-registry/contract/index.js";
 
 type Resolver = ResolveMidnightDIDMethodBindingOptions["resolver"];
 
@@ -88,6 +88,7 @@ export async function verifyProposedEvidenceVerifierDidKeyBinding(
   let method: Awaited<ReturnType<typeof resolveMidnightDIDMethodBinding>>;
   try {
     method = await resolveMidnightDIDMethodBinding({
+      expectedNetwork: input.expectedNetwork,
       resolver: { resolveResult: async () => resolved },
       did,
       verificationMethodId: input.verificationMethodId,

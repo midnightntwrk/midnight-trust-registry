@@ -1,7 +1,7 @@
+import { MidnightNetwork } from "@midnightntwrk/midnight-did";
 import assert from "node:assert/strict";
 import { Buffer } from "node:buffer";
 import { execFile } from "node:child_process";
-import { randomBytes, timingSafeEqual } from "node:crypto";
 import { mkdtemp, readFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -11,30 +11,33 @@ import {
   encodeJubjubSignature,
   payloadToJubjubDigest,
   signJubjubDigest,
-} from "@midnight-ntwrk/midnight-did-jubjub-schnorr";
+} from "@midnightntwrk/midnight-did-jubjub-schnorr";
 import {
   deriveJubjubPublicKeyFromSeed,
   encodeJubjubSignature as encodeGovernanceSignature,
   AuthorizationStatus,
   signDeploymentBoundMaintainerActionFromSeed,
-} from "@midnight-ntwrk/trust-registry-contract";
+} from "@midnightntwrk/trust-registry-contract";
 
-import { TrustRegistrySimulatorClient } from "@midnight-ntwrk/trust-registry-client/simulator";
+import { TrustRegistrySimulatorClient } from "@midnightntwrk/trust-registry-client/simulator";
 import {
   defaultSequenceToTimestamp,
   verifyHistoricalAuthorizationEvidenceFromApi,
   verifyHistoricalAuthorizationEvidenceResponse,
-} from "@midnight-ntwrk/trust-registry-client";
-import { publishSimulatorSnapshot, TrustRegistryOperatorWorkspaceSchema } from "@midnight-ntwrk/trust-registry-cli";
+} from "@midnightntwrk/trust-registry-client";
+import { reconcileApplicantApplication, registerApplicantApplication } from "@midnightntwrk/trust-registry-client/browser-authentication";
+import { publishSimulatorSnapshot, TrustRegistryOperatorWorkspaceSchema } from "@midnightntwrk/trust-registry-cli";
 import {
   computeAuthorizationScopeCommitment,
+  actorAuthenticationDigestBytes,
   computePendingApplicationPayloadCommitment,
   createScopedIdentifier,
   mutationIntentDigestBytes,
   requestGovernedResourceId,
-} from "@midnight-ntwrk/trust-registry-domain";
+} from "@midnightntwrk/trust-registry-domain";
 import {
   createApplicationVpIntakePorts,
+  createQualifiedApplicationVpIntakePorts,
   createApplicationVpScenarioFixture,
   createAuditorAuthorizationScopeFixture,
   createAuditorScenarioFixture,
@@ -49,9 +52,12 @@ import {
   resolveCompactHistoricalEpochAnchor,
   VP_FIXTURE_NONCE,
   VP_FIXTURE_TIME_MS,
-} from "@midnight-ntwrk/trust-registry-integration";
+  VP_FIXTURE_TRUST_CONTEXT,
+} from "@midnightntwrk/trust-registry-integration";
 import {
   computeOperatorWorkspaceCommitment,
+  createActorAuthenticationService,
+  createActorSessionService,
   createWorkspaceFileSource,
   createTrustRegistryApiServer,
   GovernedAuditorProposalRejectedError,
@@ -62,10 +68,11 @@ import {
   GovernedVerifierProposalRejectedError,
   FileApplicationAdmissionStore,
   FileApplicationChallengeStore,
-} from "@midnight-ntwrk/trust-registry-api";
-import { TrustRegistryAdminConsoleClient } from "@midnight-ntwrk/trust-registry-admin-console/api";
-import { TrustRegistryApplicantPortalClient } from "@midnight-ntwrk/trust-registry-applicant-portal/api";
-import { verifyTrqpAuthorizationEvidenceFromApi } from "@midnight-ntwrk/trust-registry-trqp-adapter";
+  FileActorAuthenticationChallengeStore,
+} from "@midnightntwrk/trust-registry-api";
+import { TrustRegistryAdminConsoleClient } from "@midnightntwrk/trust-registry-admin-console/api";
+import { TrustRegistryApplicantPortalClient } from "@midnightntwrk/trust-registry-applicant-portal/api";
+import { verifyTrqpAuthorizationEvidenceFromApi } from "@midnightntwrk/trust-registry-trqp-adapter";
 import { withOtherProcessHoldingWorkspace } from "./workspace-lock-fixture.mjs";
 
 const role = process.argv[2];
@@ -82,9 +89,9 @@ const maintainers = [
   createMaintainerScenarioFixture(`${label}-first`),
   createMaintainerScenarioFixture(`${label}-second`),
 ];
-for (const maintainer of maintainers) harness.authorizeMaintainer(maintainer);
-harness.updateMaintainerThresholdPolicy(2n, 2n, 2n);
-const activeMaintainersBeforeApplication = harness.simulator.getLedger().activeMaintainerCount;
+for (const maintainer of maintainers) await harness.authorizeMaintainer(maintainer);
+await harness.updateMaintainerThresholdPolicy(2n, 2n, 2n);
+const activeMaintainersBeforeApplication = (await harness.simulator.getLedger()).activeMaintainerCount;
 const profiles = {
   issuer: () => {
     const fixture = createIssuerScenarioFixture(label);
@@ -168,7 +175,7 @@ const scope = profile.scope;
 const resourceId = profile.resourceId;
 const governedResource = { type: profile.resourceType, id: resourceId };
 const applicationId = createScopedIdentifier("application", role, profile.id);
-let snapshot = publishSimulatorSnapshot(harness, { label });
+let snapshot = await publishSimulatorSnapshot(harness, { label });
 const workspaceForSnapshot = () => TrustRegistryOperatorWorkspaceSchema.parse({
   workspaceVersion: "3",
   updatedAt: snapshot.generatedAt,
@@ -184,9 +191,11 @@ const fixtureOptions = {
   evidenceVerifierDid: harness.evidenceVerifier.did,
   evidenceVerifierMethodId: harness.evidenceVerifier.keyIds[0].split("#")[1],
   scope,
+  trustContext: { ...VP_FIXTURE_TRUST_CONTEXT, registryId: harness.registryId },
 };
 const resolverFixture = await createApplicationVpScenarioFixture(VP_FIXTURE_NONCE, fixtureOptions);
 const signingPorts = await createApplicationVpIntakePorts({
+  expectedNetwork: MidnightNetwork.Undeployed,
   resolver: resolverFixture.input.resolver,
   family: resolverFixture.input.family,
   signer: resolverFixture.signer,
@@ -201,12 +210,6 @@ const registration = new FileApplicationAdmissionStore(
   () => workspaceSource.loadWorkspace(),
 );
 let withholdAcceptedReceipt = false;
-const token = randomBytes(32).toString("hex");
-const authorized = (request) => {
-  const supplied = request.headers.authorization?.replace(/^Bearer /u, "");
-  return typeof supplied === "string" && supplied.length === token.length
-    && timingSafeEqual(Buffer.from(supplied), Buffer.from(token));
-};
 const admission = {
   resolvePendingApplication: (id) => registration.resolvePendingApplication(id),
   resolveAcceptedEvidence: (id) => withholdAcceptedReceipt
@@ -232,12 +235,14 @@ const signAction = (maintainer, prepared) => {
 };
 const quorumSignatures = (prepared) => maintainers.map((maintainer) => signAction(maintainer, prepared));
 let currentProof;
+let trustedVpOrigin;
+const actorSessions = createActorSessionService(() => VP_FIXTURE_TIME_MS);
 let acceptedChallengeHash;
 const expectedEvidence = () => {
   if (acceptedChallengeHash === undefined) throw new Error("No accepted application challenge");
   return { scope, challengeHash: acceptedChallengeHash, governedResource };
 };
-const server = createTrustRegistryApiServer({
+const serverOptions = {
   source: workspaceSource,
   clock: () => now.toISOString(),
   pendingApplicationRegistration: registration,
@@ -246,7 +251,7 @@ const server = createTrustRegistryApiServer({
     async prepare(id, evidence) {
       if (id !== profile.id) throw new profile.rejected("unknown-authorization");
       try {
-        return profile.prepareProposal(evidence, expectedEvidence());
+        return await profile.prepareProposal(evidence, expectedEvidence());
       } catch {
         throw new profile.rejected("invalid-evidence");
       }
@@ -254,7 +259,7 @@ const server = createTrustRegistryApiServer({
     async execute(id, evidence, signers, verifierSignature) {
       if (id !== profile.id) throw new profile.rejected("unknown-authorization");
       try {
-        const eventHash = profile.executeProposal(evidence, signers, verifierSignature, expectedEvidence());
+        const eventHash = await profile.executeProposal(evidence, signers, verifierSignature, expectedEvidence());
         return { eventHash: asHex(eventHash) };
       } catch {
         throw new profile.rejected("invalid-signers");
@@ -262,7 +267,7 @@ const server = createTrustRegistryApiServer({
     },
     async resolve(id) {
       if (id !== profile.id) throw new profile.rejected("unknown-authorization");
-      const record = profile.getProposalEvidence();
+      const record = await profile.getProposalEvidence();
       return {
         eventHash: asHex(record.proposalGovernanceEventHash),
         evidenceCommitment: asHex(record.evidenceCommitment),
@@ -281,7 +286,7 @@ const server = createTrustRegistryApiServer({
         throw new GovernedMembershipActionRejectedError("unknown-authorization");
       }
       try {
-        const eventHash = profile.executeDecision(action, signers);
+        const eventHash = await profile.executeDecision(action, signers);
         return { eventHash: asHex(eventHash) };
       } catch {
         throw new GovernedMembershipActionRejectedError("invalid-signers");
@@ -296,11 +301,11 @@ const server = createTrustRegistryApiServer({
       return workspaceSource.withExclusiveWrite(async () => {
         let epoch;
         try {
-          epoch = harness.executeRegistryEpochPublicationWithSignatures(epochLabel, signers);
+          epoch = await harness.executeRegistryEpochPublicationWithSignatures(epochLabel, signers);
         } catch {
           throw new GovernedEpochPublicationRejectedError();
         }
-        snapshot = publishSimulatorSnapshot(harness, {
+        snapshot = await publishSimulatorSnapshot(harness, {
           label,
           ...(profile.snapshotKey !== null ? {
             [profile.snapshotKey]: [{ label: `joined-${role}`, fixture: participant }],
@@ -308,20 +313,23 @@ const server = createTrustRegistryApiServer({
         }, snapshot, epoch);
         await workspaceSource.writeWorkspace(workspaceForSnapshot());
         assert.equal((await workspaceSource.loadSnapshot()).currentEpoch.epochId, snapshot.currentEpoch.epochId);
-        assert.equal(asHex(harness.simulator.getCurrentEpochCommitment().epochId),
+        assert.equal(asHex((await harness.simulator.getCurrentEpochCommitment()).epochId),
           asHex(bytes32Commitment(snapshot.currentEpoch.epochId)));
-        return { epoch, eventHash: harness.getEpochPublicationWitness(epoch.epochId).eventHash };
+        return { epoch, eventHash: (await harness.getEpochPublicationWitness(epoch.epochId)).eventHash };
       });
     },
   },
   authorizePendingApplicationRegistration: async (request) => {
-    if (!authorized(request)) throw new Error("Applicant bearer token required");
+    if (actorSessions.authenticate(request.headers.authorization, "applicant-session")?.actorDid !== participant.subjectDid) {
+      throw new Error("Applicant DID session required");
+    }
   },
   applicationVp: {
     challengeStore: new FileApplicationChallengeStore(join(stateDirectory, "challenges.json")),
     authorizeRequest: async (id, request) => {
-      if (!authorized(request) || (await registration.readPending(id))?.binding.subjectDid !== participant.subjectDid) {
-        throw new Error("Applicant bearer token denied");
+      if (actorSessions.authenticate(request.headers.authorization, "applicant-session")?.actorDid !== participant.subjectDid
+        || (await registration.readPending(id))?.binding.subjectDid !== participant.subjectDid) {
+        throw new Error("Applicant DID session denied");
       }
       return participant.subjectDid;
     },
@@ -333,11 +341,13 @@ const server = createTrustRegistryApiServer({
       };
     },
     verifyPresentation: async (presentation, context) => {
-      if (currentProof === undefined) throw new Error("VP proof not supplied");
-      const ports = await createApplicationVpIntakePorts({
+      if (currentProof === undefined || trustedVpOrigin === undefined) throw new Error("VP proof or host origin not supplied");
+      const ports = await createQualifiedApplicationVpIntakePorts({
+        expectedNetwork: MidnightNetwork.Undeployed,
         resolver: currentProof.input.resolver,
         family: currentProof.input.family,
         signer: currentProof.signer,
+        trustContext: { ...fixtureOptions.trustContext, origin: trustedVpOrigin },
       });
       return ports.verifyPresentation(presentation, context);
     },
@@ -346,7 +356,8 @@ const server = createTrustRegistryApiServer({
     persistRedactedEvidence: (id, evidence) => registration.acceptEvidence(id, evidence, now),
     resolveAcceptedEvidence: (id) => registration.resolveAcceptedEvidence(id),
   },
-});
+};
+const server = createTrustRegistryApiServer(serverOptions);
 
 const signedApplication = () => {
   const intent = {
@@ -402,22 +413,59 @@ try {
   const address = server.address();
   if (address === null || typeof address === "string") throw new Error("TCP address unavailable");
   const base = `http://127.0.0.1:${address.port}`;
-  const authenticatedFetch = (input, init = {}) => fetch(input, {
-    ...init,
-    headers: { ...init.headers, authorization: `Bearer ${token}` },
+  trustedVpOrigin = base;
+  serverOptions.actorAuthentication = {
+    challenges: createActorAuthenticationService({
+      context: { ...fixtureOptions.trustContext, origin: base },
+      resolver: resolverFixture.input.resolver,
+      store: new FileActorAuthenticationChallengeStore(
+        join(stateDirectory, "actor-challenges.json"), () => VP_FIXTURE_TIME_MS,
+      ),
+      clock: () => VP_FIXTURE_TIME_MS,
+    }),
+    sessions: actorSessions,
+  };
+  const postAuthentication = (path, body) => fetch(`${base}${path}`, {
+    method: "POST",
+    headers: { "content-type": "application/json", origin: base },
+    body: JSON.stringify(body),
   });
-  const applicantClient = new TrustRegistryApplicantPortalClient(base, authenticatedFetch);
-  const adminClient = new TrustRegistryAdminConsoleClient(base, authenticatedFetch);
+  const actorDid = participant.subjectDid;
+  const actorKeyId = `${actorDid}#auth-1`;
+  const actorChallenge = await expectHttp(await postAuthentication("/v1/actor-authentication/challenges", {
+    actorDid, actorKeyId, purpose: "applicant-session",
+  }), 201);
+  const actorSignature = {
+    keyId: actorKeyId,
+    algorithm: "jubjub-schnorr",
+    value: asHex(encodeJubjubSignature(signJubjubDigest(
+      23n, payloadToJubjubDigest(actorAuthenticationDigestBytes(actorChallenge)),
+    ))),
+  };
+  const actorSession = await expectHttp(await postAuthentication("/v1/actor-authentication/sessions", {
+    challenge: actorChallenge, signature: actorSignature,
+  }), 201);
+  assert.equal(actorSession.actorDid, actorDid);
+  assert.equal(actorSession.purpose, "applicant-session");
+  assert.equal(Object.hasOwn(actorSession, "role"), false);
+  assert.equal(Object.hasOwn(actorSession, "vpEligible"), false);
+  assert.equal((await postAuthentication("/v1/actor-authentication/sessions", {
+    challenge: actorChallenge, signature: actorSignature,
+  })).status, 401);
+  const applicantClient = new TrustRegistryApplicantPortalClient(base, fetch, {
+    accessToken: actorSession.accessToken, pageOrigin: base,
+  });
+  const adminClient = new TrustRegistryAdminConsoleClient(base);
   const publishedEpochIds = [];
   const trustedEpochsByPhase = new Map();
   const publishGovernedEpoch = async (phase) => {
     const epochLabel = `${role}-${phase}`;
-    profile.materializeStatusEvidence();
-    const locallyPrepared = harness.prepareRegistryEpochPublicationAction(epochLabel);
-    const policyVersion = `v${harness.simulator.getLedger().governancePolicyVersion.toString()}`;
+    await profile.materializeStatusEvidence();
+    const locallyPrepared = await harness.prepareRegistryEpochPublicationAction(epochLabel);
+    const policyVersion = `v${(await harness.simulator.getLedger()).governancePolicyVersion.toString()}`;
     const prepared = await adminClient.prepareGovernedEpoch(epochLabel);
     assert.equal(prepared.epochId, locallyPrepared.epochId);
-    const before = harness.simulator.getLedger().governanceActionCount;
+    const before = (await harness.simulator.getLedger()).governanceActionCount;
     const publishPath = "/v1/governed/epochs/publish";
     assert.equal((await post(publishPath, {
       label: epochLabel, prepared, signers: [signAction(maintainers[0], prepared)],
@@ -435,7 +483,7 @@ try {
       prepared: { ...prepared, actionSequence: (BigInt(prepared.actionSequence) + 1n).toString() },
       signers: quorumSignatures(prepared),
     }), 409, "stale-governed-epoch");
-    assert.equal(harness.simulator.getLedger().governanceActionCount, before);
+    assert.equal((await harness.simulator.getLedger()).governanceActionCount, before);
     if (phase === "activate") {
       await withOtherProcessHoldingWorkspace(workspacePath, async () => {
         const locked = await post(publishPath, {
@@ -443,7 +491,7 @@ try {
         });
         await expectProblem(locked, 409, "governance-write-locked");
       });
-      assert.equal(harness.simulator.getLedger().governanceActionCount, before);
+      assert.equal((await harness.simulator.getLedger()).governanceActionCount, before);
     }
     const receipt = await adminClient.submitGovernedEpoch({
       label: epochLabel, prepared, signers: quorumSignatures(prepared),
@@ -456,38 +504,54 @@ try {
     assert.equal(published.epochId, receipt.epoch.epochId);
     publishedEpochIds.push(receipt.epoch.epochId);
     if (profile.getStatusRecord !== undefined) {
-      const { lastStatusSequence } = profile.getStatusRecord();
+      const { lastStatusSequence } = await profile.getStatusRecord();
       trustedEpochsByPhase.set(phase, {
         epochId: createScopedIdentifier("epoch", harness.registryId, `seq-${lastStatusSequence.toString()}`),
         policyVersion,
       });
     }
   };
-  const post = (path, body, withToken = true) => fetch(`${base}${path}`, {
+  const post = (path, body) => fetch(`${base}${path}`, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify(body),
+  });
+  const postApplicant = (path, body, withSession = true) => fetch(`${base}${path}`, {
     method: "POST",
     headers: {
       "content-type": "application/json",
-      ...(withToken ? { authorization: `Bearer ${token}` } : {}),
+      ...(withSession ? { authorization: `Bearer ${actorSession.accessToken}` } : {}),
     },
     body: JSON.stringify(body),
   });
-  const getPrivate = (path, withToken = true) => fetch(`${base}${path}`, {
-    headers: withToken ? { authorization: `Bearer ${token}` } : {},
+  const getPrivate = (path, withSession = true) => fetch(`${base}${path}`, {
+    headers: withSession ? { authorization: `Bearer ${actorSession.accessToken}` } : {},
   });
 
   assert.equal((await post("/v1/epochs/publish", {})).status, 403);
   assert.equal((await post("/v1/applications", {})).status, 403);
   assert.equal((await workspaceSource.loadWorkspace()).snapshot.currentEpoch.epochId, snapshot.currentEpoch.epochId);
   const application = signedApplication();
-  assert.equal((await post("/v1/pending-applications", application, false)).status, 403);
-  assert.equal((await post("/v1/pending-applications", {
+  assert.equal((await postApplicant("/v1/pending-applications", application, false)).status, 403);
+  assert.equal((await postApplicant("/v1/pending-applications", {
     ...application, authorizationId: `auth:${role}:substituted:v1`,
   })).status, 400);
-  const pending = await applicantClient.registerPendingApplication(application);
+  const applicantSession = {
+    ...actorSession, origin: base, registryId: actorChallenge.registryId,
+    genesisHash: actorChallenge.genesisHash, contractAddress: actorChallenge.contractAddress,
+  };
+  const pending = await registerApplicantApplication({
+    apiBase: base, pageOrigin: base, session: applicantSession,
+    request: application, clock: () => VP_FIXTURE_TIME_MS,
+  });
   assert.equal(pending.authorizationId, profile.id);
   assert.equal(pending.binding.applicationId, applicationId);
   assert.equal(pending.binding.scopeCommitment, computeAuthorizationScopeCommitment(scope));
-  assert.equal((await post("/v1/pending-applications", application)).status, 409);
+  assert.deepEqual(await reconcileApplicantApplication({
+    apiBase: base, pageOrigin: base, session: applicantSession,
+    request: application, clock: () => VP_FIXTURE_TIME_MS,
+  }), { status: "observed", record: pending });
+  assert.equal((await postApplicant("/v1/pending-applications", application)).status, 409);
 
   const evidencePath = `/v1/application-evidence/${applicationId}`;
   const binding = await applicantClient.loadPendingApplicationBinding(applicationId);
@@ -496,22 +560,41 @@ try {
   assert.deepEqual(binding.scope, scope);
   assert.equal(binding.scopeCommitment, computeAuthorizationScopeCommitment(scope));
   assert.deepEqual(binding.governedResource, governedResource);
-  assert.equal((await post(`${evidencePath}/challenges`, {}, false)).status, 403);
+  const presentationFixtureOptions = {
+    ...fixtureOptions,
+    trustContext: { ...fixtureOptions.trustContext, origin: base },
+    policyId: binding.policyId,
+    policyVersion: binding.policyVersion,
+  };
+  assert.equal((await postApplicant(`${evidencePath}/challenges`, {}, false)).status, 403);
   const challenge = await applicantClient.issueApplicationChallenge(applicationId);
   assert.equal((await getPrivate(`${evidencePath}/receipt`, false)).status, 403);
   assert.equal((await getPrivate(`${evidencePath}/receipt`)).status, 404);
   acceptedChallengeHash = challenge.challengeHash;
-  currentProof = await createApplicationVpScenarioFixture(challenge.nonce, fixtureOptions);
+  currentProof = await createApplicationVpScenarioFixture(challenge.nonce, presentationFixtureOptions);
   const submission = {
     nonce: challenge.nonce,
     challengeHash: challenge.challengeHash,
     presentation: currentProof.input.submission,
   };
+  const validProof = currentProof;
+  for (const presentationContext of [
+    { audience: `${base}/other` },
+    { policyVersion: binding.policyVersion === "v1" ? "v2" : "v1" },
+  ]) {
+    currentProof = await createApplicationVpScenarioFixture(challenge.nonce, {
+      ...presentationFixtureOptions, presentationContext,
+    });
+    await expectProblem(await postApplicant(`${evidencePath}/submissions`, {
+      ...submission, presentation: currentProof.input.submission,
+    }), 403, "application-vp-rejected");
+    assert.equal((await getPrivate(`${evidencePath}/receipt`)).status, 404);
+  }
+  currentProof = validProof;
   if (role === "issuer") {
-    const validProof = currentProof;
     const submitRejectedPresentation = async (proof, presentation) => {
       currentProof = proof;
-      await expectProblem(await post(`${evidencePath}/submissions`, {
+      await expectProblem(await postApplicant(`${evidencePath}/submissions`, {
         ...submission, presentation,
       }), 403, "application-vp-rejected");
       assert.equal((await getPrivate(`${evidencePath}/receipt`)).status, 404);
@@ -522,16 +605,16 @@ try {
     ).toString();
     await submitRejectedPresentation(currentProof, invalidSignature);
     const wrongScopeProof = await createApplicationVpScenarioFixture(challenge.nonce, {
-      ...fixtureOptions,
+      ...presentationFixtureOptions,
       scope: { ...scope, credentialFamilyId: `${scope.credentialFamilyId}:other` },
     });
     await submitRejectedPresentation(wrongScopeProof, wrongScopeProof.input.submission);
     const revokedStatusProof = await createApplicationVpScenarioFixture(challenge.nonce, {
-      ...fixtureOptions, statusDecision: { active: false },
+      ...presentationFixtureOptions, statusDecision: { active: false },
     });
     await submitRejectedPresentation(revokedStatusProof, revokedStatusProof.input.submission);
     const expiredStatusProof = await createApplicationVpScenarioFixture(challenge.nonce, {
-      ...fixtureOptions, statusDecision: { validUntilMs: VP_FIXTURE_TIME_MS - 1 },
+      ...presentationFixtureOptions, statusDecision: { validUntilMs: VP_FIXTURE_TIME_MS - 1 },
     });
     await submitRejectedPresentation(expiredStatusProof, expiredStatusProof.input.submission);
     currentProof = validProof;
@@ -547,8 +630,8 @@ try {
   );
   assert.deepEqual(await reopened.resolveAcceptedEvidence(applicationId), submitted);
   assert.equal((await readFile(admissionPath, "utf8")).includes(currentProof.input.submission.rawCredentialBody), false);
-  assert.equal((await post(`${evidencePath}/submissions`, submission)).status, 404);
-  assert.equal((await post(`${evidencePath}/challenges`, {})).status, 404);
+  assert.equal((await postApplicant(`${evidencePath}/submissions`, submission)).status, 404);
+  assert.equal((await postApplicant(`${evidencePath}/challenges`, {})).status, 404);
 
   harness.advanceEvidenceTimeBy(60_000);
   const proposalPath = `/v1/governed/${role}/${profile.id}/proposal`;
@@ -561,7 +644,7 @@ try {
   withholdAcceptedReceipt = false;
   const preparedProposal = await adminClient.prepareProposal(role, profile.id, submitted.evidence);
   const verifierSignature = profile.signProposalEvidence(
-    profile.prepareProposal(submitted.evidence, expectedEvidence()),
+    await profile.prepareProposal(submitted.evidence, expectedEvidence()),
   );
   const proposalBody = {
     evidence: submitted.evidence,
@@ -572,11 +655,11 @@ try {
   withholdAcceptedReceipt = true;
   assert.equal((await post(`${proposalPath}/submit`, proposalBody)).status, 403);
   withholdAcceptedReceipt = false;
-  const beforeProposal = harness.simulator.getLedger().governanceActionCount;
+  const beforeProposal = (await harness.simulator.getLedger()).governanceActionCount;
   assert.equal((await post(`${proposalPath}/submit`, {
     ...proposalBody, signers: [signAction(maintainers[0], preparedProposal)],
   })).status, 403);
-  assert.equal(harness.simulator.getLedger().governanceActionCount, beforeProposal);
+  assert.equal((await harness.simulator.getLedger()).governanceActionCount, beforeProposal);
   assert.equal((await post(`${proposalPath}/submit`, {
     ...proposalBody,
     signers: [signAction(maintainers[0], preparedProposal), signAction(maintainers[0], preparedProposal)],
@@ -587,7 +670,7 @@ try {
       signers: [signAction(maintainers[0], preparedProposal), signAction(participant, preparedProposal)],
     })).status, 403);
   }
-  assert.equal(harness.simulator.getLedger().governanceActionCount, beforeProposal);
+  assert.equal((await harness.simulator.getLedger()).governanceActionCount, beforeProposal);
   // Discard the response body to exercise recovery after a client loses its submit receipt.
   await adminClient.submitProposal(role, profile.id, proposalBody);
   withholdAcceptedReceipt = true;
@@ -595,28 +678,28 @@ try {
   withholdAcceptedReceipt = false;
   const proposal = await adminClient.resolveProposal(role, profile.id, submitted.evidence);
   assert.equal(proposal.state, "observed");
-  assert.equal(proposal.eventHash, asHex(profile.getProposalEvidence().proposalGovernanceEventHash));
+  assert.equal(proposal.eventHash, asHex((await profile.getProposalEvidence()).proposalGovernanceEventHash));
   assert.equal((await post(`${proposalPath}/submit`, proposalBody)).status, 409);
 
-  const beforePremature = harness.simulator.getLedger().governanceActionCount;
+  const beforePremature = (await harness.simulator.getLedger()).governanceActionCount;
   const premature = await adminClient.prepareGovernedAction(role, profile.id, "activate");
   const earlyActivation = await post(`/v1/governed/${role}/${profile.id}/actions/activate`, {
     prepared: premature,
     signers: quorumSignatures(premature),
   });
   await expectProblem(earlyActivation, 403, "governed-action-rejected");
-  assert.equal(harness.simulator.getLedger().governanceActionCount, beforePremature);
+  assert.equal((await harness.simulator.getLedger()).governanceActionCount, beforePremature);
 
   for (const action of ["approve", "activate"]) {
     const actionPath = `/v1/governed/${role}/${profile.id}/actions/${action}`;
     const prepared = await adminClient.prepareGovernedAction(role, profile.id, action);
-    const beforeAction = harness.simulator.getLedger().governanceActionCount;
+    const beforeAction = (await harness.simulator.getLedger()).governanceActionCount;
     const stale = await post(actionPath, {
       prepared: { ...prepared, actionSequence: (BigInt(prepared.actionSequence) + 1n).toString() },
       signers: quorumSignatures(prepared),
     });
     await expectProblem(stale, 409, "stale-governed-action");
-    assert.equal(harness.simulator.getLedger().governanceActionCount, beforeAction);
+    assert.equal((await harness.simulator.getLedger()).governanceActionCount, beforeAction);
     assert.equal((await post(actionPath, {
       prepared, signers: [signAction(maintainers[0], prepared)],
     })).status, 403);
@@ -625,7 +708,7 @@ try {
         prepared, signers: [signAction(maintainers[0], prepared), signAction(participant, prepared)],
       })).status, 403);
     }
-    assert.equal(harness.simulator.getLedger().governanceActionCount, beforeAction);
+    assert.equal((await harness.simulator.getLedger()).governanceActionCount, beforeAction);
     await adminClient.submitGovernedAction(role, profile.id, action, {
       prepared, signers: quorumSignatures(prepared),
     });
@@ -636,9 +719,9 @@ try {
   let lifecycleResult = null;
   let restartDecisionTimes;
   if (role === "maintainer") {
-    const membership = harness.simulator.getMaintainerMembership(profile.idCommitment);
+    const membership = await harness.simulator.getMaintainerMembership(profile.idCommitment);
     assert.equal(membership.status, AuthorizationStatus.active);
-    assert.equal(harness.simulator.getLedger().activeMaintainerCount, activeMaintainersBeforeApplication + 1n);
+    assert.equal((await harness.simulator.getLedger()).activeMaintainerCount, activeMaintainersBeforeApplication + 1n);
     trustResult = {
       activatedBeforeRevocation: true,
       currentMembershipActive: false,
@@ -648,7 +731,7 @@ try {
     for (const action of ["suspend", "revoke"]) {
       const prepared = await adminClient.prepareGovernedAction(role, profile.id, action);
       const actionPath = `/v1/governed/${role}/${profile.id}/actions/${action}`;
-      const beforeAction = harness.simulator.getLedger().governanceActionCount;
+      const beforeAction = (await harness.simulator.getLedger()).governanceActionCount;
       assert.equal((await post(actionPath, {
         prepared, signers: [signAction(maintainers[0], prepared)],
       })).status, 403);
@@ -656,14 +739,14 @@ try {
         prepared,
         signers: [signAction(maintainers[0], prepared), signAction(maintainers[0], prepared)],
       })).status, 403);
-      assert.equal(harness.simulator.getLedger().governanceActionCount, beforeAction);
+      assert.equal((await harness.simulator.getLedger()).governanceActionCount, beforeAction);
       await adminClient.submitGovernedAction(role, profile.id, action, {
         prepared, signers: quorumSignatures(prepared),
       });
       await publishGovernedEpoch(action);
-      assert.equal(harness.simulator.getMaintainerMembership(profile.idCommitment).status,
+      assert.equal((await harness.simulator.getMaintainerMembership(profile.idCommitment)).status,
         action === "suspend" ? AuthorizationStatus.suspended : AuthorizationStatus.revoked);
-      assert.equal(harness.simulator.getLedger().activeMaintainerCount, activeMaintainersBeforeApplication);
+      assert.equal((await harness.simulator.getLedger()).activeMaintainerCount, activeMaintainersBeforeApplication);
       lifecycle.push({ action, remainingActiveMaintainers: Number(activeMaintainersBeforeApplication) });
     }
     lifecycleResult = lifecycle;
@@ -677,22 +760,22 @@ try {
     ), 200);
     assert.equal(bundle.authorization.evidenceHash, submitted.receipt.evidenceCommitment);
     const client = new TrustRegistrySimulatorClient(harness.simulator);
-    profile.verifyBundle(client, bundle, {
+    await profile.verifyBundle(client, bundle, {
       expectedRegistryId: harness.registryId,
       expectedSubjectDid: participant.subjectDid,
       expectedResourceId: resourceId,
     });
-    assert.throws(() => profile.verifyBundle(client, bundle, {
+    await assert.rejects(profile.verifyBundle(client, bundle, {
       expectedRegistryId: `${harness.registryId}:other`,
       expectedSubjectDid: participant.subjectDid,
       expectedResourceId: resourceId,
     }), /registry mismatch/iu);
-    assert.throws(() => profile.verifyBundle(client, bundle, {
+    await assert.rejects(profile.verifyBundle(client, bundle, {
       expectedRegistryId: harness.registryId,
       expectedSubjectDid: participant.subjectDid,
       expectedResourceId: otherResourceId,
     }), /resource mismatch/iu);
-    assert.throws(() => profile.verifyBundle(client, bundle, {
+    await assert.rejects(profile.verifyBundle(client, bundle, {
       expectedRegistryId: harness.registryId,
       expectedSubjectDid: participant.subjectDid,
       expectedResourceId: resourceId,
@@ -760,7 +843,7 @@ try {
       const selection = historicalSelection(at);
       const response = await expectHttp(await post("/v1/authorizations/evaluate/evidence", selection), 200);
       const anchor = resolveCompactHistoricalEpochAnchor({
-        ledger: harness.simulator.getLedger(), registryId: harness.registryId,
+        ledger: await harness.simulator.getLedger(), registryId: harness.registryId,
         expectedNetworkId: harness.registryDid.split(":")[2],
         contractAddress: Buffer.from(harness.simulator.contractAddress, "hex"),
         ...trustedEpoch,
@@ -798,7 +881,7 @@ try {
     for (const action of ["suspend", "revoke"]) {
       const prepared = await adminClient.prepareGovernedAction(role, profile.id, action);
       const actionPath = `/v1/governed/${role}/${profile.id}/actions/${action}`;
-      const beforeAction = harness.simulator.getLedger().governanceActionCount;
+      const beforeAction = (await harness.simulator.getLedger()).governanceActionCount;
       assert.equal((await post(actionPath, {
         prepared, signers: [signAction(maintainers[0], prepared)],
       })).status, 403);
@@ -806,7 +889,7 @@ try {
         prepared,
         signers: [signAction(maintainers[0], prepared), signAction(maintainers[0], prepared)],
       })).status, 403);
-      assert.equal(harness.simulator.getLedger().governanceActionCount, beforeAction);
+      assert.equal((await harness.simulator.getLedger()).governanceActionCount, beforeAction);
       await adminClient.submitGovernedAction(role, profile.id, action, {
         prepared, signers: quorumSignatures(prepared),
       });
@@ -868,7 +951,8 @@ try {
     lifecycle: lifecycleResult,
     ...trustResult,
     expectedRejections: ["fixture-mutation-disabled:403", "unauthorized-apply:403", "wrong-signed-target:400", "apply-replay:409",
-      "unauthorized-vp:403", "vp-replay:404", "lost-vp-response-recovered:200",
+      "unauthorized-vp:403", "wrong-vp-audience:403", "wrong-vp-policy:403",
+      "vp-replay:404", "lost-vp-response-recovered:200",
       "wrong-proposal-target:403",
       "missing-proposal-receipt:403", "single-maintainer:403",
       "duplicate-maintainer:403", ...(role === "maintainer" ? ["candidate-self-vote:403"] : []),

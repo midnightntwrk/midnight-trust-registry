@@ -1,21 +1,28 @@
+import type { MidnightNetwork } from "@midnightntwrk/midnight-did";
 import { Buffer } from "node:buffer";
 
 import type { JubjubPoint } from "@midnight-ntwrk/compact-runtime";
-import { resolveMidnightDIDMethodBinding } from "@midnight-ntwrk/credential-did-midnight";
-import { parseMidnightDIDString, type MidnightDIDResolverInterface } from "@midnight-ntwrk/midnight-did";
+import { resolveMidnightDIDMethodBinding } from "@midnightntwrk/credential-did-midnight";
+import { parseMidnightDIDString, type MidnightDIDResolverInterface } from "@midnightntwrk/midnight-did";
 import {
   decodeCanonicalJubjubSignatureHex,
   encodeJubjubSignature,
   verifyApplicationEvidenceCommitmentSignature,
   type TrustRegistryJubjubSignature,
-} from "@midnight-ntwrk/trust-registry-contract";
-import { bytes32Commitment } from "@midnight-ntwrk/trust-registry-client";
+} from "@midnightntwrk/trust-registry-contract";
+import { bytes32Commitment } from "@midnightntwrk/trust-registry-client";
 import type {
   ApplicationEvidenceSignature,
   ApplicationEvidenceSignatureVerifier,
-} from "@midnight-ntwrk/trust-registry-domain";
+} from "@midnightntwrk/trust-registry-domain";
 
-import { createApplicationVpIntakeVerifier, type ApplicationVpFamilyAdapter } from "./application-vp-verifier.js";
+import {
+  createApplicationVpIntakeVerifier,
+  createQualifiedApplicationVpIntakeVerifier,
+  type ApplicationVpFamilyAdapter,
+  type QualifiedApplicationVpContext,
+  type QualifiedApplicationVpFamilyAdapter,
+} from "./application-vp-verifier.js";
 
 export type ApplicationVpEvidenceSigner = {
   did: string;
@@ -28,6 +35,7 @@ export type ApplicationVpEvidenceSigner = {
 /** These ports plug into the API's one-use intake; they do not authorize a signer. */
 export async function createApplicationVpIntakePorts<Submission>(config: {
   resolver: Pick<MidnightDIDResolverInterface, "resolveResult">;
+  expectedNetwork: MidnightNetwork;
   family: ApplicationVpFamilyAdapter<Submission>;
   signer: ApplicationVpEvidenceSigner;
 }) {
@@ -37,6 +45,7 @@ export async function createApplicationVpIntakePorts<Submission>(config: {
   }
   const assertCurrentSignerMethod = async () => {
     const signerMethod = await resolveMidnightDIDMethodBinding({
+      expectedNetwork: config.expectedNetwork,
       resolver: config.resolver,
       did: parseMidnightDIDString(signer.did),
       verificationMethodId: signer.keyId,
@@ -78,6 +87,7 @@ export async function createApplicationVpIntakePorts<Submission>(config: {
   return {
     verifyPresentation: createApplicationVpIntakeVerifier({
       resolver: config.resolver,
+      expectedNetwork: config.expectedNetwork,
       family: config.family,
     }),
     signEvidence: async (commitment: string): Promise<ApplicationEvidenceSignature> => {
@@ -102,5 +112,25 @@ export async function createApplicationVpIntakePorts<Submission>(config: {
       return signature;
     },
     verifyEvidenceSignature,
+  };
+}
+
+/** Use this factory for a host with independently pinned origin and deployment identity. */
+export async function createQualifiedApplicationVpIntakePorts<Submission>(config: {
+  resolver: Pick<MidnightDIDResolverInterface, "resolveResult">;
+  expectedNetwork: MidnightNetwork;
+  family: QualifiedApplicationVpFamilyAdapter<Submission>;
+  signer: ApplicationVpEvidenceSigner;
+  trustContext: QualifiedApplicationVpContext;
+}) {
+  const ports = await createApplicationVpIntakePorts(config);
+  return {
+    ...ports,
+    verifyPresentation: createQualifiedApplicationVpIntakeVerifier({
+      resolver: config.resolver,
+      expectedNetwork: config.expectedNetwork,
+      family: config.family,
+      trustContext: config.trustContext,
+    }),
   };
 }

@@ -1,7 +1,8 @@
+import type { MidnightNetwork } from "@midnightntwrk/midnight-did";
 import { Buffer } from "node:buffer";
 
-import { createMidnightDIDHolderBinding, resolveMidnightDIDMethodBinding } from "@midnight-ntwrk/credential-did-midnight";
-import { parseMidnightDIDString, type MidnightDIDResolverInterface } from "@midnight-ntwrk/midnight-did";
+import { createMidnightDIDHolderBinding, resolveMidnightDIDMethodBinding } from "@midnightntwrk/credential-did-midnight";
+import { parseMidnightDIDString, type MidnightDIDResolverInterface } from "@midnightntwrk/midnight-did";
 import {
   HashHexSchema,
   RecognitionAccreditationClaimsSchema,
@@ -12,7 +13,7 @@ import {
   recognitionAccreditorAnchorCommitment,
   sha256Hex,
   type RecognitionAccreditorAnchor,
-} from "@midnight-ntwrk/trust-registry-domain";
+} from "@midnightntwrk/trust-registry-domain";
 
 import { decodeApplicationVpProof } from "./application-vp-proof-json.js";
 import { verifyMidnightVcVpProofs } from "./midnight-vc-vp-proof.js";
@@ -89,6 +90,7 @@ export async function verifyRecognitionAccreditationVp(input: {
   nonce: string;
   evaluatedAtMs: number;
   resolver: Pick<MidnightDIDResolverInterface, "resolveResult">;
+  expectedNetwork: MidnightNetwork;
   statusSource: RecognitionAccreditationStatusSource;
 }): Promise<VerifiedRecognitionAccreditation> {
   const anchor = RecognitionAccreditorAnchorSchema.parse(input.anchor);
@@ -161,12 +163,14 @@ export async function verifyRecognitionAccreditationVp(input: {
   };
   const [holderMethod, statusMethod] = await Promise.all([
     resolveMidnightDIDMethodBinding({
+      expectedNetwork: input.expectedNetwork,
       resolver: input.resolver,
       did: parseMidnightDIDString(claims.authorityDid),
       verificationMethodId: credential.holderMethodId,
       relationship: "authentication",
     }),
     resolveMidnightDIDMethodBinding({
+      expectedNetwork: input.expectedNetwork,
       resolver: statusResolver,
       did: parseMidnightDIDString(anchor.statusAuthorityDid),
       verificationMethodId: anchor.statusAuthorityMethodId,
@@ -175,6 +179,7 @@ export async function verifyRecognitionAccreditationVp(input: {
   ]);
   const holderBinding = createMidnightDIDHolderBinding(holderMethod).explicitBinding;
   const verifiedProofs = await verifyMidnightVcVpProofs({
+    expectedNetwork: input.expectedNetwork,
     resolver: input.resolver,
     material: {
       issuerDid: claims.accreditorDid,

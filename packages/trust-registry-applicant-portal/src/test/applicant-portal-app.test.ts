@@ -8,6 +8,41 @@ const localHealth = { status: "ok", sourceMode: "local-ledger", registryId: "reg
   generatedAt: "2026-10-25T00:00:00Z" };
 
 describe("trust registry applicant portal app", () => {
+  it("renders the API registry label as text", async () => {
+    const root = document.createElement("div");
+    document.body.replaceChildren(root);
+    const registryLabel = 'R&D &copy; <em>West</em> "Core"';
+    const fetchImpl = vi.fn(async (input: RequestInfo | URL): Promise<Response> => {
+      const path = new URL(String(input)).pathname;
+      if (path === "/health") return Response.json({ status: "ok", sourceMode: "workspace", registryId: "registry:local" });
+      if (path === "/v1/registry/summary") return Response.json({ registryLabel, registryId: "registry:local" });
+      return Response.json({ entries: [] });
+    });
+    createApplicantPortalApp(root, { initialUrl: new URL("http://127.0.0.1:4175/"),
+      storage: window.localStorage, fetchImpl: fetchImpl as typeof fetch });
+    const registryLabelNode = () => [...root.querySelectorAll("#connection-details dd")]
+      .find((node) => node.textContent === registryLabel);
+    await vi.waitFor(() => expect(registryLabelNode()).toBeDefined());
+    expect(registryLabelNode()?.children).toHaveLength(0);
+  });
+
+  it("keeps DID sign-in in Settings and does not imply a role when signed out", async () => {
+    const root = document.createElement("div");
+    document.body.replaceChildren(root);
+    const fetchImpl = vi.fn(async (input: RequestInfo | URL): Promise<Response> => {
+      const path = new URL(String(input)).pathname;
+      if (path === "/health") return Response.json({ status: "ok", sourceMode: "workspace", registryId: "registry:local" });
+      if (path === "/v1/registry/summary") return Response.json({ registryLabel: "local", registryId: "registry:local" });
+      return Response.json({ entries: [] });
+    });
+    createApplicantPortalApp(root, { initialUrl: new URL("http://127.0.0.1:4175/"),
+      storage: { getItem: () => null, setItem: () => {} } as unknown as Storage,
+      fetchImpl: fetchImpl as typeof fetch });
+    await vi.waitFor(() => expect(root.querySelector("#portal-profile-heading")).not.toBeNull());
+    expect(root.querySelector("[data-did-sign-in]")?.hasAttribute("disabled")).toBe(true);
+    expect(root.querySelector("#connection-details")?.textContent).toContain("Sign-in does not grant a registry role");
+    expect(root.querySelector(".content [data-did-sign-in]")).toBeNull();
+  });
   it("keeps fixture shortcuts opt-in and collapses empty record categories", async () => {
     const root = document.createElement("div");
     document.body.replaceChildren(root);
@@ -26,10 +61,12 @@ describe("trust registry applicant portal app", () => {
     expect(root.querySelector("#demo-application")).toBeNull();
     expect(root.textContent).not.toContain("credentialFamily");
     expect(root.querySelectorAll("#trust-records .lane")).toHaveLength(0);
-    expect(root.textContent).toContain("No active records in this fixture yet.");
+    expect(root.textContent).toContain("No active sample records yet.");
     expect(root.querySelector(".advanced-tools")).not.toBeNull();
     await renderAt("http://127.0.0.1:4175/?demo=1&apiBase=http://127.0.0.1:4400");
     expect(root.querySelector("#demo-application")).not.toBeNull();
+    expect(root.querySelector(".settings-view #demo-application")).not.toBeNull();
+    expect(root.querySelector(".content #demo-application")).toBeNull();
     await renderAt("https://registry.example/?demo=1&apiBase=http://127.0.0.1:4400");
     expect(root.querySelector("#demo-application")).toBeNull();
   });
@@ -65,9 +102,8 @@ describe("trust registry applicant portal app", () => {
     expect(root.querySelector("#current-authorization-lookup .lookup-empty")?.textContent)
       .toContain("No record loaded yet");
     expect(root.textContent).not.toContain("No active entries in this lane yet.");
-    expect(root.querySelector(".hero-overview")?.textContent).toContain("API-reported epoch");
-    expect(root.querySelectorAll(".hero-overview .metric")).toHaveLength(2);
-    expect(root.querySelector(".hero-overview")?.textContent).not.toContain("Active issuers");
+    expect(root.querySelector(".hero-overview")).toBeNull();
+    expect(root.querySelector(".hero .metrics")).toBeNull();
     expect(root.querySelector("#trust-records")).toBeNull();
     expect(root.querySelector(".task-nav a")?.getAttribute("href")).toBe("#current-authorization-lookup");
     expect(root.querySelector(".hero-actions a")?.getAttribute("href")).toBe("#current-authorization-lookup");
@@ -315,6 +351,8 @@ describe("trust registry applicant portal app", () => {
   it("permits private evidence only on the same secure or loopback origin", () => {
     expect(canUsePrivateEvidenceHost("https://registry.example", new URL("https://registry.example/app"))).toBe(true);
     expect(canUsePrivateEvidenceHost("http://127.0.0.1:4400", new URL("http://127.0.0.1:4400/app"))).toBe(true);
+    expect(canUsePrivateEvidenceHost("http://[::1]:4400", new URL("http://[::1]:4400/app"))).toBe(true);
+    expect(canUsePrivateEvidenceHost("http://[::1]:4400", new URL("http://127.0.0.1:4400/app"))).toBe(false);
     expect(canUsePrivateEvidenceHost("http://127.0.0.1:4400", new URL("http://127.0.0.1:4175/app"))).toBe(false);
     expect(canUsePrivateEvidenceHost("http://registry.example", new URL("http://registry.example/app"))).toBe(false);
     expect(canUsePrivateEvidenceHost("https://user:secret@registry.example", new URL("https://registry.example/app"))).toBe(false);
@@ -450,6 +488,13 @@ describe("trust registry applicant portal app", () => {
     vpForm = root.querySelector<HTMLFormElement>("[data-application-vp-form]")!;
     vpForm.querySelector<HTMLTextAreaElement>("[name='presentation']")!.value = '{"privateClaim":"never-render-me"';
     vpForm.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true }));
+    await vi.waitFor(() => expect(root.textContent).toContain("consent before sharing"));
+    expect(calls.some((call) => call.path.endsWith("/submissions"))).toBe(false);
+    expect(root.querySelector<HTMLTextAreaElement>("[data-application-vp-form] [name='presentation']")?.value)
+      .toBe('{"privateClaim":"never-render-me"');
+    vpForm = root.querySelector<HTMLFormElement>("[data-application-vp-form]")!;
+    vpForm.querySelector<HTMLInputElement>("[data-vp-consent]")!.checked = true;
+    vpForm.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true }));
     await vi.waitFor(() => expect(root.textContent).toContain("Presentation must be valid JSON."));
     expect(root.innerHTML).not.toContain("never-render-me");
     expect(calls.some((call) => call.path.endsWith("/submissions"))).toBe(false);
@@ -457,6 +502,8 @@ describe("trust registry applicant portal app", () => {
     await vi.waitFor(() => expect(root.querySelector("[data-application-vp-form]")).not.toBeNull());
     vpForm = root.querySelector<HTMLFormElement>("[data-application-vp-form]")!;
     vpForm.querySelector<HTMLTextAreaElement>("[name='presentation']")!.value = JSON.stringify({ privateClaim: "never-render-me" });
+    expect(vpForm.querySelector<HTMLInputElement>("[data-vp-consent]")!.checked).toBe(false);
+    vpForm.querySelector<HTMLInputElement>("[data-vp-consent]")!.checked = true;
     vpForm.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true }));
     await vi.waitFor(() => expect(root.textContent).toContain("auditor evidence accepted"));
     expect(root.innerHTML).not.toContain("never-render-me");
@@ -678,6 +725,7 @@ describe("trust registry applicant portal app", () => {
       await vi.waitFor(() => expect(root.querySelector("[data-application-vp-form]")).not.toBeNull());
       const form = root.querySelector<HTMLFormElement>("[data-application-vp-form]")!;
       form.querySelector<HTMLTextAreaElement>("[name='presentation']")!.value = '{"privateClaim":"never-render-me"}';
+      form.querySelector<HTMLInputElement>("[data-vp-consent]")!.checked = true;
       form.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true }));
       await vi.waitFor(() => expect(root.textContent).toContain(`${role} evidence accepted`));
       expect(root.innerHTML).not.toContain("never-render-me");

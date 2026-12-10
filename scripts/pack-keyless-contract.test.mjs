@@ -27,13 +27,14 @@ async function fixture(t) {
     await mkdir(join(full, part), { recursive: true });
   }
   await writeFile(join(source, "package.json"), JSON.stringify({
-    name: "@midnight-ntwrk/trust-registry-contract", version: "0.1.0-rc1",
+    name: "@midnightntwrk/trust-registry-contract", version: "0.1.0-rc1",
     files: ["dist/**"],
   }));
   await writeFile(join(source, "dist/index.js"), "export const packageReady = true;\n");
   await writeFile(join(full, "compiler/contract-info.json"), JSON.stringify({
     "compiler-version": "0.31.1", circuits: [{ name: "demoCircuit", proof: true }],
   }));
+  await writeFile(join(full, "compiler/contract-manifest.json"), "{\"manifest-version\":\"1\"}\n");
   await writeFile(join(full, "contract/index.js"), "export const demo = true;\n");
   if (process.platform === "darwin") {
     execFileSync("xattr", ["-w", "com.example.keyless-test", "metadata",
@@ -55,9 +56,10 @@ test("keyless contract package excludes keys and restores a verified local packa
   const paths = await fixture(t);
   const packed = await packKeylessContract(paths.source, paths.keyless,
     paths.manifestSha256, paths.tarball);
-  assert.equal(packed.name, "@midnight-ntwrk/trust-registry-contract");
+  assert.equal(packed.name, "@midnightntwrk/trust-registry-contract");
   const listing = execFileSync("tar", ["-tzf", paths.tarball], { encoding: "utf8" });
   assert.match(listing, /package\/dist\/managed\/trust-registry\/keyless-manifest\.json/u);
+  assert.match(listing, /package\/dist\/managed\/trust-registry\/compiler\/contract-manifest\.json/u);
   assert.match(listing, /package\/LICENSE/u);
   assert.doesNotMatch(listing, /\.prover|\.verifier/u);
   const rawArchive = gunzipSync(await readFile(paths.tarball));
@@ -92,6 +94,14 @@ test("untrusted archive, manifest, or keygen cannot produce an accepted package"
   await assert.rejects(materializeKeylessContractPackage(paths.tarball, paths.restored,
     paths.generator, packed.tarballSha256, paths.manifestSha256), /binary digest/u);
   await assert.rejects(lstat(paths.restored), { code: "ENOENT" });
+});
+
+test("packs a staged contract tree that already excludes every key", async (t) => {
+  const paths = await fixture(t);
+  await rm(join(paths.source, "dist/managed/trust-registry/keys"), { recursive: true });
+  const packed = await packKeylessContract(paths.source, paths.keyless,
+    paths.manifestSha256, paths.tarball);
+  await verifyKeylessContractPackage(paths.tarball, packed.tarballSha256, paths.manifestSha256);
 });
 
 test("a modified package archive fails before extraction", async (t) => {

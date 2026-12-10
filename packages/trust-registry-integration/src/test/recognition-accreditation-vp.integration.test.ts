@@ -1,12 +1,13 @@
+import { MidnightNetwork } from "@midnightntwrk/midnight-did";
 import { Buffer } from "node:buffer";
 
-import { signJubjubDigestFromSeed } from "@midnight-ntwrk/midnight-did-jubjub-schnorr";
-import { encodeJubjubSignature } from "@midnight-ntwrk/trust-registry-contract";
+import { signJubjubDigestFromSeed } from "@midnightntwrk/midnight-did-jubjub-schnorr";
+import { encodeJubjubSignature } from "@midnightntwrk/trust-registry-contract";
 import {
   recognitionAccreditationClaimsCommitment,
   sha256Hex,
   type RecognitionAuthorityAssertion,
-} from "@midnight-ntwrk/trust-registry-domain";
+} from "@midnightntwrk/trust-registry-domain";
 import { describe, expect, it, vi } from "vitest";
 
 import {
@@ -37,33 +38,33 @@ describe("independently signed recognition accreditation VP", () => {
   it("requires maintainer quorum before resolving an anchor from the Compact policy commitment", async () => {
     const harness = new LocalTrustRegistryIntegrationHarness("accreditor-policy");
     const second = createMaintainerScenarioFixture("accreditor-policy-second");
-    harness.authorizeMaintainer(second);
-    harness.authorizeMaintainer(createMaintainerScenarioFixture("accreditor-policy-third"));
-    harness.updateMaintainerThresholdPolicy(2n, 1n, 2n);
+    await harness.authorizeMaintainer(second);
+    await harness.authorizeMaintainer(createMaintainerScenarioFixture("accreditor-policy-third"));
+    await harness.updateMaintainerThresholdPolicy(2n, 1n, 2n);
     const anchor = {
       ...RECOGNITION_VP_FIXTURE_ANCHOR,
       targetRegistryId: harness.registryId,
       policyId: harness.policyId,
-      policyVersion: `v${(harness.simulator.getLedger().governancePolicyVersion + 1n).toString()}`,
+      policyVersion: `v${((await harness.simulator.getLedger()).governancePolicyVersion + 1n).toString()}`,
     };
-    const before = harness.simulator.getLedger().governanceActionCount;
-    expect(() => harness.governRecognitionAccreditorAnchor(anchor)).toThrow(/threshold/u);
-    expect(harness.simulator.getLedger().governanceActionCount).toBe(before);
-    harness.governRecognitionAccreditorAnchor(anchor, [second]);
+    const before = (await harness.simulator.getLedger()).governanceActionCount;
+    await expect(harness.governRecognitionAccreditorAnchor(anchor)).rejects.toThrow(/threshold/u);
+    expect((await harness.simulator.getLedger()).governanceActionCount).toBe(before);
+    await harness.governRecognitionAccreditorAnchor(anchor, [second]);
     const evaluatedAtMs = Math.max(NOW, Date.parse(harness.policyRecord.effectiveFrom) + 1000);
-    const resolved = harness.resolveCurrentRecognitionAccreditorAnchor({
+    const resolved = await harness.resolveCurrentRecognitionAccreditorAnchor({
       recognizedRegistryId: anchor.recognizedRegistryId,
       scopeResourceType: anchor.scopeResourceType,
       scopeResourceId: anchor.scopeResourceId,
       evaluatedAtMs,
     });
     expect(resolved.anchor).toEqual(anchor);
-    expect(() => harness.resolveCurrentRecognitionAccreditorAnchor({
+    await expect(harness.resolveCurrentRecognitionAccreditorAnchor({
       recognizedRegistryId: "registry:external:wrong",
       scopeResourceType: anchor.scopeResourceType,
       scopeResourceId: anchor.scopeResourceId,
       evaluatedAtMs,
-    })).toThrow(/exact scope/u);
+    })).rejects.toThrow(/exact scope/u);
   });
 
   it("commits to exact submitted bodies but canonicalizes proof object order", async () => {
@@ -130,7 +131,7 @@ describe("independently signed recognition accreditation VP", () => {
         )))),
       },
     };
-    const verifiedAuthority = await verifyRecognitionAuthorityAssertion({
+    const verifiedAuthority = await verifyRecognitionAuthorityAssertion({ expectedNetwork: MidnightNetwork.Undeployed,
       signed,
       expected: { ...statement, evaluatedAtMs: NOW },
       resolver: input.resolver,
@@ -139,7 +140,7 @@ describe("independently signed recognition accreditation VP", () => {
       recognitionAccreditationSubmissionCommitment(input.submission),
     );
     expect(verifiedAuthority.statement.accreditationSubmissionCommitment).not.toBe(accreditation.evidenceCommitment);
-    await expect(verifyRecognitionAuthorityAssertion({
+    await expect(verifyRecognitionAuthorityAssertion({ expectedNetwork: MidnightNetwork.Undeployed,
       signed: {
         ...signed,
         statement: { ...statement, accreditationSubmissionCommitment: sha256Hex("substituted-accreditation") },

@@ -20,6 +20,11 @@ assert.ok(
   publishWorkspaces.length > 0,
   "publish workspace catalog must contain at least one remotely publishable package",
 );
+assert.deepEqual(publishWorkspaces, [
+  "contracts/trust-registry",
+  "packages/trust-registry-domain",
+  "packages/trust-registry-client",
+], "stable npm publication is limited to the approved core packages");
 assert.ok(
   localOnlyArtifactWorkspaces.length > 0,
   "artifact workspace catalog must track local-only packages separately",
@@ -37,7 +42,7 @@ assert.equal(
 for (const workspace of artifactWorkspaces) {
   const manifest = packageManifestCatalog.get(workspace);
   assert.ok(manifest, `${workspace} must define artifact manifest expectations`);
-  assert.ok(manifest.name.startsWith("@midnight-ntwrk/"));
+  assert.ok(manifest.name.startsWith("@midnightntwrk/"));
   assert.ok(Array.isArray(manifest.files) && manifest.files.length > 0);
   assert.ok(Array.isArray(manifest.exports) && manifest.exports.length > 0);
   assert.ok(

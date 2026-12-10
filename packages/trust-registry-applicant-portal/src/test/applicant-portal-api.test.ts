@@ -44,11 +44,14 @@ const recognitionEntry = (recognitionId: string, effectiveUntil?: string) => ({
   },
 });
 
-const inspectionClient = (auditorResponse: Response) => new TrustRegistryApplicantPortalClient(
+const inspectionClient = (auditorResponse: Response, privateListConfigured?: unknown,
+  registrationConfigured?: unknown) => new TrustRegistryApplicantPortalClient(
   "http://127.0.0.1:4400",
   (async (input: RequestInfo | URL): Promise<Response> => {
     const path = new URL(String(input)).pathname;
-    if (path === "/health") return Response.json({ status: "ok", sourceMode: "workspace" });
+    if (path === "/health") return Response.json({ status: "ok", sourceMode: "workspace",
+      ...(registrationConfigured === undefined ? {} : { pendingApplicationRegistrationConfigured: registrationConfigured }),
+      ...(privateListConfigured === undefined ? {} : { pendingApplicationListConfigured: privateListConfigured }) });
     if (path === "/v1/registry/summary") return Response.json({ registryLabel: "local" });
     if (path === "/v1/authorizations/auditor") return auditorResponse;
     if (path === "/v1/authorizations/issuer") return Response.json({ entries: [
@@ -64,6 +67,19 @@ const inspectionClient = (auditorResponse: Response) => new TrustRegistryApplica
 );
 
 describe("public auditor inspection", () => {
+  it("carries a valid private-list capability without trusting malformed health", async () => {
+    expect((await inspectionClient(Response.json({ entries: [] }), false).loadPublicInspection())
+      .pendingApplicationListConfigured).toBe(false);
+    expect((await inspectionClient(Response.json({ entries: [] }), true).loadPublicInspection())
+      .pendingApplicationListConfigured).toBe(true);
+    await expect(inspectionClient(Response.json({ entries: [] }), "false").loadPublicInspection())
+      .rejects.toThrow("invalid private application list capability");
+    expect((await inspectionClient(Response.json({ entries: [] }), false, true).loadPublicInspection())
+      .pendingApplicationRegistrationConfigured).toBe(true);
+    await expect(inspectionClient(Response.json({ entries: [] }), false, "true").loadPublicInspection())
+      .rejects.toThrow("invalid private application registration capability");
+  });
+
   it("does not display expired auditor grants as active", async () => {
     const client = inspectionClient(Response.json({ entries: [
       auditorEntry("2024-01-01T00:00:00Z", "auth:auditor:expired:v1"),
@@ -231,6 +247,19 @@ describe("local list projection gate", () => {
 });
 
 describe("private application VP exchange", () => {
+  it("sends a DID bearer token only to the matching private API origin", async () => {
+    const fetchImpl = vi.fn(async () => Response.json({ applicationId: "application:issuer:one" })) as typeof fetch;
+    const session = { accessToken: `trsa_${"a".repeat(43)}`, pageOrigin: "https://registry.example" };
+    const client = new TrustRegistryApplicantPortalClient("https://registry.example", fetchImpl, session);
+    await client.loadPendingApplicationBinding("application:issuer:one");
+    expect(fetchImpl).toHaveBeenCalledWith(
+      "https://registry.example/v1/application-evidence/application%3Aissuer%3Aone/binding",
+      { method: "GET", credentials: "omit", cache: "no-store", redirect: "error",
+        headers: { authorization: `Bearer ${session.accessToken}` } },
+    );
+    expect(() => new TrustRegistryApplicantPortalClient("https://other.example", fetchImpl, session))
+      .toThrow("different API origin");
+  });
   it("uses same-origin private routes for recognition challenge, accreditation, and receipt recovery", async () => {
     const calls: { url: string; init: RequestInit }[] = [];
     const receipt = { receiptId: `0x${"11".repeat(32)}`, evidenceCommitment: `0x${"22".repeat(32)}` };
@@ -283,6 +312,21 @@ describe("private application VP exchange", () => {
     });
   });
 
+  it("sends a DID applicant session on private registration without forwarding browser credentials", async () => {
+    const request = { applicationId: "application:auditor:one" };
+    const fetchImpl = vi.fn(async () => Response.json({ binding: request, status: "pending" })) as typeof fetch;
+    const client = new TrustRegistryApplicantPortalClient("https://registry.example", fetchImpl,
+      { accessToken: "private-token", pageOrigin: "https://registry.example" });
+    await client.registerPendingApplication(request);
+    expect(fetchImpl).toHaveBeenCalledWith("https://registry.example/v1/pending-applications", {
+      method: "POST", credentials: "omit", cache: "no-store", redirect: "error",
+      headers: { "content-type": "application/json", authorization: "Bearer private-token" },
+      body: JSON.stringify(request),
+    });
+    expect(() => new TrustRegistryApplicantPortalClient("https://elsewhere.example", fetchImpl,
+      { accessToken: "private-token", pageOrigin: "https://registry.example" })).toThrow(/different API origin/u);
+  });
+
   it("sends only the challenge nonce, hash, and VP, then returns redacted evidence", async () => {
     const nonce = `0x${"1".repeat(64)}`;
     const challengeHash = `0x${"2".repeat(64)}`;
@@ -320,6 +364,26 @@ describe("private application VP exchange", () => {
       "https://registry.example/v1/application-evidence/application%3Aauditor%3Aone/binding",
       { method: "GET", credentials: "same-origin" },
     );
+  });
+
+  it("lists only validated applicant summaries with an identity bearer", async () => {
+    const entries = [{ applicationId: "application:issuer:mine:v1",
+      authorizationId: "auth:issuer:mine:v1", role: "issuer", status: "pending",
+      createdAt: "2026-11-14T00:00:00.000Z" }];
+    const fetchMock = vi.fn(async () => Response.json({ entries }));
+    const fetchImpl: typeof fetch = fetchMock;
+    const unauthenticated = new TrustRegistryApplicantPortalClient("https://registry.example", fetchImpl);
+    await expect(unauthenticated.listMyApplications()).rejects.toThrow("Applicant DID sign-in is required");
+    expect(fetchImpl).not.toHaveBeenCalled();
+    const authenticated = new TrustRegistryApplicantPortalClient("https://registry.example", fetchImpl,
+      { accessToken: "private-token", pageOrigin: "https://registry.example" });
+    expect(await authenticated.listMyApplications()).toEqual(entries);
+    expect(fetchImpl).toHaveBeenCalledWith("https://registry.example/v1/pending-applications", {
+      method: "GET", credentials: "omit", cache: "no-store", redirect: "error",
+      headers: { authorization: "Bearer private-token" },
+    });
+    fetchMock.mockResolvedValueOnce(Response.json({ entries: [{ ...entries[0], privateVp: "secret" }] }));
+    await expect(authenticated.listMyApplications()).rejects.toThrow();
   });
 
   it("recovers accepted evidence with a read-only same-origin request", async () => {

@@ -2,17 +2,20 @@ import { createServer, type IncomingMessage, type Server, type ServerResponse } 
 
 import { z, ZodError } from "zod";
 
-import { buildSnapshotSummary } from "@midnight-ntwrk/trust-registry-cli";
-import { DecisionEvidenceSchema, SignedPendingApplicationSchema } from "@midnight-ntwrk/trust-registry-domain";
-import { encodeCompactActionKind } from "@midnight-ntwrk/trust-registry-contract";
-import { EvidenceVerifierDidResolutionUnavailableError } from "@midnight-ntwrk/trust-registry-integration";
+import { buildSnapshotSummary } from "@midnightntwrk/trust-registry-cli";
+import { ActorAuthenticationChallengeSchema, DecisionEvidenceSchema, PendingApplicationRecordSchema, SignedPendingApplicationSchema } from "@midnightntwrk/trust-registry-domain";
+import { encodeCompactActionKind } from "@midnightntwrk/trust-registry-contract";
+import { EvidenceVerifierDidResolutionUnavailableError } from "@midnightntwrk/trust-registry-integration";
 import { LocalIssuerEvidenceTimeRejectedError } from "./local-issuer-proposal-port.js";
+import { ActorAuthenticationCapacityError, ActorAuthenticationResolverUnavailableError,
+  InvalidActorAuthenticationIdentityError, type createActorAuthenticationService } from "./actor-authentication.js";
+import type { ActorSessionService } from "./actor-sessions.js";
 
 import {
   TrustRegistryTrqpAdapter,
   TrqpAuthorizationRequestSchema,
   TrqpRecognitionRequestSchema,
-} from "@midnight-ntwrk/trust-registry-trqp-adapter";
+} from "@midnightntwrk/trust-registry-trqp-adapter";
 
 import {
   applyMutationOperation,
@@ -163,6 +166,8 @@ import {
   type RecognitionAccreditationHttpPort,
 } from "./recognition-accreditation-http.js";
 import {
+  MAX_PENDING_APPLICATION_LIST_ITEMS,
+  PendingApplicationListResponseSchema,
   PendingApplicationRegistrationRejectedError,
   type PendingApplicationRegistrationPort,
 } from "./pending-application-registration.js";
@@ -173,6 +178,7 @@ import {
 import {
   InvalidProposalSubmissionJournalError,
   ProposalSubmissionAlreadyPendingError,
+  ProposalSubmissionAttributionRequiredError,
   ProposalSubmissionBlockedByReservationError,
   ProposalSubmissionCapacityError,
   ProposalSubmissionConflictError,
@@ -254,6 +260,11 @@ export type TrustRegistryApiServerOptions = {
   governedAuditorProposals?: GovernedAuditorProposalPort;
   governedMaintainerProposals?: GovernedMaintainerProposalPort;
   applicationVp?: ApplicationVpHttpPort;
+  /** Optional DID-key authentication, independent of VP eligibility and governed role grants. */
+  actorAuthentication?: {
+    challenges: ReturnType<typeof createActorAuthenticationService>;
+    sessions: ActorSessionService;
+  };
   recognitionAccreditation?: RecognitionAccreditationHttpPort;
   /** Read from a trusted finalized source; clients must authenticate epoch and DID anchors independently. */
   readDecisionEvidence?: (role: "issuer" | "verifier", authorizationId: string) => Promise<unknown | null>;
@@ -814,6 +825,8 @@ const performMutation = async (
 export const createTrustRegistryApiServer = (
   options: TrustRegistryApiServerOptions,
 ): Server => {
+  // Local single-process admission guard. Never use a caller-supplied forwarding header as the client identity.
+  const challengeClients = new Map<string, { count: number; expiresAt: number }>();
   if (options.localPlanSha256 !== undefined
     && (options.source.mode !== "local-ledger"
       || !/^[0-9a-f]{64}$/u.test(options.localPlanSha256))) {
@@ -962,6 +975,11 @@ export const createTrustRegistryApiServer = (
       throw jsonProblem(problemBaseUri, "proposal-submission-uncertain", 409,
         "proposal submission requires reconciliation",
         "An earlier submission may have reached Compact. Resolve against a finalized ledger view; do not retry automatically.");
+    }
+    if (error instanceof ProposalSubmissionAttributionRequiredError) {
+      throw jsonProblem(problemBaseUri, "proposal-submission-attribution-required", 409,
+        "finalized proposal cannot be attributed to this reserved attempt",
+        "Keep the reservation quarantined; a matching authorization and evidence commitment do not prove which attempt landed.");
     }
     if (error instanceof ProposalSubmissionBlockedByReservationError) {
       throw jsonProblem(problemBaseUri, "proposal-submission-blocked", 409,
@@ -1147,6 +1165,9 @@ export const createTrustRegistryApiServer = (
         throw jsonProblem(problemBaseUri, "invalid-request-path", 400, "invalid request path");
       }
       privateApplicantRoute = segments[0] === "v1" && (
+        (segments.length === 3 && segments[1] === "actor-authentication"
+          && (segments[2] === "challenges" || segments[2] === "sessions" || segments[2] === "session"))
+        ||
         (segments.length === 4 && segments[1] === "application-evidence"
           && (segments[3] === "binding" || segments[3] === "challenges"
             || segments[3] === "submissions" || segments[3] === "receipt"))
@@ -1155,12 +1176,86 @@ export const createTrustRegistryApiServer = (
         || (segments.length === 6 && segments[1] === "governed" && segments[2] === "recognition"
           && segments[4] === "proposal" && (segments[5] === "prepare" || segments[5] === "submit"
             || segments[5] === "resolve" || segments[5] === "evidence"))
-        || (segments.length === 2 && segments[1] === "pending-applications")
+        || ((segments.length === 2 || segments.length === 3) && segments[1] === "pending-applications")
       );
 
       if (method === "OPTIONS") {
         writeNoContent(response, !privateApplicantRoute);
         return;
+      }
+
+      if (segments.length === 3 && segments[0] === "v1" && segments[1] === "actor-authentication"
+        && (segments[2] === "challenges" || segments[2] === "sessions" || segments[2] === "session")) {
+        response.setHeader("cache-control", "no-store");
+        const auth = options.actorAuthentication;
+        if (auth === undefined) {
+          throw jsonProblem(problemBaseUri, "actor-authentication-unavailable", 503, "actor authentication unavailable");
+        }
+        if (request.headers.origin !== undefined && request.headers.origin !== auth.challenges.origin) {
+          throw jsonProblem(problemBaseUri, "actor-authentication-forbidden", 403, "actor authentication forbidden");
+        }
+        if (method === "POST") {
+          if (request.headers["content-type"]?.split(";")[0]?.trim().toLowerCase() !== "application/json") {
+            throw jsonProblem(problemBaseUri, "actor-authentication-invalid-request", 415, "JSON content type required");
+          }
+          if (segments[2] === "challenges") {
+            const client = request.socket.remoteAddress ?? "unknown";
+            const now = Date.now();
+            let budget = challengeClients.get(client);
+            if (budget === undefined || budget.expiresAt <= now) {
+              if (challengeClients.size >= 4096) {
+                for (const [address, entry] of challengeClients) {
+                  if (entry.expiresAt <= now) challengeClients.delete(address);
+                }
+              }
+              if (challengeClients.size >= 4096) {
+                throw jsonProblem(problemBaseUri, "actor-authentication-rate-limited", 429, "challenge rate limited");
+              }
+              budget = { count: 0, expiresAt: now + 120_000 };
+              challengeClients.set(client, budget);
+            }
+            if (budget.count >= 8) {
+              throw jsonProblem(problemBaseUri, "actor-authentication-rate-limited", 429, "challenge rate limited");
+            }
+            budget.count += 1;
+            const body = await parseJsonBody(request, (value) => z.strictObject({
+              actorDid: z.string(), actorKeyId: z.string(),
+              purpose: z.enum(["applicant-session", "maintainer-session"]),
+            }).parse(value), problemBaseUri);
+            writeJson(response, 201, await auth.challenges.issue(body.actorDid, body.actorKeyId, body.purpose), false);
+            return;
+          }
+          if (segments[2] === "sessions") {
+            const body = await parseJsonBody(request, (value) => z.strictObject({
+              challenge: z.unknown(), signature: z.unknown(),
+            }).parse(value), problemBaseUri);
+            const parsed = ActorAuthenticationChallengeSchema.safeParse(body.challenge);
+            if (!parsed.success) {
+              throw jsonProblem(problemBaseUri, "actor-authentication-rejected", 401, "actor authentication rejected");
+            }
+            const identity = await auth.challenges.verify(parsed.data, body.signature, parsed.data.purpose);
+            if (identity === null) {
+              throw jsonProblem(problemBaseUri, "actor-authentication-rejected", 401, "actor authentication rejected");
+            }
+            writeJson(response, 201, auth.sessions.issue({ ...identity, purpose: parsed.data.purpose }), false);
+            return;
+          }
+        }
+        if (segments[2] === "session" && method === "GET") {
+          const identity = auth.sessions.authenticate(request.headers.authorization);
+          if (identity === null) {
+            throw jsonProblem(problemBaseUri, "actor-session-invalid", 401, "actor session invalid");
+          }
+          writeJson(response, 200, identity, false);
+          return;
+        }
+        if (segments[2] === "session" && method === "DELETE") {
+          if (!auth.sessions.revoke(request.headers.authorization)) {
+            throw jsonProblem(problemBaseUri, "actor-session-invalid", 401, "actor session invalid");
+          }
+          writeNoContent(response, false);
+          return;
+        }
       }
 
       if (method === "GET" && segments.length === 1 && segments[0] === "health") {
@@ -1182,6 +1277,8 @@ export const createTrustRegistryApiServer = (
             status: "ok",
             sourceMode: options.source.mode,
             configuredGovernedProposalRoles,
+            pendingApplicationRegistrationConfigured: options.pendingApplicationRegistration !== undefined,
+            pendingApplicationListConfigured: options.pendingApplicationRegistration?.listForSubjectDid !== undefined,
             generatedAt: summary.generatedAt,
             registryId: summary.registryId,
             ...(workspaceInstanceId === undefined ? {} : { workspaceInstanceId }),
@@ -1311,6 +1408,12 @@ export const createTrustRegistryApiServer = (
         if (port === undefined) {
           throw jsonProblem(problemBaseUri, "pending-application-unavailable", 503, "pending application unavailable");
         }
+        const authenticatedSubjectDid = options.actorAuthentication?.sessions.authenticate(
+          request.headers.authorization, "applicant-session",
+        )?.actorDid;
+        if (options.actorAuthentication !== undefined && authenticatedSubjectDid === undefined) {
+          throw jsonProblem(problemBaseUri, "pending-application-forbidden", 403, "pending application forbidden");
+        }
         if (options.authorizePendingApplicationRegistration !== undefined) {
           try {
             await options.authorizePendingApplicationRegistration(request);
@@ -1319,6 +1422,9 @@ export const createTrustRegistryApiServer = (
           }
         }
         const requestBody = await parseJsonBody(request, (value) => SignedPendingApplicationSchema.parse(value), problemBaseUri);
+        if (authenticatedSubjectDid !== undefined && requestBody.intent.actorDid !== authenticatedSubjectDid) {
+          throw jsonProblem(problemBaseUri, "pending-application-forbidden", 403, "pending application forbidden");
+        }
         try {
           const record = await port.register(requestBody, new Date(options.clock?.() ?? new Date().toISOString()));
           writeJson(response, 201, record, false);
@@ -1339,6 +1445,61 @@ export const createTrustRegistryApiServer = (
         }
       }
 
+      if (method === "GET" && segments.length === 2 && segments[0] === "v1"
+        && segments[1] === "pending-applications") {
+        response.setHeader("cache-control", "no-store");
+        const subjectDid = options.actorAuthentication?.sessions.authenticate(
+          request.headers.authorization, "applicant-session",
+        )?.actorDid;
+        if (subjectDid === undefined) {
+          throw jsonProblem(problemBaseUri, "applicant-session-required", 403,
+            "applicant session required");
+        }
+        const list = options.pendingApplicationRegistration?.listForSubjectDid;
+        if (list === undefined) {
+          throw jsonProblem(problemBaseUri, "pending-application-list-unavailable", 503,
+            "pending application list unavailable");
+        }
+        const entries = (await list.call(options.pendingApplicationRegistration, subjectDid))
+          .filter((entry) => entry.subjectDid === subjectDid)
+          .map((entry) => entry.summary);
+        if (entries.length > MAX_PENDING_APPLICATION_LIST_ITEMS) {
+          throw jsonProblem(problemBaseUri, "pending-application-list-unavailable", 503,
+            "pending application list unavailable");
+        }
+        writeJson(response, 200, PendingApplicationListResponseSchema.parse({
+          entries,
+        }), false);
+        return;
+      }
+
+      if (method === "GET" && segments.length === 3 && segments[0] === "v1"
+        && segments[1] === "pending-applications") {
+        response.setHeader("cache-control", "no-store");
+        const subjectDid = options.actorAuthentication?.sessions.authenticate(
+          request.headers.authorization, "applicant-session",
+        )?.actorDid;
+        if (subjectDid === undefined) {
+          throw jsonProblem(problemBaseUri, "applicant-session-required", 403, "applicant session required");
+        }
+        const applicationId = z.string().min(3).max(256).regex(/^[a-z0-9][a-z0-9:._-]*$/u).safeParse(segments[2]);
+        if (!applicationId.success) {
+          throw jsonProblem(problemBaseUri, "invalid-application-id", 400, "invalid application ID");
+        }
+        const read = options.pendingApplicationRegistration?.readForSubjectDid;
+        if (read === undefined) {
+          throw jsonProblem(problemBaseUri, "pending-application-read-unavailable", 503,
+            "pending application read unavailable");
+        }
+        const record = await read.call(options.pendingApplicationRegistration, subjectDid, applicationId.data);
+        if (record === null || record.binding.subjectDid !== subjectDid
+          || record.binding.applicationId !== applicationId.data) {
+          throw jsonProblem(problemBaseUri, "pending-application-not-found", 404, "pending application not found");
+        }
+        writeJson(response, 200, PendingApplicationRecordSchema.parse(record), false);
+        return;
+      }
+
       if (segments.length === 4 && segments[0] === "v1" && segments[1] === "application-evidence"
         && ((method === "GET" && (segments[3] === "binding" || segments[3] === "receipt"))
           || (method === "POST" && (segments[3] === "challenges" || segments[3] === "submissions")))) {
@@ -1346,12 +1507,21 @@ export const createTrustRegistryApiServer = (
         if (applicationVp === undefined || options.applicationVp === undefined) {
           throw jsonProblem(problemBaseUri, "application-vp-unavailable", 503, "application VP unavailable");
         }
-        let authenticatedSubjectDid: string | void;
+        let authenticatedSubjectDid: string;
         try {
+          const actorSession = options.actorAuthentication?.sessions.authenticate(
+            request.headers.authorization, "applicant-session",
+          );
+          if (options.actorAuthentication !== undefined && actorSession === null) {
+            throw new Error("Applicant DID session required");
+          }
           authenticatedSubjectDid = await options.applicationVp.authorizeRequest(segments[2]!, request);
-          if (segments[3] === "challenges" && (typeof authenticatedSubjectDid !== "string"
-            || authenticatedSubjectDid.length === 0)) {
-            throw new Error("Challenge issuance requires authenticated applicant identity");
+          if (typeof authenticatedSubjectDid !== "string" || authenticatedSubjectDid.length === 0) {
+            throw new Error("Private application VP access requires authenticated applicant identity");
+          }
+          if (actorSession !== undefined && actorSession !== null
+            && authenticatedSubjectDid !== actorSession.actorDid) {
+            throw new Error("Applicant DID session and host identity differ");
           }
         } catch {
           throw jsonProblem(problemBaseUri, "application-vp-forbidden", 403, "application VP forbidden");
@@ -1362,11 +1532,11 @@ export const createTrustRegistryApiServer = (
               throw jsonProblem(problemBaseUri, "application-vp-receipt-unavailable", 503,
                 "application VP receipt unavailable");
             }
-            writeJson(response, 200, await applicationVp.accepted(segments[2]!), false);
+            writeJson(response, 200, await applicationVp.accepted(segments[2]!, authenticatedSubjectDid), false);
             return;
           }
           if (segments[3] === "binding") {
-            writeJson(response, 200, await applicationVp.binding(segments[2]!), false);
+            writeJson(response, 200, await applicationVp.binding(segments[2]!, authenticatedSubjectDid), false);
             return;
           }
           const raw = await readRequestBody(request, problemBaseUri);
@@ -1377,8 +1547,8 @@ export const createTrustRegistryApiServer = (
             throw new ApplicationVpHttpError("invalid-request");
           }
           const result = segments[3] === "challenges"
-            ? await applicationVp.issue(segments[2]!, body, authenticatedSubjectDid as string)
-            : await applicationVp.submit(segments[2]!, body);
+            ? await applicationVp.issue(segments[2]!, body, authenticatedSubjectDid)
+            : await applicationVp.submit(segments[2]!, body, authenticatedSubjectDid);
           writeJson(response, segments[3] === "challenges" ? 201 : 202, result, false);
           return;
         } catch (error) {
@@ -2821,6 +2991,23 @@ export const createTrustRegistryApiServer = (
         `No trust-registry API route matches ${method} ${url.pathname}.`,
       );
     } catch (error) {
+      if (error instanceof ActorAuthenticationResolverUnavailableError) {
+        const problem = jsonProblem(problemBaseUri, "did-resolution-unavailable", 503, "DID resolution unavailable").problem;
+        writeJson(response, problem.status, problem, false);
+        return;
+      }
+      if (error instanceof InvalidActorAuthenticationIdentityError) {
+        const problem = jsonProblem(problemBaseUri, "actor-authentication-invalid-identity", 400,
+          "actor authentication identity invalid").problem;
+        writeJson(response, problem.status, problem, false);
+        return;
+      }
+      if (error instanceof ActorAuthenticationCapacityError) {
+        const problem = jsonProblem(problemBaseUri, "actor-authentication-capacity-unavailable", 503,
+          "challenge capacity unavailable").problem;
+        writeJson(response, problem.status, problem, false);
+        return;
+      }
       const problem = privateApplicantRoute && !(error instanceof HttpProblem)
         ? jsonProblem(problemBaseUri, "private-request-rejected",
           error instanceof SyntaxError || error instanceof ZodError ? 400 : 500,

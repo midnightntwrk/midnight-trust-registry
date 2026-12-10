@@ -1,13 +1,14 @@
+import { parseMidnightDID } from "@midnightntwrk/midnight-did";
 import { Buffer } from "node:buffer";
 
-import { resolveMidnightDIDMethodBinding } from "@midnight-ntwrk/credential-did-midnight";
-import { parseMidnightDIDString } from "@midnight-ntwrk/midnight-did";
+import { resolveMidnightDIDMethodBinding } from "@midnightntwrk/credential-did-midnight";
+import { parseMidnightDIDString } from "@midnightntwrk/midnight-did";
 import {
   decodeJubjubSignature,
   deriveJubjubPublicKeyFromSeed,
   signApplicationEvidenceCommitmentFromSeed,
   verifyApplicationEvidenceCommitmentSignature,
-} from "@midnight-ntwrk/trust-registry-contract";
+} from "@midnightntwrk/trust-registry-contract";
 import { describe, expect, it } from "vitest";
 
 import { createMidnightDidLedgerFixture, createMidnightDidResolver } from "../did-resolution.js";
@@ -18,7 +19,7 @@ describe("application evidence DID assertion-key fixture", () => {
   it("resolves the verifier's native assertion key and verifies its signed commitment", async () => {
     const harness = new LocalTrustRegistryIntegrationHarness();
     const issuer = createIssuerScenarioFixture("did-attestation");
-    const evidence = harness.createApplicationEvidence({
+    const evidence = await harness.createApplicationEvidence({
       applicationId: issuer.authorizationId,
       subjectDid: issuer.subjectDid,
       role: "issuer",
@@ -33,6 +34,7 @@ describe("application evidence DID assertion-key fixture", () => {
       }),
     ]);
     const method = await resolveMidnightDIDMethodBinding({
+      expectedNetwork: parseMidnightDID(did).network,
       resolver,
       did,
       verificationMethodId: "#assertion-1",
@@ -53,6 +55,7 @@ describe("application evidence DID assertion-key fixture", () => {
       decodeJubjubSignature(Buffer.from(evidence.signature.value.slice(2), "hex")),
     )).toBe(false);
     await expect(resolveMidnightDIDMethodBinding({
+      expectedNetwork: parseMidnightDID(did).network,
       resolver,
       did,
       verificationMethodId: "#assertion-1",
@@ -63,7 +66,7 @@ describe("application evidence DID assertion-key fixture", () => {
   it("selects the named assertion key and rejects a retired key after rotation", async () => {
     const harness = new LocalTrustRegistryIntegrationHarness();
     const issuer = createIssuerScenarioFixture("did-key-rotation");
-    const evidence = harness.createApplicationEvidence({
+    const evidence = await harness.createApplicationEvidence({
       applicationId: issuer.authorizationId,
       subjectDid: issuer.subjectDid,
       role: "issuer",
@@ -82,9 +85,11 @@ describe("application evidence DID assertion-key fixture", () => {
       createMidnightDidLedgerFixture(did, { schnorrJubjubAssertionMethods: methods }),
     ]);
     const first = await resolveMidnightDIDMethodBinding({
+      expectedNetwork: parseMidnightDID(did).network,
       resolver, did, verificationMethodId: "#assertion-1", relationship: "assertionMethod",
     });
     const second = await resolveMidnightDIDMethodBinding({
+      expectedNetwork: parseMidnightDID(did).network,
       resolver, did, verificationMethodId: "#assertion-2", relationship: "assertionMethod",
     });
     const commitment = Buffer.from(evidence.commitment.slice(2), "hex");
@@ -102,9 +107,11 @@ describe("application evidence DID assertion-key fixture", () => {
       }),
     ]);
     await expect(resolveMidnightDIDMethodBinding({
+      expectedNetwork: parseMidnightDID(did).network,
       resolver: rotatedResolver, did, verificationMethodId: "#assertion-1", relationship: "assertionMethod",
     })).rejects.toThrow();
     const active = await resolveMidnightDIDMethodBinding({
+      expectedNetwork: parseMidnightDID(did).network,
       resolver: rotatedResolver, did, verificationMethodId: "#assertion-2", relationship: "assertionMethod",
     });
     const activeKeyId = `${did}#assertion-2`;

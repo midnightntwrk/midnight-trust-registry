@@ -9,7 +9,7 @@ import {
   encodeJubjubSignature,
   pureCircuits,
   signDeploymentBoundMaintainerActionFromSeed,
-} from "@midnight-ntwrk/trust-registry-contract";
+} from "@midnightntwrk/trust-registry-contract";
 import {
   AuthorizationRecordSchema,
   DecisionEvidenceSchema,
@@ -21,7 +21,7 @@ import {
   computeMerkleRootFromProof,
   issuerGovernedResourceId,
   requestGovernedResourceId,
-} from "@midnight-ntwrk/trust-registry-domain";
+} from "@midnightntwrk/trust-registry-domain";
 
 import {
   assertDecisionEvidenceConsistentWithSuppliedContext,
@@ -68,8 +68,8 @@ const VERIFIER_SCOPE = {
 const KEY = {
   kty: "EC" as const,
   crv: "Jubjub" as const,
-  x: `${"A".repeat(42)}Q`,
-  y: `${"B".repeat(42)}g`,
+  x: "CMDAv-iMOlRBRri5B4XolF16-KTSS_fRExMqU7w2CIE",
+  y: "Mu2yluP21UaUJ03HY6FAj9sTCZJuDO2OF3femSe-PAg",
 };
 
 function fixture(

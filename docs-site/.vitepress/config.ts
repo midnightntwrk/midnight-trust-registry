@@ -26,7 +26,7 @@ export default defineConfig({
     siteTitle: "Trust Registry",
     search: { provider: "local" },
     nav: [
-      { text: "Start", link: "/guide/" },
+      { text: "Registry Manual", link: "/guide/registry-manual" },
       { text: "Specification", link: "/spec/" },
       { text: "Model", link: "/model/" },
       { text: "Architecture", link: "/architecture/" },
@@ -37,9 +37,11 @@ export default defineConfig({
     sidebar: {
       "/guide/": [{ text: "Guide", items: [
         { text: "Overview", link: "/guide/" },
+        { text: "Registry Manual", link: "/guide/registry-manual" },
         { text: "Start here: try, then qualify", link: "/guide/adoption" },
         { text: "Quickstart and demo", link: "/guide/quickstart" },
         { text: "Self-hosted standalone", link: "/guide/standalone" },
+        { text: "Ledger 9 local development", link: "/guide/ledger9-local-development" },
         { text: "End-to-end testing", link: "/guide/end-to-end-testing" },
         { text: "Local UI acceptance", link: "/guide/ui-acceptance" },
         { text: "Standalone actor host", link: "/guide/standalone-actor-host" },

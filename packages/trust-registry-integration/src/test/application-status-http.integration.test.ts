@@ -1,9 +1,10 @@
+import { MidnightNetwork } from "@midnightntwrk/midnight-did";
 import { Buffer } from "node:buffer";
 import { once } from "node:events";
 import { createServer } from "node:http";
 
-import { signJubjubDigest } from "@midnight-ntwrk/midnight-did-jubjub-schnorr";
-import { encodeJubjubSignature } from "@midnight-ntwrk/trust-registry-contract";
+import { signJubjubDigest } from "@midnightntwrk/midnight-did-jubjub-schnorr";
+import { encodeJubjubSignature } from "@midnightntwrk/trust-registry-contract";
 import { describe, expect, it, vi } from "vitest";
 
 import { applicationStatusAttestationDigest } from "../application-status-attestation.js";
@@ -17,7 +18,7 @@ describe("HTTP application status authority adapter", () => {
   it("posts only credential commitments and verifies a governed, DID-signed active answer", async () => {
     const scenario = await createApplicationVpScenarioFixture();
     const fetchImpl = vi.fn<typeof fetch>(async () => Response.json(scenario.signedStatusAttestation));
-    const source = createHttpApplicationStatusSource({
+    const source = createHttpApplicationStatusSource({ expectedNetwork: MidnightNetwork.Undeployed,
       endpointUrl,
       resolver: scenario.input.resolver,
       fetchImpl,
@@ -62,7 +63,7 @@ describe("HTTP application status authority adapter", () => {
           )).toString("hex")}`,
         },
       };
-      const source = createHttpApplicationStatusSource({
+      const source = createHttpApplicationStatusSource({ expectedNetwork: MidnightNetwork.Undeployed,
         endpointUrl,
         resolver: scenario.input.resolver,
         fetchImpl: async () => Response.json(signed),
@@ -74,7 +75,7 @@ describe("HTTP application status authority adapter", () => {
   it("drives the published VC/VP application intake without leaking the status witness", async () => {
     const scenario = await createApplicationVpScenarioFixture();
     let signed = scenario.signedStatusAttestation;
-    const status = createHttpApplicationStatusSource({
+    const status = createHttpApplicationStatusSource({ expectedNetwork: MidnightNetwork.Undeployed,
       endpointUrl,
       resolver: scenario.input.resolver,
       fetchImpl: async () => Response.json(signed),
@@ -116,7 +117,7 @@ describe("HTTP application status authority adapter", () => {
         )).toString("hex")}`,
       },
     };
-    const status = createHttpApplicationStatusSource({
+    const status = createHttpApplicationStatusSource({ expectedNetwork: MidnightNetwork.Undeployed,
       endpointUrl,
       resolver: scenario.input.resolver,
       fetchImpl: async () => Response.json(signed),
@@ -149,7 +150,7 @@ describe("HTTP application status authority adapter", () => {
     try {
       const address = server.address();
       if (address === null || typeof address === "string") throw new Error("Loopback status server has no TCP port");
-      const status = createHttpApplicationStatusSource({
+      const status = createHttpApplicationStatusSource({ expectedNetwork: MidnightNetwork.Undeployed,
         endpointUrl: `http://127.0.0.1:${address.port}/attest`,
         resolver: scenario.input.resolver,
       });
@@ -198,7 +199,7 @@ describe("HTTP application status authority adapter", () => {
       "https://status.example.test/attest#fragment",
       "https://status.example.test/attest?token=secret",
     ]) {
-      expect(() => createHttpApplicationStatusSource({
+      expect(() => createHttpApplicationStatusSource({ expectedNetwork: MidnightNetwork.Undeployed,
         endpointUrl: url,
         resolver: scenario.input.resolver,
       })).toThrow();
@@ -215,7 +216,7 @@ describe("HTTP application status authority adapter", () => {
       [new Response(null, { status: 503 }), true],
       [new Response(null, { status: 302 }), false],
     ] as const) {
-      const source = createHttpApplicationStatusSource({
+      const source = createHttpApplicationStatusSource({ expectedNetwork: MidnightNetwork.Undeployed,
         endpointUrl,
         resolver: scenario.input.resolver,
         fetchImpl: async () => response,
@@ -223,14 +224,14 @@ describe("HTTP application status authority adapter", () => {
       if (unavailable) await expect(source(request)).rejects.toBeInstanceOf(ApplicationVpDependencyUnavailableError);
       else await expect(source(request)).rejects.toThrow();
     }
-    const source = createHttpApplicationStatusSource({
+    const source = createHttpApplicationStatusSource({ expectedNetwork: MidnightNetwork.Undeployed,
       endpointUrl,
       resolver: scenario.input.resolver,
       fetchImpl: async () => { throw new TypeError("network down"); },
     });
     await expect(source(request)).rejects.toBeInstanceOf(ApplicationVpDependencyUnavailableError);
 
-    const droppedBody = createHttpApplicationStatusSource({
+    const droppedBody = createHttpApplicationStatusSource({ expectedNetwork: MidnightNetwork.Undeployed,
       endpointUrl,
       resolver: scenario.input.resolver,
       fetchImpl: async () => new Response(new ReadableStream({
@@ -248,7 +249,7 @@ describe("HTTP application status authority adapter", () => {
       nonce: VP_FIXTURE_NONCE,
       evaluatedAtMs: VP_FIXTURE_TIME_MS,
     };
-    const declaredOversize = createHttpApplicationStatusSource({
+    const declaredOversize = createHttpApplicationStatusSource({ expectedNetwork: MidnightNetwork.Undeployed,
       endpointUrl,
       resolver: scenario.input.resolver,
       fetchImpl: async () => new Response("{}", {
@@ -258,7 +259,7 @@ describe("HTTP application status authority adapter", () => {
     await expect(declaredOversize(request)).rejects.toThrow(/size limit/u);
 
     let cancelled = false;
-    const streamedOversize = createHttpApplicationStatusSource({
+    const streamedOversize = createHttpApplicationStatusSource({ expectedNetwork: MidnightNetwork.Undeployed,
       endpointUrl,
       resolver: scenario.input.resolver,
       fetchImpl: async () => new Response(new ReadableStream({
@@ -282,7 +283,7 @@ describe("HTTP application status authority adapter", () => {
       },
     })).rejects.toMatchObject({ category: "ineligible" });
 
-    const invalidUtf8 = createHttpApplicationStatusSource({
+    const invalidUtf8 = createHttpApplicationStatusSource({ expectedNetwork: MidnightNetwork.Undeployed,
       endpointUrl,
       resolver: scenario.input.resolver,
       fetchImpl: async () => new Response(new Uint8Array([0xff]), { status: 200 }),
@@ -292,7 +293,7 @@ describe("HTTP application status authority adapter", () => {
 
   it("classifies a bodyless successful status response as ineligible, not retryable", async () => {
     const scenario = await createApplicationVpScenarioFixture();
-    const status = createHttpApplicationStatusSource({
+    const status = createHttpApplicationStatusSource({ expectedNetwork: MidnightNetwork.Undeployed,
       endpointUrl,
       resolver: scenario.input.resolver,
       fetchImpl: async () => new Response(null, { status: 204 }),

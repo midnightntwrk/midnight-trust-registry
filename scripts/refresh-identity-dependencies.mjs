@@ -15,14 +15,14 @@ const dependencySections = [
   "optionalDependencies",
 ];
 const didPackageNames = new Set([
-  "@midnight-ntwrk/midnight-did",
-  "@midnight-ntwrk/midnight-did-contract",
-  "@midnight-ntwrk/midnight-did-domain",
-  "@midnight-ntwrk/midnight-did-jubjub-schnorr",
+  "@midnightntwrk/midnight-did",
+  "@midnightntwrk/midnight-did-contract",
+  "@midnightntwrk/midnight-did-domain",
+  "@midnightntwrk/midnight-did-jubjub-schnorr",
 ]);
 const vcPackageNames = new Set([
-  "@midnight-ntwrk/credential-compact",
-  "@midnight-ntwrk/credential-did-midnight",
+  "@midnightntwrk/credential-compact",
+  "@midnightntwrk/credential-did-midnight",
 ]);
 
 const parseArgs = () => {
@@ -186,10 +186,10 @@ const packageJsonPaths = [
   ...workspaceCatalog.map(({ workspace }) => path.join(workspace, "package.json")),
 ];
 const resolvedDidVersion = options.refreshDid
-  ? resolvePackageFamilyVersion(didPackageNames, "@midnight-ntwrk/midnight-did", options.didVersion)
+  ? resolvePackageFamilyVersion(didPackageNames, "@midnightntwrk/midnight-did", options.didVersion)
   : undefined;
 const resolvedVcVersion = options.refreshVc
-  ? resolvePackageFamilyVersion(vcPackageNames, "@midnight-ntwrk/credential-compact", options.vcVersion)
+  ? resolvePackageFamilyVersion(vcPackageNames, "@midnightntwrk/credential-compact", options.vcVersion)
   : undefined;
 const workspaceFile = path.join(repoRoot, "pnpm-workspace.yaml");
 const originalWorkspaceSource = fs.readFileSync(workspaceFile, "utf8");

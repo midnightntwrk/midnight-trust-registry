@@ -1,5 +1,12 @@
 # Midnight Trust Registry
 
+> **Ledger 9 migration in progress.** This branch pins the official local
+> Ledger 9 node, indexer, proof server, Compact, Midnight.js, and DID cohort.
+> Browser and simulator journeys pass with published VC RC1 packages, but a
+> deployed Trust Registry with finalized readback has not been qualified. See the
+> [migration plan](docs/plans/ledger9-migration.md). The `ledger8` branch
+> preserves the historical 0.1.0 source.
+
 `midnight-trust-registry` owns the trust-policy and registry-governance workstream for Midnight identity. It defines how issuers, verifiers, credential resources, and external authorities become trusted without moving DID resolution or verifiable credential issuance into this repository.
 
 The repository contains a simulator-first contract, client, API, and local app
@@ -10,8 +17,8 @@ responsibilities.
 The [0.1.0 release scope](docs/guide/release-0.1.0.md) is a **non-production,
 self-hosted local/offline Ledger 8 reference**. Fixture/demo journeys and a
 healthy predeployment stack are not deployed end-to-end qualification. Public
-networks, Ledger 9, npm/GHCR publication, and production readiness are separate
-follow-up work.
+networks, Ledger 9 deployment, npm/GHCR publication, and production readiness
+are separate follow-up work.
 
 ## Scope
 
@@ -129,7 +136,7 @@ The fast GitHub CI lane also runs the focused DID/VC scenarios after
 `./run.sh --light`:
 
 ```bash
-pnpm --filter @midnight-ntwrk/trust-registry-integration run integration
+pnpm --filter @midnightntwrk/trust-registry-integration run integration
 ```
 
 Package artifact validation for downstream consumers:
@@ -146,25 +153,25 @@ the release gate requires proving keys and ZK IR in the contract package.
 Artifact tarballs are written to `artifacts/npm/`. The current local artifact
 set is:
 
-- `@midnight-ntwrk/trust-registry-contract`
-- `@midnight-ntwrk/trust-registry-domain`
-- `@midnight-ntwrk/trust-registry-client`
-- `@midnight-ntwrk/trust-registry-integration`
-- `@midnight-ntwrk/trust-registry-cli`
-- `@midnight-ntwrk/trust-registry-api`
-- `@midnight-ntwrk/trust-registry-trqp-adapter`
-- `@midnight-ntwrk/trust-registry-openid-federation-adapter`
+- `@midnightntwrk/trust-registry-contract`
+- `@midnightntwrk/trust-registry-domain`
+- `@midnightntwrk/trust-registry-client`
+- `@midnightntwrk/trust-registry-integration`
+- `@midnightntwrk/trust-registry-cli`
+- `@midnightntwrk/trust-registry-api`
+- `@midnightntwrk/trust-registry-trqp-adapter`
+- `@midnightntwrk/trust-registry-openid-federation-adapter`
 
 The remotely publishable core package subset is intentionally narrower:
 
-- `@midnight-ntwrk/trust-registry-contract`
-- `@midnight-ntwrk/trust-registry-domain`
-- `@midnight-ntwrk/trust-registry-client`
-- `@midnight-ntwrk/trust-registry-trqp-adapter`
-- `@midnight-ntwrk/trust-registry-openid-federation-adapter`
+- `@midnightntwrk/trust-registry-contract`
+- `@midnightntwrk/trust-registry-domain`
+- `@midnightntwrk/trust-registry-client`
+- `@midnightntwrk/trust-registry-trqp-adapter`
+- `@midnightntwrk/trust-registry-openid-federation-adapter`
 
-`@midnight-ntwrk/trust-registry-integration`, `@midnight-ntwrk/trust-registry-cli`,
-and `@midnight-ntwrk/trust-registry-api` remain local-only artifacts for now
+`@midnightntwrk/trust-registry-integration`, `@midnightntwrk/trust-registry-cli`,
+and `@midnightntwrk/trust-registry-api` remain local-only artifacts for now
 while their public packaging and deployment policy is finalized. Identity
 dependencies are installed from npm; local artifact smoke runs in a clean
 consumer without seeding vendored dependency tarballs.

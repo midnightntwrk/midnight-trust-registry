@@ -7,7 +7,7 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 const packageRoot = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const repoRoot = resolve(packageRoot, "../..");
 const vcCompactRoot = dirname(fileURLToPath(import.meta.resolve(
-  "@midnight-ntwrk/credential-compact/credentials/composable.compact",
+  "@midnightntwrk/credential-compact/credentials/composable.compact",
 )));
 // Keep interrupted probe output out of Turbo's cached dist tree.
 const generatedRoot = resolve(packageRoot, "node_modules/.cache");
@@ -81,7 +81,7 @@ try {
     schema: { ...schema, schemaId: bytes(10) },
   }), /schema reference/i);
   // Holder binding belongs to the application evidence profile, not this generic relation.
-  console.log("Published VC Compact composition and envelope-relation checks passed");
+  console.log("Installed VC Compact composition and envelope-relation checks passed");
 } finally {
   await rm(output, { recursive: true, force: true });
 }

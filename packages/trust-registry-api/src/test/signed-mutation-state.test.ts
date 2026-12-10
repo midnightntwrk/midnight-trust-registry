@@ -1,29 +1,29 @@
 import { Buffer } from "node:buffer";
 
-import { createOperatorWorkspace, MAX_CONSUMED_MUTATION_NONCES, MAX_CONSUMED_MUTATION_NONCES_PER_ACTOR } from "@midnight-ntwrk/trust-registry-cli";
+import { createOperatorWorkspace, MAX_CONSUMED_MUTATION_NONCES, MAX_CONSUMED_MUTATION_NONCES_PER_ACTOR } from "@midnightntwrk/trust-registry-cli";
 import {
   deriveJubjubPublicKeyFromSeed,
   encodeJubjubSignature,
   signJubjubPayloadFromSeed,
-} from "@midnight-ntwrk/midnight-did-jubjub-schnorr";
+} from "@midnightntwrk/midnight-did-jubjub-schnorr";
 import {
   computeAuthorizationScopeCommitment,
   computeMutationPayloadCommitment,
   mutationIntentDigestBytes,
   sha256Hex,
   type MutationIntent,
-} from "@midnight-ntwrk/trust-registry-domain";
+} from "@midnightntwrk/trust-registry-domain";
 import {
   createMidnightDidLedgerFixture,
   createMidnightDidResolver,
   createIssuerScenarioFixture,
-} from "@midnight-ntwrk/trust-registry-integration";
+} from "@midnightntwrk/trust-registry-integration";
 import { describe, expect, it } from "vitest";
 
 import { MutationActorNonceCapacityExceededError, MutationIntentActorRejectedError, MutationNonceAlreadyUsedError, MutationNonceCapacityExceededError, MutationNonceClockRollbackError, transitionSignedMutationState } from "../signed-mutation-state.js";
 import { computeOperatorWorkspaceCommitment } from "../workspace-commitment.js";
 
-const workspace = createOperatorWorkspace({ label: "signed-transition" });
+const workspace = await createOperatorWorkspace({ label: "signed-transition" });
 const fixture = createIssuerScenarioFixture("example");
 const actorDid = fixture.subjectDid;
 const actorKey = sha256Hex(JSON.stringify(["tr:mutation:actor:v1", workspace.snapshot.registry.registryId, actorDid]));

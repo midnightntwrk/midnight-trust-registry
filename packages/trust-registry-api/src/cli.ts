@@ -1,8 +1,10 @@
 import { Buffer } from "node:buffer";
+import { createHash } from "node:crypto";
 import { once } from "node:events";
-import { isAbsolute } from "node:path";
+import { isAbsolute, resolve, sep } from "node:path";
 
-import { createLocalNetworkDeploymentActionReader, getLocalNetworkProfile } from "@midnight-ntwrk/trust-registry-integration";
+import { ensureWorkspaceInstanceId } from "@midnightntwrk/trust-registry-cli";
+import { createLocalNetworkDeploymentActionReader, getLocalNetworkProfile } from "@midnightntwrk/trust-registry-integration";
 
 import {
   createSnapshotFileSource,
@@ -17,6 +19,9 @@ import {
   loadApprovedLocalLedgerRuntimePlanWithDigest,
 } from "./local-ledger-runtime.js";
 import { createTrustRegistryApiServer } from "./server.js";
+import { createActorAuthenticationService } from "./actor-authentication.js";
+import { createActorSessionService } from "./actor-sessions.js";
+import { FileActorAuthenticationChallengeStore } from "./file-actor-authentication.js";
 import { localApiOrigin, observeLocalApiCurrentReads } from "./local-ledger-api-observation.js";
 import { createPortalStaticHandler } from "./portal-static.js";
 import {
@@ -37,6 +42,9 @@ const HELP_TEXT = `Usage:
     [--cluster-bind]
     [--serve-portals]
     [--unsafe-demo-mutations]
+    [--fixture-offchain-auth-store ABSOLUTE_PATH]
+    [--local-offchain-auth-store ABSOLUTE_PATH]
+    [--fixture-portal-root ABSOLUTE_PATH]
   trust-registry-api check-local-ledger-plan --local-ledger-plan PATH --local-ledger-signature PATH
     --local-ledger-keyring DIRECTORY --local-ledger-reviewer FINGERPRINT
   trust-registry-api observe-local-ledger-api --local-ledger-plan PATH --local-ledger-signature PATH
@@ -71,6 +79,14 @@ const HELP_TEXT = `Usage:
     --recovery-decision ABSOLUTE_PATH --recovery-signature ABSOLUTE_PATH
 
 Snapshot and workspace modes are fixture-only and require a loopback host.
+--fixture-offchain-auth-store enables off-chain DID sign-in only for a local
+workspace. It creates a private one-use challenge store; its synthetic binding
+is not a chain deployment, role grant, VP decision, or release evidence.
+--local-offchain-auth-store enables off-chain DID sign-in on a signed, loopback
+local-ledger API. Challenges bind the approved registry, genesis, contract, and
+origin. Sign-in grants no registry role or VP eligibility; cluster mode is excluded.
+--fixture-portal-root serves built admin/applicant assets from that same
+loopback origin; it requires --fixture-offchain-auth-store.
 Cluster binding requires signed local-ledger mode; it is not release qualification.
 All v3 local-ledger commands require TR_API_TRUST_ANCHOR_PATH to name a
 separately reviewed, root-owned first-run anchor outside the approval directory.
@@ -120,6 +136,9 @@ export type TrustRegistryApiCliOptions = {
   clusterBind?: boolean;
   servePortals?: boolean;
   unsafeDemoMutations?: boolean;
+  fixtureOffchainAuthStorePath?: string;
+  localOffchainAuthStorePath?: string;
+  fixturePortalRoot?: string;
 };
 
 export const parseTrustRegistryApiCliArgs = (
@@ -272,6 +291,30 @@ export const parseTrustRegistryApiCliArgs = (
       case "--unsafe-demo-mutations":
         options.unsafeDemoMutations = true;
         break;
+      case "--fixture-offchain-auth-store": {
+        const path = args.shift();
+        if (path === undefined || !isAbsolute(path)) {
+          throw new Error(`--fixture-offchain-auth-store requires an absolute path\n\n${HELP_TEXT}`);
+        }
+        options.fixtureOffchainAuthStorePath = path;
+        break;
+      }
+      case "--local-offchain-auth-store": {
+        const path = args.shift();
+        if (path === undefined || !isAbsolute(path)) {
+          throw new Error(`--local-offchain-auth-store requires an absolute path\n\n${HELP_TEXT}`);
+        }
+        options.localOffchainAuthStorePath = path;
+        break;
+      }
+      case "--fixture-portal-root": {
+        const path = args.shift();
+        if (path === undefined || !isAbsolute(path)) {
+          throw new Error(`--fixture-portal-root requires an absolute path\n\n${HELP_TEXT}`);
+        }
+        options.fixturePortalRoot = path;
+        break;
+      }
       case "--cluster-bind":
         options.clusterBind = true;
         break;
@@ -373,6 +416,27 @@ export const parseTrustRegistryApiCliArgs = (
     || options.recoveryDecisionPath !== undefined || options.recoverySignaturePath !== undefined
     || options.recoveryReviewerFingerprint !== undefined || options.recoveryKeyringDirectory !== undefined) {
     throw new Error("Observation arguments are not accepted by the serve command");
+  }
+  if (options.fixtureOffchainAuthStorePath !== undefined
+    && (options.workspacePath === undefined || command !== "serve"
+      || options.unsafeDemoMutations === true
+      || resolve(options.fixtureOffchainAuthStorePath) === resolve(options.workspacePath))) {
+    throw new Error("Fixture off-chain sign-in requires a workspace and a separate private challenge store; demo mutations are forbidden");
+  }
+  if (options.localOffchainAuthStorePath !== undefined
+    && (options.localLedgerPlanPath === undefined || command !== "serve"
+      || options.clusterBind === true || options.fixtureOffchainAuthStorePath !== undefined
+      || [options.localLedgerPlanPath, options.localLedgerSignaturePath,
+        process.env.TR_API_TRUST_ANCHOR_PATH].some((path) => path !== undefined
+          && resolve(path) === resolve(options.localOffchainAuthStorePath!))
+      || (options.localLedgerKeyringDirectory !== undefined
+        && (resolve(options.localOffchainAuthStorePath) === resolve(options.localLedgerKeyringDirectory)
+          || resolve(options.localOffchainAuthStorePath)
+            .startsWith(`${resolve(options.localLedgerKeyringDirectory)}${sep}`))))) {
+    throw new Error("Local off-chain sign-in requires a loopback signed plan and a separate private challenge store");
+  }
+  if (options.fixturePortalRoot !== undefined && options.fixtureOffchainAuthStorePath === undefined) {
+    throw new Error("Fixture portal assets require fixture off-chain sign-in");
   }
   if (!Number.isInteger(options.port) || options.port < 1 || options.port > 65535) {
     throw new Error(`invalid port: ${String(options.port)}\n\n${HELP_TEXT}`);
@@ -641,11 +705,12 @@ export const runTrustRegistryApiCli = async (
     }, null, 2)}\n`);
     return;
   }
-  const portalHandler = options.servePortals === true
-    ? await createPortalStaticHandler("/app/portals")
+  const portalHandler = options.servePortals === true || options.fixturePortalRoot !== undefined
+    ? await createPortalStaticHandler(options.fixturePortalRoot ?? "/app/portals")
     : undefined;
   let readFinalizedProposalLedger: FinalizedProposalLedgerReader | undefined;
   let localPlanSha256: string | undefined;
+  let localActorBinding: { registryId: string; genesisHash: string; contractAddress: string } | undefined;
   const source = options.localLedgerPlanPath !== undefined
     ? await (async () => {
       const approved = await loadApprovedLocalLedgerRuntimePlanWithDigest({
@@ -662,7 +727,14 @@ export const runTrustRegistryApiCli = async (
         await assertLocalApiImageSourceRevision(plan.sourceRevision);
       }
       const localSource = await createApprovedLocalLedgerRuntimeSource(plan);
-      await localSource.loadSnapshot();
+      const snapshot = await localSource.loadSnapshot();
+      if (options.localOffchainAuthStorePath !== undefined) {
+        localActorBinding = {
+          registryId: snapshot.registry.registryId,
+          genesisHash: plan.expectedGenesisHash,
+          contractAddress: plan.contractAddress,
+        };
+      }
       readFinalizedProposalLedger = localSource.readFinalizedProposalLedger;
       return localSource;
     })()
@@ -670,8 +742,49 @@ export const runTrustRegistryApiCli = async (
       ? createSnapshotFileSource(options.snapshotPath)
       : createWorkspaceFileSource(options.workspacePath!);
 
+  const fixtureActorAuthentication = options.fixtureOffchainAuthStorePath === undefined
+    ? undefined
+    : await (async () => {
+      const workspaceInstanceId = await ensureWorkspaceInstanceId(options.workspacePath!);
+      const { registryId } = (await source.loadSnapshot()).registry;
+      const fixtureHash = (kind: string) => `0x${createHash("sha256")
+        .update(JSON.stringify(["tr:fixture:actor-auth:v1", kind, workspaceInstanceId, registryId]))
+        .digest("hex")}`;
+      const host = options.host === "::1" ? "[::1]" : options.host;
+      const clock = Date.now;
+      return {
+        challenges: createActorAuthenticationService({
+          context: { registryId, genesisHash: fixtureHash("genesis"),
+            contractAddress: fixtureHash("contract"), origin: `http://${host}:${options.port}` },
+          store: new FileActorAuthenticationChallengeStore(options.fixtureOffchainAuthStorePath!, clock),
+          allowedModes: "offchain-only",
+          clock,
+        }),
+        sessions: createActorSessionService(clock),
+      };
+    })();
+
+  const localActorAuthentication = options.localOffchainAuthStorePath === undefined
+    ? undefined
+    : (() => {
+      if (localActorBinding === undefined) throw new Error("Approved local actor binding is unavailable");
+      const host = options.host === "::1" ? "[::1]" : options.host;
+      const clock = Date.now;
+      return {
+        challenges: createActorAuthenticationService({
+          context: { ...localActorBinding, origin: `http://${host}:${options.port}` },
+          store: new FileActorAuthenticationChallengeStore(options.localOffchainAuthStorePath!, clock),
+          allowedModes: "offchain-only",
+          clock,
+        }),
+        sessions: createActorSessionService(clock),
+      };
+    })();
+
   const server = createTrustRegistryApiServer({
     source,
+    ...(fixtureActorAuthentication === undefined ? {} : { actorAuthentication: fixtureActorAuthentication }),
+    ...(localActorAuthentication === undefined ? {} : { actorAuthentication: localActorAuthentication }),
     ...(localPlanSha256 === undefined ? {} : { localPlanSha256 }),
     ...(readFinalizedProposalLedger === undefined ? {} : { readFinalizedProposalLedger }),
     ...(portalHandler === undefined ? {} : { nonApiGetHandler: portalHandler }),
@@ -692,6 +805,12 @@ export const runTrustRegistryApiCli = async (
   process.stdout.write(
     `trust-registry-api listening on http://${options.host}:${options.port.toString()}\n`,
   );
+  if (fixtureActorAuthentication !== undefined) {
+    process.stdout.write("Fixture off-chain DID sign-in enabled; no registry role or deployed binding is implied.\n");
+  }
+  if (localActorAuthentication !== undefined) {
+    process.stdout.write("Local-ledger off-chain DID sign-in enabled; no registry role or VP eligibility is implied.\n");
+  }
 
   const shutdown = async (): Promise<void> => {
     await new Promise<void>((resolve, reject) => {

@@ -20,6 +20,52 @@ including read-only listeners. They are not a substitute for a finalized local
 ledger. The signed local-ledger mode is the only CLI mode that can request
 cluster binding; that capability alone does not qualify a release deployment.
 
+Phase-0 actor authentication is an opt-in embedding API. A host can inject `actorAuthentication` into
+`createTrustRegistryApiServer` with a deployment-bound DID challenge service,
+an atomic one-use challenge store, a resolver, and a process-local session
+service. The API exposes `POST /v1/actor-authentication/challenges`,
+`POST /v1/actor-authentication/sessions`, and `GET`/`DELETE`
+`/v1/actor-authentication/session`. It requires JSON for writes, rejects a
+foreign browser Origin, gives no cross-origin read grant, and marks responses
+`no-store`. Sessions use opaque bearer tokens, expire after 15 minutes, and
+vanish on process restart. The local single-process HTTP host admits at most
+eight challenge requests per connecting socket address per two minutes; it
+does not trust `X-Forwarded-For`. A rate denial is `429
+actor-authentication-rate-limited`, while full challenge storage returns
+`503 actor-authentication-capacity-unavailable`. Invalid or deactivated DID
+authentication keys are rejected before storage. This is a bounded local
+guard, not distributed internet-facing abuse protection. The host must keep bearer tokens out of logs and
+must separately verify VP eligibility and governed registry authority. A DID
+signature or session never grants a role. The browser apps offer sign-in only
+when an external signer is injected by a same-origin host; they do not hold
+wallet keys. The packaged CLI supports a narrow fixture-only loopback mode:
+
+```bash
+trust-registry-api serve --workspace /absolute/path/workspace.json \
+  --fixture-offchain-auth-store /absolute/private/path/challenges.json \
+  --fixture-portal-root /absolute/path/built-portals
+```
+
+This mode accepts only self-certifying long-form off-chain Midnight DIDs with
+an Ed25519 `authentication` method. It assigns a workspace instance ID if
+missing and binds challenges to a synthetic, domain-separated fixture identity
+and the exact loopback origin. The store must be a private regular file on a
+trusted filesystem; consumed challenges survive restart, sessions do not.
+The synthetic genesis/contract fields are **not** a ledger deployment or
+finality proof. This mode does not enable VP intake, private application lists,
+governed writes, or role grants. The signed local-ledger CLI mode does not
+enable actor authentication. The optional portal root must contain built
+`admin/` and `applicant/` asset directories; serving them from the API origin
+allows the external signer integration to use the same-origin challenge API.
+There is no production-ready authentication host.
+The wallet or signer must recompute the domain-separated digest from the exact
+challenge fields it displays; it must not blindly sign a digest supplied by a
+page, even if the page labels it as a DID challenge.
+When `actorAuthentication` and `applicationVp` are injected together, the
+VP routes additionally require an applicant-purpose bearer session matching
+the embedding host's `authorizeRequest` DID. This does not replace that host
+callback, the pending application's subject check, or presentation verification.
+
 `assertLocalLedgerEvidenceMatchesSnapshot` is a building block for the
 separate local-ledger mode tracked in #219. Given a caller-authenticated
 finalized Compact ledger, contract address, and sequence-to-time mapping, it
@@ -168,7 +214,10 @@ use `trust-registry-api reconcile-local-proposal` with
 the same signed-plan arguments, exact `--role` and `--authorization-id`, and
 an absolute `--submission-journal` path. It marks an entry `observed` only
 when the verified ledger record matches the journal's evidence commitment
-and any recorded event hash. A different deployment binding fails closed
+and its recorded event hash. A `reserved` attempt has no event hash; a later
+submission with the same authorization and evidence could produce the matching
+record, so reconciliation reports an attribution error and leaves that
+reservation quarantined. A different deployment binding fails closed
 before readback. Output distinguishes `observed` from `not-observed`; absence
 leaves the attempt pending and never permits a retry.
 An embedding host enabling local-ledger proposal routes must expose the
@@ -178,8 +227,9 @@ Local resolve routes use that source's finalized proposal reader, never a
 separately injected port resolver. Actual submission target binding and real
 local-ledger actor journeys remain RC gates; the shipped CLI does not wire
 governed proposal ports.
-Even an `observed` entry does not prove transaction identity after a lost
-response, independently authenticate finality, or qualify the release.
+Even an `observed` entry does not independently authenticate finality or
+qualify the release. A lost response without an event hash needs separately
+attributable evidence; a matching proposal alone cannot resolve the attempt.
 For a read-only current-route check against a running loopback listener, run
 `trust-registry-api observe-local-ledger-api` with the same four signed-plan
 arguments and `--api-origin http://127.0.0.1:4400`. It compares registry,
@@ -317,7 +367,7 @@ must be regenerated; the unreleased format has no legacy-field fallback.
 Run locally against a saved workspace:
 
 ```bash
-pnpm --filter @midnight-ntwrk/trust-registry-api run build
+pnpm --filter @midnightntwrk/trust-registry-api run build
 npx trust-registry-api serve --workspace ./tmp/operator-workspace.json --port 4400
 ```
 
@@ -568,10 +618,10 @@ Those demo routes:
   local operator routes so the admin console can use a separate port; private
   application VP routes do not return wildcard CORS headers
 
-The application-evidence HTTP routes require an injected `applicationVp` port;
-without one, both return 503. Its required `authorizeRequest(applicationId,
+The four application-evidence HTTP routes require an injected `applicationVp` port;
+without one, they return 503. Its required `authorizeRequest(applicationId,
 request)` callback must authenticate the caller and authorize access to the
-current application, throwing on denial. It runs on both routes before the
+current application, throwing on denial. It runs on all four routes before the
 request body is read or any challenge or VP work begins. Denials return a
 generic 403 without exposing callback errors. Reverse-proxy authentication
 alone is not an API authorization seam; the port must still bind the
@@ -579,8 +629,9 @@ authenticated principal to the application and enforce CSRF protection where
 cookie credentials are used. Host the applicant frontend and these routes on
 the same origin or provide a narrowly configured authenticated reverse proxy;
 the reference server does not grant cross-origin browser access to raw VPs.
-For challenge issuance, `authorizeRequest` must return the applicant DID it
-authenticated; `void` or a DID that differs from the pending binding fails
+For every private application-evidence route, `authorizeRequest` must return
+the applicant DID it authenticated; `void` or a DID that differs from the
+pending binding or accepted evidence fails
 closed. Returning a caller-provided DID header without verifying control is
 not authentication. The file and memory reference stores limit live challenges
 per registry-scoped authenticated subject hash (default 32) as well as globally
@@ -589,6 +640,43 @@ returns 409, and global capacity, clock, or collision failures return stable
 503 problem types. Same-binding retry explicitly supersedes the previous
 challenge. The public route remains blocked until a deployment host supplies
 real authentication, durable atomic VP storage, and abuse controls.
+
+`createActorAuthenticationService` is a reusable DID-key-control primitive
+for that future host. It issues a two-minute, one-use transcript for the actor
+to sign, binding the registry, nonzero genesis and contract address, origin,
+purpose, actor DID, key, nonce, and time window. Ledger-backed DIDs retain the
+v1 Jubjub transcript and require a current, independently authenticated DID
+resolver. Self-certifying long-form off-chain DIDs use a distinct versioned
+transcript and an Ed25519 `authentication` method from their encoded state;
+the state hash is verified by the Midnight DID library. Off-chain state is
+immutable and supplies no live deactivation signal. Neither signature format
+is a registry mutation authorization or a VP eligibility proof. Both modes
+require an atomic challenge store shared across all serving processes.
+`FileActorAuthenticationChallengeStore` is a local durable
+adapter: place its private state file in a trusted directory shared by the
+serving processes, outside web roots and backups exposed to applicants. It
+enforces global and per-actor two-minute issuance bounds, retains consumed
+digest tombstones until expiry, and checks expiry under its write lock. A
+full quota refuses issuance; an internet-facing host still needs distributed
+request-level rate limiting and abuse monitoring. The service
+returns the verified DID and key, **not** a registry role, session, or grant.
+It is enabled only in the packaged CLI's opt-in loopback fixture mode, not a
+production login implementation. Other hosts must select the intended DID mode,
+supply an authenticated resolver for ledger-backed DIDs, and enforce session/CSRF rules, current
+registry authorization, exact DID-signed mutation intents, and quorum.
+
+The file adapter's `<state-path>.lock` is deliberately not auto-reclaimed.
+After a process crash, issuance and consumption fail closed until an operator
+recovers it. Stop **all** serving processes for that local deployment and
+prevent automatic restarts; confirm no writer still holds the lock (for
+example with `lsof <state-path>.lock`) and that the path belongs to the
+expected private challenge store. If process ownership is uncertain, do not
+remove the lock. Back up the private state file, remove **only** the stale
+`.lock` file, then start one process and check that an already consumed
+challenge remains unusable. Never delete or replace the challenge state file
+to clear a lock. This is an operator action, not an HTTP recovery endpoint;
+the crash-lock denial and post-recovery tombstone are tested locally.
+
 Challenge issuance accepts only `{}`. Submission
 accepts exactly `{ "nonce": "0x...", "challengeHash": "0x...", "presentation": <VP> }`.
 The server never accepts a caller-supplied binding, policy, verifier list, or
@@ -716,7 +804,7 @@ Run the reference challenge-to-Compact proposal scenarios without adding
 their simulator cost to the light gate:
 
 ```bash
-pnpm --filter @midnight-ntwrk/trust-registry-api integration
+pnpm --filter @midnightntwrk/trust-registry-api integration
 ```
 
 The focused published-VC fixture test now continues one consumed challenge
@@ -729,9 +817,9 @@ adapter and local DID fixtures, not a production status verifier or
 authenticated HTTP VP intake. Run just this journey with:
 
 ```bash
-pnpm --filter @midnight-ntwrk/trust-registry-integration build
-pnpm --filter @midnight-ntwrk/trust-registry-cli build
-pnpm --filter @midnight-ntwrk/trust-registry-api exec vitest run src/integration-test/published-vp-simulator-proposal.integration.test.ts --testTimeout 120000
+pnpm --filter @midnightntwrk/trust-registry-integration build
+pnpm --filter @midnightntwrk/trust-registry-cli build
+pnpm --filter @midnightntwrk/trust-registry-api exec vitest run src/integration-test/published-vp-simulator-proposal.integration.test.ts --testTimeout 120000
 ```
 
 The governed-action HTTP integration test covers externally signed 2-of-3

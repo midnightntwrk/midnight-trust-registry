@@ -1,20 +1,21 @@
+import { parseMidnightDID } from "@midnightntwrk/midnight-did";
 import { Buffer } from "node:buffer";
 
 import {
   AuthorizationState,
   pureCircuits,
   SignerRole,
-} from "@midnight-ntwrk/credential-compact";
+} from "@midnightntwrk/credential-compact";
 import {
   createMidnightDIDSignerDescriptor,
   resolveMidnightDIDMethodBinding,
-} from "@midnight-ntwrk/credential-did-midnight";
+} from "@midnightntwrk/credential-did-midnight";
 import {
   createMidnightDIDString,
   MidnightNetwork,
   parseContractAddress,
-} from "@midnight-ntwrk/midnight-did";
-import { TrustRegistrySimulatorClient } from "@midnight-ntwrk/trust-registry-client/simulator";
+} from "@midnightntwrk/midnight-did";
+import { TrustRegistrySimulatorClient } from "@midnightntwrk/trust-registry-client/simulator";
 import { describe, expect, it } from "vitest";
 
 import {
@@ -41,11 +42,11 @@ describe("published VC and DID trust integration", () => {
       subjectDid,
       subjectDidCommitment: bytes32Commitment(subjectDid),
     };
-    harness.authorizeIssuer(issuer);
+    await harness.authorizeIssuer(issuer);
 
     const client = new TrustRegistrySimulatorClient(harness.simulator);
-    const bundle = client.verifyIssuerAuthorizationBundle(
-      harness.evaluateCurrentIssuerDecision(issuer),
+    const bundle = await client.verifyIssuerAuthorizationBundle(
+      await harness.evaluateCurrentIssuerDecision(issuer),
       {
         expectedRegistryId: harness.registryId,
         expectedSubjectDid: subjectDid,
@@ -60,6 +61,7 @@ describe("published VC and DID trust integration", () => {
       }),
     ]);
     const method = await resolveMidnightDIDMethodBinding({
+      expectedNetwork: parseMidnightDID(subjectDid).network,
       resolver,
       did: subjectDid,
       verificationMethodId: "#issuer-key",
@@ -100,6 +102,7 @@ describe("published VC and DID trust integration", () => {
       policyCommitment: descriptor.policyCommitment,
     })).toThrow("authentication or capabilityInvocation");
     await expect(resolveMidnightDIDMethodBinding({
+      expectedNetwork: parseMidnightDID(subjectDid).network,
       resolver,
       did: subjectDid,
       verificationMethodId: "#issuer-key",

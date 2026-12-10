@@ -56,27 +56,26 @@ test("full release circuit inventory comes from validated Compact metadata", () 
   assert.throws(() => proofCircuitNames({ circuits: [{ proof: true, name: 7 }] }), /valid/);
 });
 
-test("publish workflow runs light tests before full build and package gate", () => {
+test("publish workflow gates on exact-source CI and never rebuilds prepared bytes", () => {
   const root = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
   const workflow = yaml.load(readFileSync(path.join(root, ".github/workflows/publish.yml"), "utf8"));
   const commands = workflow.jobs.prepare.steps.map((step) => step.run ?? "");
-  const lightTest = commands.indexOf("pnpm run test:light");
-  const fullBuild = commands.indexOf("pnpm run build");
-  const fullGate = commands.indexOf("pnpm run packages:check-contents");
-  const pack = commands.findIndex((command) => command.startsWith("pnpm run artifacts:pack"));
-  assert.ok(lightTest >= 0 && lightTest < fullBuild && fullBuild < fullGate && fullGate < pack);
-  assert.ok(commands.slice(fullBuild + 1, pack).every((command) =>
-    !command.includes("build:light") && !command.includes("test:light")));
+  const ciGate = commands.findIndex((command) => command.includes("gh run list")
+    && command.includes("scripts/check-release-push-run.mjs"));
+  const download = commands.findIndex((command) => command.includes("download-keyless-npm-artifact.sh"));
+  const verifyCandidate = commands.findIndex((command) => command.includes("keyless-npm-release.mjs verify"));
+  assert.ok(ciGate >= 0 && ciGate < download && download < verifyCandidate);
   const publishCommands = workflow.jobs.publish.steps.map((step) => step.run ?? "");
-  const rebuild = publishCommands.indexOf("pnpm run build");
-  const verify = publishCommands.findIndex((command) => command.includes("--verify artifacts/npm-release.manifest.json"));
-  assert.ok(rebuild >= 0 && rebuild < verify);
+  const verify = publishCommands.findIndex((command) => command.includes("keyless-npm-release.mjs verify"));
+  assert.ok(verify >= 0);
+  assert.ok([...commands, ...publishCommands].every((command) =>
+    !/pnpm (?:run|exec|install)|npm (?:install|pack)|compact:light/u.test(command)));
 });
 
 test("full integration preserves full contract artifacts and checks package contents last", () => {
   const root = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
   const scripts = JSON.parse(readFileSync(path.join(root, "package.json"), "utf8")).scripts;
-  assert.match(scripts.integration, /turbo run build --filter=@midnight-ntwrk\/trust-registry-trqp-adapter/);
+  assert.match(scripts.integration, /turbo run build --filter=@midnightntwrk\/trust-registry-trqp-adapter/);
   assert.doesNotMatch(scripts.integration, /build:light/);
   assert.match(scripts.integration, /&& pnpm run contract:check-full-artifacts$/);
 });

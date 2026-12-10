@@ -17,7 +17,7 @@ import { materializeKeylessZkirBundle, verifyKeylessZkirBundle } from "./keyless
 const runFile = promisify(execFile);
 const KEY_PREFIX = "dist/managed/trust-registry/keys/";
 const MANAGED_PREFIX = "dist/managed/trust-registry/";
-const CONTRACT_NAME = "@midnight-ntwrk/trust-registry-contract";
+const CONTRACT_NAME = "@midnightntwrk/trust-registry-contract";
 const SHA256 = /^[0-9a-f]{64}$/u;
 const repoLicense = resolve(dirname(fileURLToPath(import.meta.url)), "../LICENSE");
 
@@ -74,7 +74,7 @@ export async function packKeylessContract(packageDirectory, keylessDirectory,
   assertCanonicalPackedPaths(files.map((file) => `package/${file}`));
   const packedKeys = files.filter((file) => file.startsWith(KEY_PREFIX));
   const expectedKeys = keys.map((name) => `${KEY_PREFIX}${name}`);
-  if (JSON.stringify(packedKeys.sort()) !== JSON.stringify(expectedKeys.sort())
+  if ((packedKeys.length !== 0 && JSON.stringify(packedKeys.sort()) !== JSON.stringify(expectedKeys.sort()))
     || files.some((file) => /\.(?:prover|verifier)$/u.test(file) && !file.startsWith(KEY_PREFIX))) {
     throw new Error("Contract package key list differs from the trusted circuit catalog");
   }

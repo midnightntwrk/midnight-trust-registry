@@ -296,7 +296,7 @@ paths:
     get:
       tags: [Query]
       summary: Read local source health and registry ID
-      description: Local-ledger mode includes the checkpoint hash read by the API process and its startup-verified plan digest. When bound to an approved local deployment, deploymentIdentity reports the network profile ID, network ID, expected genesis hash, and contract address from that plan; it is omitted for workspace mode or when unavailable. These are API-reported plan values, not independent browser verification of chain identity or finality. configuredGovernedProposalRoles lists installed HTTP proposal ports; an empty list means the API is read-only. Port presence does not prove deployment, finality, actor success, or release qualification.
+      description: Local-ledger mode includes the checkpoint hash read by the API process and its startup-verified plan digest. When bound to an approved local deployment, deploymentIdentity reports the network profile ID, network ID, expected genesis hash, and contract address from that plan; it is omitted for workspace mode or when unavailable. These are API-reported plan values, not independent browser verification of chain identity or finality. configuredGovernedProposalRoles lists installed HTTP proposal ports; an empty list means the API is read-only. pendingApplicationRegistrationConfigured and pendingApplicationListConfigured report installed private ports independently, not whether any request exists or is authorized. Port presence does not prove deployment, finality, actor success, or release qualification.
       responses: *queryResponses
   /v1/registry:
     get:
@@ -487,10 +487,145 @@ paths:
       description: Fixture-mode history only; local-ledger 0.1.0 returns 501 historical-decisions-out-of-scope.
       responses: *historicalResponses
   /v1/pending-applications:
+    get:
+      tags: [Private intake]
+      summary: List minimal application metadata for the signed-in applicant
+      description: Requires an applicant-purpose DID bearer session. Never returns a VP, scope, or another applicant's requests. This is a private local admission view, not finalized ledger state.
+      responses:
+        '200':
+          description: Request metadata for this applicant only
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [entries]
+                properties:
+                  entries:
+                    type: array
+                    maxItems: 10000
+                    items:
+                      type: object
+                      additionalProperties: false
+                      required: [applicationId, authorizationId, role, status, createdAt]
+                      properties:
+                        applicationId: { type: string }
+                        authorizationId: { type: string }
+                        role: { type: string, enum: [issuer, verifier, auditor, maintainer] }
+                        status: { type: string, enum: [pending, archived] }
+                        createdAt: { type: string, format: date-time }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '503': { $ref: '#/components/responses/PortUnavailable' }
     post:
       tags: [Private intake]
       summary: Register a DID-signed pending application
+      description: >-
+        When the host enables DID sessions, an applicant-purpose bearer is
+        required and its DID must equal the signed intent actor DID. The
+        registration port still verifies the signed intent and exact scope;
+        a DID session alone grants no registry role.
       responses: *governedResponses
+  /v1/pending-applications/{applicationId}:
+    parameters:
+      - name: applicationId
+        in: path
+        required: true
+        schema: { type: string, minLength: 3, maxLength: 256 }
+    get:
+      tags: [Private intake]
+      summary: Read one application for exact signed-request reconciliation
+      description: >-
+        Requires an applicant-purpose DID bearer session. Returns only a record
+        owned by that subject. A matching requestCommitment proves the exact
+        signed intake request was observed by this host, not a finalized
+        governance decision. Missing records and legacy records without a
+        commitment cannot establish that a lost submission was rejected.
+      responses:
+        '200':
+          description: Subject-scoped record; independently compare its request commitment
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [authorizationId, binding, status, createdAt]
+                properties:
+                  authorizationId: { type: string }
+                  binding: { type: object }
+                  status: { type: string, enum: [pending, archived] }
+                  createdAt: { type: string, format: date-time }
+                  archiveEventHash: { $ref: '#/components/schemas/Hex32' }
+                  requestCommitment: { $ref: '#/components/schemas/Hex32' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '503': { $ref: '#/components/responses/PortUnavailable' }
+  /v1/actor-authentication/challenges:
+    post:
+      tags: [Private intake]
+      summary: Issue a deployment-bound DID-key authentication challenge
+      description: >-
+        Opt-in phase-0 API. Ledger-backed DIDs use the v1 Jubjub challenge;
+        self-certifying long-form off-chain DIDs use a distinct Ed25519 challenge.
+        Neither proves a registry role or VP eligibility. Off-chain state has no
+        live deactivation signal.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [actorDid, actorKeyId, purpose]
+              properties:
+                actorDid: { type: string }
+                actorKeyId: { type: string }
+                purpose: { type: string, enum: [applicant-session, maintainer-session] }
+      responses:
+        '201': { description: One-use challenge issued }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '415': { description: JSON content type required }
+        '503': { $ref: '#/components/responses/PortUnavailable' }
+  /v1/actor-authentication/sessions:
+    post:
+      tags: [Private intake]
+      summary: Verify a one-use DID challenge and issue a short-lived bearer session
+      description: >-
+        Opt-in phase-0 API. The response contains DID identity and purpose, never
+        registry authority. The challenge version selects the corresponding
+        Jubjub or Ed25519 authentication-signature format.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [challenge, signature]
+              properties:
+                challenge: { type: object }
+                signature: { type: object }
+      responses:
+        '201': { description: Process-local bearer session created }
+        '401': { description: Challenge signature rejected or already consumed }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '415': { description: JSON content type required }
+        '503': { $ref: '#/components/responses/PortUnavailable' }
+  /v1/actor-authentication/session:
+    get:
+      tags: [Private intake]
+      summary: Read identity and purpose from a bearer session
+      description: Requires Authorization Bearer token. No CORS grant or registry role is implied.
+      responses:
+        '200': { description: DID identity and session purpose }
+        '401': { description: Missing, expired, or revoked bearer session }
+    delete:
+      tags: [Private intake]
+      summary: Revoke a bearer session
+      responses:
+        '204': { description: Session revoked }
+        '401': { description: Missing, expired, or revoked bearer session }
   /v1/application-evidence/{id}/binding:
     parameters: [*id]
     get:

@@ -32,7 +32,7 @@ export async function createPublicNetworkDeploymentActionReader(
   const httpUrl = indexerEndpoint(config.indexerHttpUrl, "https:", "http:");
   const wsUrl = indexerEndpoint(config.indexerWsUrl, "wss:", "ws:");
   const { indexerPublicDataProvider } = await import(
-    "@midnight-ntwrk/midnight-js-indexer-public-data-provider"
+    "@midnightntwrk/midnight-js-indexer-public-data-provider"
   );
   return createCheckpointedDeploymentActionReader({
     publicDataProvider: indexerPublicDataProvider(httpUrl, wsUrl),

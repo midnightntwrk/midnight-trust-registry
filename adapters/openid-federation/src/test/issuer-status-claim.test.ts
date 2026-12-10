@@ -3,13 +3,13 @@ import { Buffer } from "node:buffer";
 import { describe, expect, it } from "vitest";
 import { exportJWK, generateKeyPair } from "jose";
 
-import { buildDecisionEvidenceClaim, type TrustedDecisionEvidenceReaders } from "@midnight-ntwrk/trust-registry-client";
-import { AcceptedDecisionEpochSchema, sha256Hex } from "@midnight-ntwrk/trust-registry-domain";
+import { buildDecisionEvidenceClaim, type TrustedDecisionEvidenceReaders } from "@midnightntwrk/trust-registry-client";
+import { AcceptedDecisionEpochSchema, sha256Hex } from "@midnightntwrk/trust-registry-domain";
 import {
   bytes32Commitment,
   createIssuerScenarioFixture,
   LocalTrustRegistryIntegrationHarness,
-} from "@midnight-ntwrk/trust-registry-integration";
+} from "@midnightntwrk/trust-registry-integration";
 
 import {
   buildAuthorizationSubordinateStatementPayload,
@@ -23,14 +23,14 @@ const block = (label: string): string => sha256Hex(`federation-status-claim:${la
 const setup = async () => {
   const harness = new LocalTrustRegistryIntegrationHarness("federation-current-issuer");
   const issuer = createIssuerScenarioFixture("federation-current-issuer");
-  harness.authorizeIssuer(issuer);
-  const bundle = harness.evaluateCurrentIssuerDecision(issuer);
+  await harness.authorizeIssuer(issuer);
+  const bundle = await harness.evaluateCurrentIssuerDecision(issuer);
   if (bundle.authorization?.role !== "issuer" || bundle.statusPolicyBinding === undefined) {
     throw new Error("Expected an active issuer bundle");
   }
-  const epoch = harness.simulator.getEpochCommitment(bytes32Commitment(bundle.epoch.epochId));
-  const witness = harness.getEpochPublicationWitness(bundle.epoch.epochId);
-  const ledger = harness.simulator.getLedger();
+  const epoch = await harness.simulator.getEpochCommitment(bytes32Commitment(bundle.epoch.epochId));
+  const witness = await harness.getEpochPublicationWitness(bundle.epoch.epochId);
+  const ledger = await harness.simulator.getLedger();
   const networkId = issuer.subjectDid.split(":")[2]!;
   const contractAddress = `0x${harness.simulator.contractAddress}`;
   const acceptedEpoch = AcceptedDecisionEpochSchema.parse({
@@ -54,7 +54,9 @@ const setup = async () => {
     requiredSignatures: Number(ledger.maintainerThreshold),
   });
   const methodId = `${issuer.subjectDid}#assertion-1`;
-  const key = { kty: "EC" as const, crv: "Jubjub" as const, x: `${"A".repeat(42)}Q`, y: `${"B".repeat(42)}g` };
+  const key = { kty: "EC" as const, crv: "Jubjub" as const,
+    x: "CMDAv-iMOlRBRri5B4XolF16-KTSS_fRExMqU7w2CIE",
+    y: "Mu2yluP21UaUJ03HY6FAj9sTCZJuDO2OF3femSe-PAg" };
   const didStateBlockHash = block("did-block");
   const evidence = buildDecisionEvidenceClaim({
     bundle,
@@ -90,7 +92,7 @@ const setup = async () => {
     resourceId: issuer.resourceId,
     scope: issuer.authorizationScope,
   };
-  const currentGrant = harness.simulator.getCurrentIssuerAuthorization(
+  const currentGrant = await harness.simulator.getCurrentIssuerAuthorization(
     issuer.subjectDidCommitment, issuer.resourceType, issuer.resourceIdCommitment,
   );
   const readers: TrustedDecisionEvidenceReaders = {

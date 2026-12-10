@@ -4,10 +4,10 @@ import { link, lstat, mkdir, open, readdir, rename, rm } from "node:fs/promises"
 import { basename, dirname, join, resolve } from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
 
-import { withExclusiveWorkspaceWrite, WorkspaceMutationLockedError } from "@midnight-ntwrk/trust-registry-cli";
-import { canonicalizeJson, sha256Hex } from "@midnight-ntwrk/trust-registry-domain";
-import { getLocalNetworkProfile } from "@midnight-ntwrk/trust-registry-integration";
-import type { FinalizedRegistryLedgerView } from "@midnight-ntwrk/trust-registry-integration";
+import { withExclusiveWorkspaceWrite, WorkspaceMutationLockedError } from "@midnightntwrk/trust-registry-cli";
+import { canonicalizeJson, sha256Hex } from "@midnightntwrk/trust-registry-domain";
+import { getLocalNetworkProfile } from "@midnightntwrk/trust-registry-integration";
+import type { FinalizedRegistryLedgerView } from "@midnightntwrk/trust-registry-integration";
 import { z } from "zod";
 
 import { GovernedMembershipActionReceiptSchema, type GovernedMembershipActionReceipt } from "./governed-membership-actions.js";
@@ -141,9 +141,16 @@ export class ProposalSubmissionBlockedByReservationError extends Error {
 }
 
 export class ProposalSubmissionConflictError extends Error {
-  constructor() {
-    super("Proposal submission conflicts with recorded evidence or event");
+  constructor(message = "Proposal submission conflicts with recorded evidence or event") {
+    super(message);
     this.name = "ProposalSubmissionConflictError";
+  }
+}
+
+export class ProposalSubmissionAttributionRequiredError extends ProposalSubmissionConflictError {
+  constructor() {
+    super("Finalized proposal matches a reservation without an attributable submission receipt");
+    this.name = "ProposalSubmissionAttributionRequiredError";
   }
 }
 
@@ -603,6 +610,9 @@ export class FileProposalSubmissionJournal implements ProposalSubmissionJournal 
       || (current.eventHash !== null && current.eventHash !== observation.eventHash)) {
       throw new ProposalSubmissionConflictError();
     }
+    if (current.state === "reserved" && current.eventHash === null) {
+      throw new ProposalSubmissionAttributionRequiredError();
+    }
     return this.withWrite(async () => {
       const storage = await this.readStorage();
       const archived = storage.archived.find((entry) => entry.role === current.role
@@ -619,6 +629,9 @@ export class FileProposalSubmissionJournal implements ProposalSubmissionJournal 
         || attempt.evidenceCommitment !== observation.evidenceCommitment
         || (attempt.eventHash !== null && attempt.eventHash !== observation.eventHash)) {
         throw new ProposalSubmissionConflictError();
+      }
+      if (attempt.state === "reserved" && attempt.eventHash === null) {
+        throw new ProposalSubmissionAttributionRequiredError();
       }
       if (attempt.state === "observed") return structuredClone(attempt);
       attempt.state = "observed";

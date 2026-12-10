@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { linkSync, mkdtempSync, mkdirSync, readFileSync, renameSync, rmSync, statSync, symlinkSync, writeFileSync } from "node:fs";
+import { cpSync, linkSync, mkdtempSync, mkdirSync, readFileSync, renameSync, rmSync, statSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { afterEach, test } from "node:test";
@@ -13,6 +13,7 @@ import {
   buildReleaseCandidateManifest,
   hashPackedTarEntry,
   packedEntries,
+  verifyPreparedReleaseCandidate,
   verifyReleaseCandidateArtifacts,
 } from "./release-candidate-manifest.mjs";
 
@@ -33,7 +34,7 @@ const packContract = (root, verifier = "verifier-a\n",
   const info = JSON.stringify({ "compiler-version": compilerVersion,
     circuits: ["proveB", "proveA"].map((name) => ({ name, proof: true })) });
   put(root, "packed-contract/package/package.json", JSON.stringify({
-    name: "@midnight-ntwrk/trust-registry-contract", version: "0.1.0",
+    name: "@midnightntwrk/trust-registry-contract", version: "0.1.0",
   }));
   put(root, "packed-contract/package/src/trust-registry.compact", source);
   for (const path of ["README.md", "dist/index.js", "dist/contract.js",
@@ -43,6 +44,7 @@ const packContract = (root, verifier = "verifier-a\n",
   put(root, `packed-contract/${prefix}/contract/index.js`, generated);
   put(root, "contracts/trust-registry/dist/managed/trust-registry/compiler/contract-info.json", info);
   put(root, `packed-contract/${prefix}/compiler/contract-info.json`, info);
+  put(root, `packed-contract/${prefix}/compiler/contract-manifest.json`, "{\"manifest-version\":\"1\"}\n");
   for (const name of ["proveB", "proveA"]) {
     put(root, `contracts/trust-registry/dist/managed/trust-registry/keys/${name}.verifier`, verifier);
     for (const [extension, content] of [["verifier", verifier], ["prover", "prover-a\n"]]) {
@@ -50,7 +52,7 @@ const packContract = (root, verifier = "verifier-a\n",
     }
     put(root, `packed-contract/${prefix}/zkir/${name}.zkir`, "zkir-a\n");
   }
-  const tarball = join(root, "artifacts/npm/midnight-ntwrk-trust-registry-contract-0.1.0.tgz");
+  const tarball = join(root, "artifacts/npm/midnightntwrk-trust-registry-contract-0.1.0.tgz");
   mkdirSync(dirname(tarball), { recursive: true });
   const packed = spawnSync("tar", ["-czf", tarball, "package"], {
     cwd: join(root, "packed-contract"), encoding: "utf8",
@@ -59,7 +61,7 @@ const packContract = (root, verifier = "verifier-a\n",
   return tarball;
 };
 
-const packDomain = (root, includeAlias = false, name = "@midnight-ntwrk/trust-registry-domain") => {
+const packDomain = (root, includeAlias = false, name = "@midnightntwrk/trust-registry-domain") => {
   put(root, "packed-domain/package/package.json", JSON.stringify({
     name, version: "0.1.0",
   }));
@@ -67,7 +69,7 @@ const packDomain = (root, includeAlias = false, name = "@midnight-ntwrk/trust-re
     put(root, `packed-domain/package/${path}`, "fixture\n");
   }
   if (includeAlias) put(root, "packed-domain/x/package.json", "shadowed-domain\n");
-  const tarball = join(root, "artifacts/npm/midnight-ntwrk-trust-registry-domain-0.1.0.tgz");
+  const tarball = join(root, "artifacts/npm/midnightntwrk-trust-registry-domain-0.1.0.tgz");
   mkdirSync(dirname(tarball), { recursive: true });
   const packed = spawnSync("tar", ["-czf", tarball, "package", ...(includeAlias ? ["x"] : [])], {
     cwd: join(root, "packed-domain"), encoding: "utf8",
@@ -95,6 +97,7 @@ test("v3 candidate binds all keyless assets, key expectations, and local-only pu
     circuits: [{ name: "proveA", proof: true }] });
   const assetBytes = {
     "compiler/contract-info.json": info,
+    "compiler/contract-manifest.json": "{\"manifest-version\":\"1\"}\n",
     "contract/index.js": "generated-test\n",
     "contract/index.js.map": "{}\n",
     "contract/index.d.ts": "export {};\n",
@@ -111,7 +114,7 @@ test("v3 candidate binds all keyless assets, key expectations, and local-only pu
   put(root, ".compact-version", "0.31.1\n");
   put(root, "pnpm-lock.yaml", "lock-test\n");
   put(root, "contracts/trust-registry/package.json", JSON.stringify({
-    name: "@midnight-ntwrk/trust-registry-contract", version: "0.1.0",
+    name: "@midnightntwrk/trust-registry-contract", version: "0.1.0",
   }));
   put(root, "contracts/trust-registry/src/trust-registry.compact", "contract-test\n");
   put(root, `contracts/trust-registry/${prefix}/compiler/contract-info.json`, info);
@@ -119,7 +122,7 @@ test("v3 candidate binds all keyless assets, key expectations, and local-only pu
   put(root, `contracts/trust-registry/${prefix}/keys/proveA.prover`, "prover-test\n");
   put(root, `contracts/trust-registry/${prefix}/keys/proveA.verifier`, "verifier-test\n");
   put(root, "packed/package/package.json", JSON.stringify({
-    name: "@midnight-ntwrk/trust-registry-contract", version: "0.1.0",
+    name: "@midnightntwrk/trust-registry-contract", version: "0.1.0",
   }));
   put(root, "packed/package/src/trust-registry.compact", "contract-test\n");
   for (const name of ["README.md", "dist/index.js", "dist/contract.js",
@@ -128,7 +131,7 @@ test("v3 candidate binds all keyless assets, key expectations, and local-only pu
     put(root, `packed/package/${prefix}/${name}`, bytes);
   }
   put(root, `packed/package/${prefix}/keyless-manifest.json`, keylessBytes);
-  const tarball = join(root, "artifacts/npm/midnight-ntwrk-trust-registry-contract-0.1.0.tgz");
+  const tarball = join(root, "artifacts/npm/midnightntwrk-trust-registry-contract-0.1.0.tgz");
   mkdirSync(dirname(tarball), { recursive: true });
   const pack = () => spawnSync("tar", ["-czf", tarball, "package"], {
     cwd: join(root, "packed"), encoding: "utf8",
@@ -176,17 +179,17 @@ test("candidate manifest binds signed source inputs and exact package bytes", ()
   roots.push(root);
   put(root, "package.json", JSON.stringify({
     version: "0.1.0", packageManager: "pnpm@10.34.1",
-    dependencies: { "@midnight-ntwrk/midnight-did": "0.7.0", "@midnight-ntwrk/credential-compact": "0.2.0" },
+    dependencies: { "@midnightntwrk/midnight-did": "0.7.0", "@midnightntwrk/credential-compact": "0.2.0" },
   }));
   put(root, ".compact-version", "0.31.1\n");
   put(root, "pnpm-lock.yaml", "lock-test\n");
   put(root, "contracts/trust-registry/src/trust-registry.compact", "contract-test\n");
   put(root, "contracts/trust-registry/dist/managed/trust-registry/contract/index.js", "generated-test\n");
   put(root, "contracts/trust-registry/package.json", JSON.stringify({
-    name: "@midnight-ntwrk/trust-registry-contract", version: "0.1.0",
+    name: "@midnightntwrk/trust-registry-contract", version: "0.1.0",
   }));
   put(root, "packages/trust-registry-domain/package.json", JSON.stringify({
-    name: "@midnight-ntwrk/trust-registry-domain", version: "0.1.0",
+    name: "@midnightntwrk/trust-registry-domain", version: "0.1.0",
   }));
   const contractTarball = packContract(root);
   const domainTarball = packDomain(root);
@@ -200,8 +203,8 @@ test("candidate manifest binds signed source inputs and exact package bytes", ()
   assert.equal(manifest.compactCompilerVersion, "0.31.1");
   assert.equal(manifest.lockfileSha256, createHash("sha256").update("lock-test\n").digest("hex"));
   assert.deepEqual(manifest.identityDependencies, {
-    "@midnight-ntwrk/credential-compact": "0.2.0",
-    "@midnight-ntwrk/midnight-did": "0.7.0",
+    "@midnightntwrk/credential-compact": "0.2.0",
+    "@midnightntwrk/midnight-did": "0.7.0",
   });
   assert.deepEqual(manifest.packages.map(({ publication }) => publication), ["npm", "local-only"]);
   const verifierHash = createHash("sha256").update("verifier-a\n").digest("hex");
@@ -210,6 +213,22 @@ test("candidate manifest binds signed source inputs and exact package bytes", ()
   assert.equal(manifest.packages[0].sha256,
     createHash("sha256").update(readFileSync(contractTarball)).digest("hex"));
   assert.equal(verifyReleaseCandidateArtifacts(manifest, input.artifactDir, input.workspaces).length, 2);
+  const prepared = (candidate) => verifyPreparedReleaseCandidate({
+    manifest: candidate, repoRoot: root, artifactDir: input.artifactDir,
+    revision: input.revision, workspaces: input.workspaces, publish: input.publish,
+  });
+  cpSync(join(root, "contracts/trust-registry/dist"), join(root, "saved-dist"), { recursive: true });
+  rmSync(join(root, "contracts/trust-registry/dist"), { recursive: true });
+  assert.equal(prepared(manifest).length, 2, "approval verification must not require generated build output");
+  assert.throws(() => prepared({ ...manifest, sourceRevision: "b".repeat(40) }), /exact source revision/u);
+  assert.throws(() => prepared({ ...manifest, packages: manifest.packages.map((entry, index) =>
+    index === 0 ? { ...entry, publication: "local-only" } : entry) }), /publication differs/u);
+  assert.throws(() => prepared({ ...manifest, packages: [{ ...manifest.packages[0],
+    workspace: "../../outside" }, manifest.packages[1]] }), /not in the release catalog/u);
+  put(root, "pnpm-lock.yaml", "changed-lock\n");
+  assert.throws(() => prepared(manifest), /identity differs/u);
+  put(root, "pnpm-lock.yaml", "lock-test\n");
+  cpSync(join(root, "saved-dist"), join(root, "contracts/trust-registry/dist"), { recursive: true });
   const retainedTarball = join(root, "artifacts/retained-contract.tar");
   renameSync(contractTarball, retainedTarball);
   for (const linkTarball of [symlinkSync, linkSync]) {
@@ -250,7 +269,7 @@ test("candidate manifest binds signed source inputs and exact package bytes", ()
   }, input.artifactDir, input.workspaces), /non-canonical archive paths/u);
   packDomain(root);
   manifest = buildReleaseCandidateManifest(input);
-  packDomain(root, false, "@midnight-ntwrk/other-package");
+  packDomain(root, false, "@example/other-package");
   assert.throws(() => buildReleaseCandidateManifest(input), /Packed package identity differs/u);
   const substitutedDomain = { ...manifest.packages[1], sizeBytes: statSync(domainTarball).size,
     sha256: createHash("sha256").update(readFileSync(domainTarball)).digest("hex") };
@@ -328,7 +347,7 @@ test("candidate manifest binds signed source inputs and exact package bytes", ()
   assert.throws(() => buildReleaseCandidateManifest(input), /unlisted/u);
   assert.throws(() => verifyReleaseCandidateArtifacts(manifest, input.artifactDir, input.workspaces), /unlisted/u);
   rmSync(join(root, "artifacts/npm/unlisted-0.1.0.tgz"));
-  put(root, "artifacts/npm/midnight-ntwrk-trust-registry-contract-0.1.0.tgz", "tampered-tarball");
+  put(root, "artifacts/npm/midnightntwrk-trust-registry-contract-0.1.0.tgz", "tampered-tarball");
   assert.throws(() => verifyReleaseCandidateArtifacts(manifest, input.artifactDir, input.workspaces), /hash or size mismatch/u);
   packContract(root, "changed-verifier\n");
   const changedPackage = { ...manifest.packages[0], sizeBytes: statSync(contractTarball).size,
@@ -339,7 +358,7 @@ test("candidate manifest binds signed source inputs and exact package bytes", ()
   put(root, "contracts/trust-registry/dist/managed/trust-registry/keys/proveA.verifier", "verifier-a\n");
   assert.throws(() => buildReleaseCandidateManifest(input), /Packed verifier key does not match/u);
   assert.throws(() => buildReleaseCandidateManifest({ ...input, revision: "short" }), /full Git commit SHA/u);
-  rmSync(join(root, "artifacts/npm/midnight-ntwrk-trust-registry-domain-0.1.0.tgz"));
+  rmSync(join(root, "artifacts/npm/midnightntwrk-trust-registry-domain-0.1.0.tgz"));
   assert.throws(() => buildReleaseCandidateManifest(input), /missing or empty/u);
 });
 
@@ -363,6 +382,7 @@ test("packed Compact contract must contain every ZKIR and prover/verifier pair",
   const prefix = "package/dist/managed/trust-registry";
   const paths = [
     `${prefix}/compiler/contract-info.json`,
+    `${prefix}/compiler/contract-manifest.json`,
     `${prefix}/zkir/proveA.zkir`,
     `${prefix}/keys/proveA.prover`,
     `${prefix}/keys/proveA.verifier`,
@@ -375,6 +395,8 @@ test("packed Compact contract must contain every ZKIR and prover/verifier pair",
   assert.throws(() => assertFullPackedContract(paths.map((path) => path.replace("proveA.verifier", "renamed.verifier")), info),
     /verification key for proveA/u);
   assert.throws(() => assertFullPackedContract(paths.slice(1), info), /contract-info/u);
+  assert.throws(() => assertFullPackedContract(paths.filter((path) =>
+    !path.endsWith("contract-manifest.json")), info), /contract-manifest/u);
   assert.throws(() => assertFullPackedContract([...paths, paths.at(-1)], info), /duplicate archive paths/u);
   for (const alias of ["x/src/trust-registry.compact", "./package/src/trust-registry.compact",
     "package/./src/trust-registry.compact", "package/src/../src/trust-registry.compact",

@@ -4,48 +4,13 @@ permissions: {}
 on:
   push:
     branches: [develop, main, milestone-0.1.0]
-    paths:
-      - "package.json"
-      - "pnpm-lock.yaml"
-      - "pnpm-workspace.yaml"
-      - ".nvmrc"
-      - "turbo.json"
-      - "tsconfig.base.json"
-      - "eslint.config.mjs"
-      - "run.sh"
-      - ".compact-version"
-      - "scripts/**"
-      - "browser-tests/**"
-      - "playwright.config.mjs"
-      - "contracts/**"
-      - "packages/**"
-      - "adapters/**"
-      - "libs/**"
-      - ".github/workflows/ci.yaml"
   pull_request:
     branches-ignore: [milestone-0.1.0]
-    paths:
-      - "package.json"
-      - "pnpm-lock.yaml"
-      - "pnpm-workspace.yaml"
-      - ".nvmrc"
-      - "turbo.json"
-      - "tsconfig.base.json"
-      - "eslint.config.mjs"
-      - "run.sh"
-      - ".compact-version"
-      - "scripts/**"
-      - "browser-tests/**"
-      - "playwright.config.mjs"
-      - "contracts/**"
-      - "packages/**"
-      - "adapters/**"
-      - "libs/**"
-      - ".github/workflows/ci.yaml"
+    types: [opened, reopened, synchronize, edited]
   workflow_dispatch: {}
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.head_ref || github.ref }}
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 
 defaults:
@@ -53,7 +18,33 @@ defaults:
     shell: bash
 
 jobs:
+  validation-scope:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    outputs:
+      light: ${{ steps.scope.outputs.light }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - name: Classify the exact pull request merge
+        id: scope
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          node --test scripts/ci-validation-scope.test.mjs
+          node scripts/ci-validation-scope.mjs
+
   light:
+    needs: validation-scope
+    if: >-
+      !cancelled() && (github.event_name != 'pull_request' ||
+      (needs.validation-scope.result == 'success' && needs.validation-scope.outputs.light == 'true'))
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     permissions:
@@ -127,10 +118,10 @@ jobs:
         run: ./run.sh --light
 
       - name: Run DID and VC integration scenarios
-        run: pnpm --filter @midnight-ntwrk/trust-registry-integration run integration
+        run: pnpm --filter @midnightntwrk/trust-registry-integration run integration
 
       - name: Run challenge-to-proposal integration scenarios
-        run: pnpm --filter @midnight-ntwrk/trust-registry-api run integration
+        run: pnpm --filter @midnightntwrk/trust-registry-api run integration
 
       - name: Smoke test documented demo flow
         run: pnpm run demo:smoke
@@ -154,3 +145,21 @@ jobs:
           path: test-results/**/*.png
           if-no-files-found: ignore
           retention-days: 7
+
+  build-test-gate:
+    name: Registry Build and Test Gate
+    if: always() && github.event_name == 'pull_request'
+    needs: [validation-scope, light]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 2
+    steps:
+      - name: Require classification and the expected Light result
+        env:
+          SCOPE_RESULT: ${{ needs.validation-scope.result }}
+          LIGHT_REQUIRED: ${{ needs.validation-scope.outputs.light }}
+          LIGHT_RESULT: ${{ needs.light.result }}
+        run: |
+          case "$SCOPE_RESULT:$LIGHT_REQUIRED:$LIGHT_RESULT" in
+            success:true:success|success:false:skipped) ;;
+            *) echo "Registry build/test requirements were not satisfied" >&2; exit 1 ;;
+          esac

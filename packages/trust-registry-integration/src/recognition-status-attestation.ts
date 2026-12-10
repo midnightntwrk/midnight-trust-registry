@@ -1,8 +1,9 @@
+import type { MidnightNetwork } from "@midnightntwrk/midnight-did";
 import { Buffer } from "node:buffer";
 
-import { resolveMidnightDIDMethodBinding } from "@midnight-ntwrk/credential-did-midnight";
-import { parseMidnightDIDString, type MidnightDIDResolverInterface } from "@midnight-ntwrk/midnight-did";
-import type { JubjubDigest } from "@midnight-ntwrk/midnight-did-jubjub-schnorr";
+import { resolveMidnightDIDMethodBinding } from "@midnightntwrk/credential-did-midnight";
+import { parseMidnightDIDString, type MidnightDIDResolverInterface } from "@midnightntwrk/midnight-did";
+import type { JubjubDigest } from "@midnightntwrk/midnight-did-jubjub-schnorr";
 import {
   SignedRecognitionStatusAttestationSchema,
   recognitionStatusAttestationCommitment,
@@ -11,7 +12,7 @@ import {
   type RecognitionStatusAttestation,
   type RecognitionAccreditorAnchor,
   type SignedRecognitionStatusAttestation,
-} from "@midnight-ntwrk/trust-registry-domain";
+} from "@midnightntwrk/trust-registry-domain";
 
 import type { RecognitionAccreditationStatusSource, RecognitionStatusDecision } from "./recognition-accreditation-vp.js";
 import { verifyDidJubjubSignature } from "./did-signature-verification.js";
@@ -34,6 +35,7 @@ export const recognitionStatusAttestationDigest = (
 /** A fetcher supplies bytes, but only the policy-pinned DID assertion key authorizes their content. */
 export function createAttestedRecognitionStatusSource(input: {
   resolver: Pick<MidnightDIDResolverInterface, "resolveResult">;
+  expectedNetwork: MidnightNetwork;
   fetchAttestation: (request: {
     anchor: RecognitionAccreditorAnchor;
     statusHandleCommitment: string;
@@ -84,6 +86,7 @@ export function createAttestedRecognitionStatusSource(input: {
         },
       };
       const method = await resolveMidnightDIDMethodBinding({
+        expectedNetwork: input.expectedNetwork,
         resolver: observedResolver,
         did: parseMidnightDIDString(statement.statusAuthorityDid),
         verificationMethodId: statement.statusAuthorityMethodId,

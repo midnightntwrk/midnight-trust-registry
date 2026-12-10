@@ -5,14 +5,62 @@ checkout and exercises the user-facing flows with fixtures and a Compact
 simulator. The **standalone acceptance path** requires one independently
 approved local ledger deployment, live DID/VC/status services, and operator
 evidence. Passing the demo path does not advance the standalone release gate.
+For the owner-managed shared Ledger 9 chain, use the separate
+[local development guide](ledger9-local-development.md); it does not replace
+the historical Ledger 8 standalone release procedure below.
+
+## Sign in headlessly with a Midnight DID
+
+Use an off-chain Midnight DID with an Ed25519 authentication key for this
+phase. For a local deployment, the API operator opts in with
+`--local-offchain-auth-store`. For isolated testing, run
+`pnpm run fixture:offchain-auth:smoke` after building the runtime. A session
+proves control of a DID; it grants no registry role and does not replace
+signed requests or existing approval checks.
+
+Prepare `expected.json` with `actorDid`, `actorKeyId`, `purpose`
+(`applicant-session` or `maintainer-session`), `origin`, `registryId`,
+`genesisHash`, and `contractAddress`. Get the registry and deployment pins
+from the independently approved API configuration, not from the challenge.
+`API_ORIGIN` must match `origin` exactly.
+
+```sh
+umask 077
+trust-registry api-did-challenge --api-base "$API_ORIGIN" < expected.json > challenge.json
+# Have your external signer sign the decoded digest bytes and write signature.json.
+jq -n --slurpfile expected expected.json --slurpfile issued challenge.json \
+  --slurpfile signature signature.json \
+  '{expected:$expected[0],challenge:$issued[0].challenge,signature:$signature[0]}' |
+  trust-registry api-did-sign-in --api-base "$API_ORIGIN" > session.json
+trust-registry api-did-session --api-base "$API_ORIGIN" < session.json
+trust-registry api-did-sign-out --api-base "$API_ORIGIN" < session.json
+```
+
+Sign the bytes represented by `challenge.json`'s `digest` field, not the
+hexadecimal string. The signature object has `keyId`, `algorithm: "ed25519"`,
+and a `value` containing the 0x-prefixed hexadecimal signature. Keep the
+private key in the signer and the short-lived session out of logs, arguments,
+and version control. Use a private working directory and discard the session
+file after signing out.
+
+`api-did-session` checks the identity with the API and returns only the DID,
+key ID, and purpose. It exits nonzero if the API rejects the session or reports
+a different identity. To reproduce the signer interoperability test with
+OpenSSL 3 and disposable fixture keys, run
+`TR_FIXTURE_DID_OPENSSL=1 pnpm run fixture:offchain-auth:smoke` after building.
 
 ## Choose the test you need
 
 | Goal | Run | Passing result means |
 | --- | --- | --- |
 | Try the product flows without a ledger | `pnpm run test:e2e:demo` | The four signed role journeys and fixture API/UI smoke completed in a Compact simulator. |
+| Run fast headless role journeys after a one-time clean `pnpm run build:light` | `pnpm run test:e2e:headless:fast` | First verifies that preserved Compact output matches current source and non-destructively rebuilds the current TypeScript/UI workspaces, so a stale local `dist` cannot stand in for this revision. Then runs four signed Compact-simulator membership journeys (issuer, verifier, auditor, maintainer) with 2-of-3 governance and denial cases; signed loopback HTTP issuer, verifier, and auditor submit/approve/activate/publish/readback paths, issuer suspension, and unsigned, invalid-signature, replay, stale-context, locked-workspace, invalid-transition, wrong-scope, and cross-role denials; loopback fixture applicant and maintainer DID challenge/session journeys with executable CLI signed registration and private applicant-list readback, bad-signature, deployment-context, replay, origin, purpose-isolation, exact-boundary expiry, revocation, and shared-client sign-in checks. A separate signed request is accepted by the loopback host while its response is lost; the client reports an unknown outcome and forbids blind resubmission. The gate also runs a private loopback workspace covering issuer, verifier, auditor, and recognition application/activation/readback, exact 409 duplicate and 400 unsupported-target problem responses, epoch/evidence readback, a separate read-only snapshot with an exact 403 mutation denial and unchanged proposed list, and both served UI assets. Browser sign-in is covered separately by both mocked UI and real-loopback HTTP tests; neither lane proves a deployed ledger. |
+| Isolate the opt-in DID HTTP session slice after that build | `pnpm run demo:did-auth:smoke` | A fixture DID key signs exact deployment-bound applicant and maintainer challenges. An executable CLI subprocess registers a signed pending request, reads the private applicant list, and rejects replay, a wrong actor, and a foreign API origin. After a lost response, the client keeps the outcome unknown until a private exact-record read returns a matching signed-request commitment; the summary list alone is not proof. The server issues identity-only bearers and rejects bad signatures, changed deployment context, cross-purpose use, expiry, and revoked sessions. It does not grant a role or test a real DID provider. |
+| Check the packaged off-chain DID host without a ledger | `pnpm run fixture:offchain-auth:smoke` | A real loopback CLI process serves both built portals and authenticates a self-certifying long-form DID through the shared client. The typed applicant-list client reports unavailable rather than an empty inbox. After host restart, the old bearer remains invalid and a fresh DID challenge/sign-in succeeds. The host rejects foreign origins, invalid signatures, replay, and cross-purpose private reads. Its health reports no registration or private-list port; even an authenticated applicant cannot register, and a maintainer-purpose session cannot prepare a governed proposal. This is fixture identity and denial evidence, not VP eligibility, role authorization, or deployment evidence. |
+| Exercise both browser sign-in flows against the real local HTTP API | `pnpm exec playwright test browser-tests/did-auth-live-http.spec.mjs` | The built applicant and admin apps share a loopback origin with the real challenge/session API and a fixture DID resolver. A bad applicant signature shows an error without signing in; retry with the valid external test signer succeeds. The applicant's private request list loads through an applicant-purpose bearer and opens exact-ID evidence continuation. Both apps sign out; purpose-isolated bearers never appear in the page or trigger a governance mutation. This is not a deployed DID provider, VP check, role grant, or ledger test. |
+| Isolate the loopback fixture smoke after that build | `pnpm run test:e2e:headless:fixture` | Runs only the API/UI fixture portion above. Fixture approval is not governed membership. |
 | Exercise the demo in a browser | `pnpm run test:e2e:demo:browser` | The same demo plus applicant/admin Playwright flows completed against fixture services; the test context blocked and reported non-loopback browser requests. |
-| Check submission restart quarantine without a live network | `pnpm --filter @midnight-ntwrk/trust-registry-api run test:light` | The journal write, mocked-node/provider restart, and fixture API-listener restart tests passed; this is not deployed-ledger recovery evidence. |
+| Check submission restart quarantine without a live network | `pnpm --filter @midnightntwrk/trust-registry-api run test:light` | The journal write, mocked-node/provider restart, and fixture API-listener restart tests passed; this is not deployed-ledger recovery evidence. |
 | Check a real standalone candidate before actor testing | `node scripts/check-standalone-journey-prerequisites.mjs "$SETUP" "$SOURCE_SHA"` | Exit 0: the wizard recorded the prerequisite ledger observations for this exact source. Exit 2: stop and follow `nextActions`. |
 | Record a deployed candidate's operator-reviewed cases | `node scripts/check-standalone-acceptance-evidence.mjs "$ACCEPTANCE" "$SOURCE_SHA"` | Exit 0: all cases have a current decision-backed operator `pass`; exit 2: a case is failed, not run, or needs a fresh decision. Inspect `operatorFailedCases`, `notRunCases`, and `decisionBackedCases`; receipt authenticity, finality, and the security verdict still need independent review. |
 
@@ -209,9 +257,11 @@ Before exposing applicant challenge issuance beyond a trusted local operator,
 the host must authenticate the applicant and return its verified DID from
 `authorizeRequest`. The challenge service rejects a DID that differs from the
 pending application, and the reference stores enforce a live per-subject quota
-atomically across local processes. This is not a built-in DID authentication
-method: a caller-provided DID or demo header is not a quota identity. The
-packaged local-ledger API has no production applicant port. Keep public
+atomically across local processes. An optional DID challenge/session API exists
+for an embedding host and can require an applicant-purpose bearer session
+matching `authorizeRequest`; the packaged CLI does not configure it. A
+caller-provided DID or demo header is not a quota identity. The packaged
+local-ledger API has no production applicant port. Keep public
 issuance disabled until a real authenticated host and durable atomic VP
 verification have been independently implemented and tested.
 The [standalone actor host handoff](standalone-actor-host.md) lists the
@@ -228,7 +278,7 @@ When a reviewed v3 API plan and immutable provider installation exist, draft
 the issuer-writer approval for the embedding host in a private directory:
 
 ```sh
-pnpm --filter @midnight-ntwrk/trust-registry-api build
+pnpm --filter @midnightntwrk/trust-registry-api build
 node scripts/prepare-local-issuer-writer-review.mjs \
   "$PRIVATE_REVIEW_DIR" "$SIGNED_PLAN" "$PLAN_SIGNATURE" "$REVIEWER_KEYRING" \
   "$REVIEWER_FINGERPRINT" "$INSTALLED_PROVIDER_ROOT" \

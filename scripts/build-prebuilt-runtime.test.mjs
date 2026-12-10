@@ -9,14 +9,14 @@ import { fileURLToPath } from "node:url";
 const source = dirname(fileURLToPath(import.meta.url));
 const contract = "contracts/trust-registry";
 
-test("documented demo and browser aliases never select destructive light builds", () => {
+test("documented demo and browser aliases rebuild current source without destructive light builds", () => {
   const scripts = JSON.parse(readFileSync(join(source, "../package.json"), "utf8")).scripts;
-  for (const name of ["test:e2e:demo", "test:e2e:demo:browser", "test:browser", "demo:signed",
+  for (const name of ["test:e2e:headless:fast", "test:e2e:demo", "test:e2e:demo:browser", "test:browser", "demo:signed",
     "demo:signed-issuer", "demo:signed-verifier", "demo:signed-auditor", "demo:signed-maintainer",
     "demo:governed", "demo:auditor", "demo:auditor:smoke"]) {
     assert.doesNotMatch(scripts[name], /build:light|integration:light/u, name);
   }
-  for (const name of ["test:e2e:demo", "test:browser", "demo:signed", "demo:governed",
+  for (const name of ["test:e2e:headless:fast", "test:e2e:demo", "test:browser", "demo:signed", "demo:governed",
     "demo:auditor", "demo:auditor:smoke"]) {
     assert.match(scripts[name], /^bash scripts\/build-prebuilt-runtime\.sh && /u, name);
   }
@@ -60,11 +60,11 @@ test("demo E2E rebuilds current workspaces without a destructive Compact build",
     assert.equal(readFileSync(f.sourceManagedDeclaration, "utf8"), readFileSync(f.distManagedDeclaration, "utf8"));
     const calls = readFileSync(f.log, "utf8").trim().split("\n");
     assert.equal(calls.length, 2);
-    assert.equal(calls[0], "--filter @midnight-ntwrk/trust-registry-contract exec tsc -p tsconfig.build.json");
-    assert.match(calls[1], /^-r --filter @midnight-ntwrk\/trust-registry-domain /u);
-    assert.match(calls[1], /--filter @midnight-ntwrk\/trust-registry-api /u);
-    assert.match(calls[1], /--filter @midnight-ntwrk\/trust-registry-applicant-portal /u);
-    assert.match(calls[1], /--filter @midnight-ntwrk\/trust-registry-trqp-adapter /u);
+    assert.equal(calls[0], "--filter @midnightntwrk/trust-registry-contract exec tsc -p tsconfig.build.json");
+    assert.match(calls[1], /^-r --filter @midnightntwrk\/trust-registry-domain /u);
+    assert.match(calls[1], /--filter @midnightntwrk\/trust-registry-api /u);
+    assert.match(calls[1], /--filter @midnightntwrk\/trust-registry-applicant-portal /u);
+    assert.match(calls[1], /--filter @midnightntwrk\/trust-registry-trqp-adapter /u);
     assert.match(calls[1], / run build$/u);
     assert.doesNotMatch(calls.join(" "), /build:light|compact:light|clean/u);
   } finally {

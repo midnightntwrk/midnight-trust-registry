@@ -1,29 +1,24 @@
-import type { TrustRegistryOperatorWorkspace } from "@midnight-ntwrk/trust-registry-cli";
+import type { TrustRegistryOperatorWorkspace } from "@midnightntwrk/trust-registry-cli";
 import {
   ApplicationChallengeBindingSchema,
+  PendingApplicationRecordSchema,
   SignedPendingApplicationSchema,
   canonicalizeJson,
   computeAuthorizationScopeCommitment,
+  computeSignedPendingApplicationCommitment,
   pendingApplicationMutationPayload,
   type SignedPendingApplication,
-} from "@midnight-ntwrk/trust-registry-domain";
+  type PendingApplicationRecord,
+} from "@midnightntwrk/trust-registry-domain";
 import { z } from "zod";
 
 import { preflightMutationIntentActor } from "./mutation-intent-actor-binding.js";
+import { PendingApplicationSummarySchema } from "./browser-schemas.js";
+export { MAX_PENDING_APPLICATION_LIST_ITEMS, PendingApplicationListResponseSchema } from "./browser-schemas.js";
 import type { MutationIntentActorFailure } from "./mutation-intent-actor-binding.js";
 import { verifyMutationIntentDidSignature } from "./mutation-intent-verifier.js";
 
-export const PendingApplicationRecordSchema = z.strictObject({
-  authorizationId: z.string().trim().min(1).max(256),
-  binding: ApplicationChallengeBindingSchema,
-  status: z.enum(["pending", "archived"]),
-  createdAt: z.string().datetime({ offset: true }),
-  archiveEventHash: z.string().regex(/^0x[0-9a-f]{64}$/u).optional(),
-}).superRefine((record, context) => {
-  if ((record.status === "archived") !== (record.archiveEventHash !== undefined)) {
-    context.addIssue({ code: "custom", path: ["archiveEventHash"], message: "Archive event is required only for archived applications" });
-  }
-});
+export { PendingApplicationRecordSchema };
 
 export const ArchivedApplicationObservationSchema = z.strictObject({
   authorizationId: z.string().trim().min(1).max(256),
@@ -37,7 +32,27 @@ export type VerifyArchivedApplicationObservation = (
   observation: ArchivedApplicationObservation,
 ) => string | null | Promise<string | null>;
 
-export type PendingApplicationRecord = z.infer<typeof PendingApplicationRecordSchema>;
+export type { PendingApplicationRecord };
+
+export type PendingApplicationSummary = z.infer<typeof PendingApplicationSummarySchema>;
+
+export type PendingApplicationScopedSummary = {
+  subjectDid: string;
+  summary: PendingApplicationSummary;
+};
+
+export function summarizePendingApplication(record: PendingApplicationRecord): PendingApplicationScopedSummary {
+  return {
+    subjectDid: record.binding.subjectDid,
+    summary: {
+      applicationId: record.binding.applicationId,
+      authorizationId: record.authorizationId,
+      role: record.binding.role,
+      status: record.status,
+      createdAt: record.createdAt,
+    },
+  };
+}
 
 export type PendingApplicationRegistrationState = {
   workspace: TrustRegistryOperatorWorkspace;
@@ -48,6 +63,8 @@ export type PendingApplicationRegistrationState = {
 /** The host owns atomic persistence and must use the same pending records for VP intake. */
 export interface PendingApplicationRegistrationPort {
   register(request: SignedPendingApplication, now: Date): Promise<PendingApplicationRecord>;
+  listForSubjectDid?(subjectDid: string): Promise<readonly PendingApplicationScopedSummary[]>;
+  readForSubjectDid?(subjectDid: string, applicationId: string): Promise<PendingApplicationRecord | null>;
 }
 
 export class PendingApplicationRegistrationRejectedError extends Error {
@@ -151,6 +168,7 @@ export async function transitionPendingApplicationRegistration(
     workspace: state.workspace,
     applications: [...state.applications, {
       authorizationId: request.authorizationId, binding, status: "pending", createdAt: now.toISOString(),
+      requestCommitment: computeSignedPendingApplicationCommitment(request),
     }],
     consumedNonces: [...state.consumedNonces, nonceKey],
   };
@@ -200,6 +218,20 @@ export class InMemoryPendingApplicationRegistrationPort implements PendingApplic
     const record = this.state.applications.find(
       (item) => item.binding.applicationId === applicationId && item.status === "pending",
     );
+    return record === undefined ? null : structuredClone(record);
+  }
+
+  async listForSubjectDid(subjectDid: string): Promise<readonly PendingApplicationScopedSummary[]> {
+    await this.tail;
+    return this.state.applications.filter(
+      (item) => item.binding.subjectDid === subjectDid,
+    ).map(summarizePendingApplication);
+  }
+
+  async readForSubjectDid(subjectDid: string, applicationId: string): Promise<PendingApplicationRecord | null> {
+    await this.tail;
+    const record = this.state.applications.find((entry) => entry.binding.subjectDid === subjectDid
+      && entry.binding.applicationId === applicationId);
     return record === undefined ? null : structuredClone(record);
   }
 }

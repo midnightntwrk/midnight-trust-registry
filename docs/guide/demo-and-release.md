@@ -307,32 +307,32 @@ The repository currently distinguishes between two artifact classes.
 
 Local artifact packages:
 
-- `@midnight-ntwrk/trust-registry-contract`
-- `@midnight-ntwrk/trust-registry-domain`
-- `@midnight-ntwrk/trust-registry-client`
-- `@midnight-ntwrk/trust-registry-integration`
-- `@midnight-ntwrk/trust-registry-cli`
-- `@midnight-ntwrk/trust-registry-api`
-- `@midnight-ntwrk/trust-registry-admin-console`
-- `@midnight-ntwrk/trust-registry-applicant-portal`
-- `@midnight-ntwrk/trust-registry-trqp-adapter`
-- `@midnight-ntwrk/trust-registry-openid-federation-adapter`
+- `@midnightntwrk/trust-registry-contract`
+- `@midnightntwrk/trust-registry-domain`
+- `@midnightntwrk/trust-registry-client`
+- `@midnightntwrk/trust-registry-integration`
+- `@midnightntwrk/trust-registry-cli`
+- `@midnightntwrk/trust-registry-api`
+- `@midnightntwrk/trust-registry-admin-console`
+- `@midnightntwrk/trust-registry-applicant-portal`
+- `@midnightntwrk/trust-registry-trqp-adapter`
+- `@midnightntwrk/trust-registry-openid-federation-adapter`
 
 Remotely publishable core packages:
 
-- `@midnight-ntwrk/trust-registry-contract`
-- `@midnight-ntwrk/trust-registry-domain`
-- `@midnight-ntwrk/trust-registry-client`
-- `@midnight-ntwrk/trust-registry-trqp-adapter`
-- `@midnight-ntwrk/trust-registry-openid-federation-adapter`
+- `@midnightntwrk/trust-registry-contract`
+- `@midnightntwrk/trust-registry-domain`
+- `@midnightntwrk/trust-registry-client`
 
 Local-only artifact packages for now:
 
-- `@midnight-ntwrk/trust-registry-integration`
-- `@midnight-ntwrk/trust-registry-cli`
-- `@midnight-ntwrk/trust-registry-api`
+- `@midnightntwrk/trust-registry-integration`
+- `@midnightntwrk/trust-registry-cli`
+- `@midnightntwrk/trust-registry-api`
+- `@midnightntwrk/trust-registry-trqp-adapter`
+- `@midnightntwrk/trust-registry-openid-federation-adapter`
 
-Those packages remain private, local-only artifacts while their public
+Those packages remain local-only release artifacts while their public
 packaging and deployment policy is finalized. They are packed into
 `artifacts/npm/` for downstream workspace use and smoke-tested there; DID and
 VC dependencies come from npm. The UI artifacts export only their API clients
@@ -454,61 +454,87 @@ tracks the remaining public-network qualification and recovery model. Until its
 criteria are met, this repository's 0.1.0 result is a simulator-validated
 reference implementation, not a public-network security claim.
 
-The repo currently exposes two manual GitHub Actions workflows:
+`Prepare Keyless Release` restores the 12 exact Ledger 9 shards and compares every pair to the
+digest-pinned Linux inventory from run 44442954026. A missing shard, different
+key, expired reference, or changed Compact output fails rather than
+regenerating cache entries. A clean consumer installs the packed tarballs,
+checks VC interoperability, and independently regenerates and compares the
+prover/verifier keys for one governance write and one read circuit. The
+uploaded artifact contains the tarballs, SHA-256 sums, verification receipts,
+and the npm release manifest, but no prover or verifier keys. Refresh the
+reference through a new reviewed Linux generation if the contract inputs
+change or the reference expires.
 
-- `Publish Packages`
-- `Published Package Smoke`
+1. Run `Prepare Keyless Release` on the release branch: `develop` for an RC,
+   or `main` for the exact promoted `1.0.0` source. Restore the approved
+   caches on that branch; a `develop` prepare run cannot qualify a `main`
+   release. Record the run ID and wait for success. Pull-request preparation
+   is not eligible for publish.
+2. On the same branch and commit, run `Publish Packages` with that
+   `prepare_run_id` and `publish: false`. It checks the signed/DCO source,
+   successful exact-source CI, Quality, and Scan push runs, and the downloaded
+   artifact and manifest. It requests no npm credentials and uploads nothing
+   to npm.
+3. Review the source SHA, package version, intended npm dist-tag, preparation run, and manifest
+   SHA-256 in the summary. Dispatch again with the same `prepare_run_id` and
+   `publish: true`. The protected job downloads and verifies the exact same
+   bytes again after approval; it never rebuilds or repacks. If the release branch
+   advances, prepare a new candidate. The workflow publishes only packages
+   marked for npm in the manifest under `@midnightntwrk`. Committed
+   `0.1.0-rcN` and `1.0.0-rcN` publish to `next`; only committed
+   `1.0.0` can publish to `latest`. The dispatch input cannot select a version
+   or override its tag. The publisher verifies the expected tag on npm for
+   every published package. An already published version with identical bytes
+   is skipped, not retagged; a tag mismatch fails for explicit release-owner
+   review.
 
-`Publish Packages` performs the following sequence:
+Before dispatch, have SRE verify both environments in
+`midnightntwrk/midnight-iac` and GitHub. Set selected deployment branches and
+tags to a single **branch** rule: `main` for `npm-publish-stable`, `develop`
+for `npm-publish-canary`. Do not add tag rules or wildcards. Both need required
+release reviewers, self-review prevention, and administrator bypass disabled.
+The publication preflight fails if these controls are absent.
 
-1. requires the requested version to be committed at the signed/DCO source SHA
-2. validates manifest and package-content expectations
-3. builds the repository
-4. packs release tarballs, generates and re-verifies their full release manifest,
-   then runs a clean-consumer smoke on the manifest-selected bytes
-5. publishes the remotely publishable core packages
-6. smoke-tests the published packages from the configured registry
+For each approved npm package, preserve the existing environment-bound
+`npm-publish-stable` Trusted Publisher. For RCs, verify a separate
+`npm-publish-canary` binding in that package's npm settings for
+`midnightntwrk/midnight-trust-registry` and `publish.yml`, with direct publish
+allowed. Do not remove the environment claim or grant dist-tag mutation
+permission for this workflow. Confirm support for both bindings in the
+[npm settings](https://docs.npmjs.com/trusted-publishers/) before changing
+either. A new binding must complete its first successful publish within two
+days. npm exchanges the protected job's OIDC token for a publish credential
+and attaches provenance; no bootstrap token is used.
 
-The publish workflow only runs from the `develop` branch and pauses at the
-protected `npm-publish` environment. Configure required reviewers and the
-`NPM_TOKEN` secret on that environment before using the workflow in a public
-repository.
+`Published Package Smoke` reruns the import smoke for the committed version on
+its permitted release branch.
 
-`Published Package Smoke` reruns only the final published-package import smoke
-for a specified version.
-
-Local helpers used by the workflow:
+To prepare a version bump in source:
 
 ```bash
-node scripts/release-set-version.mjs --version 0.1.0-rc2
+node scripts/release-set-version.mjs --version <version>
 pnpm install --lockfile-only
 # Review and commit the version/lockfile changes with GPG and DCO before publishing.
-node scripts/release-set-version.mjs --version 0.1.0-rc2 --check
-node scripts/release-candidate-manifest.mjs --artifact-dir artifacts/npm-release --output artifacts/npm-release.manifest.json
-node scripts/release-candidate-manifest.mjs --artifact-dir artifacts/npm-release --verify artifacts/npm-release.manifest.json
-pnpm run published-artifacts:smoke -- --tarball-dir artifacts/npm-release --manifest artifacts/npm-release.manifest.json
+node scripts/release-set-version.mjs --version <version> --check
 ```
 
-The publish workflow expects `NPM_TOKEN` to be configured as a repository
-secret. The default registry is `https://registry.npmjs.org`.
-The manifest is uploaded with the exact tarballs; it records the signed source,
-package and verifier-key digests. Runtime image digests and independent local
+The Ledger 9 release path uses npm Trusted Publishing with OIDC and
+provenance. It publishes only the official `@midnightntwrk` names to
+`https://registry.npmjs.org`; it does not require a legacy-scope publish or a
+long-lived npm token.
+The keyless manifest binds the exact tested tarballs to the signed source and
+the embedded keyless circuit inventory. Runtime image digests and independent local
 deployment/security approval remain separate release evidence, not a result of
 publishing npm packages.
 
 ## Dependency Refresh
 
-Current supported DID baseline:
-
-- `@midnight-ntwrk/midnight-did@0.7.0`
-- `@midnight-ntwrk/midnight-did-contract@0.7.0`
-- `@midnight-ntwrk/midnight-did-domain@0.7.0`
-- `@midnight-ntwrk/midnight-did-jubjub-schnorr@0.7.0`
-
-Current VC baseline is `@midnight-ntwrk/credential-compact@0.2.0` and
-`@midnight-ntwrk/credential-did-midnight@0.2.0` from npm. The retired private
-VC/status package tarballs are not supported. VC `0.2.0` does not include the
-old status-helper API; live status-registry evidence needs a separate adapter.
+The Ledger 9 baseline pins the DID quartet and the VC Compact/DID pair to
+`1.0.0` in the root package manifest and workspace overrides. Before
+moving those pins to the official scope, verify that the published VC package
+consumes the matching official DID cohort and authenticate the upstream
+artifacts. Retired private VC/status tarballs are not supported. Live
+status-registry evidence needs a separate adapter.
 Issuer evidence now includes a governed status-policy commitment in its signed
 authorization leaf and a client-verified preimage naming the accepted registry
 and authority method. The legacy `referencedStatusRegistryId` hint is rejected
@@ -516,15 +542,6 @@ for issuer decisions. This does not prove a credential is unrevoked: a separate
 adapter must verify status-authority DID state and a fresh authenticated VC
 status proof before consumers accept a non-revocation claim.
 
-Refresh the published DID and VC versions with validation:
-
-```bash
-pnpm run refresh:identity-dependencies -- --did-version 0.7.0 --vc-version 0.2.0 --validate light
-```
-
-Useful variants:
-
-```bash
-pnpm run refresh:identity-dependencies -- --did-version latest --skip-vc --validate none
-pnpm run refresh:identity-dependencies -- --skip-did --vc-version 0.2.0 --validate integration
-```
+Use exact versions rather than mutable npm tags. Change the manifests,
+overrides, imports, and lockfile in one reviewed update, then verify a frozen
+install, audit, and DID/VC integration before preparing release artifacts.

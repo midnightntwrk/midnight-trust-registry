@@ -1,14 +1,14 @@
 import { once } from "node:events";
 import type { AddressInfo } from "node:net";
 
-import { buildSnapshotSummary, createDemoSnapshot } from "@midnight-ntwrk/trust-registry-cli";
+import { buildSnapshotSummary, createDemoSnapshot } from "@midnightntwrk/trust-registry-cli";
 import { describe, expect, it } from "vitest";
 
 import { localApiOrigin, observeLocalApiCurrentReads } from "../local-ledger-api-observation.js";
 import { createTrustRegistryApiServer } from "../server.js";
 import type { TrustRegistryApiStateSource } from "../source.js";
 
-const snapshot = createDemoSnapshot({ label: "observation-route-unit" });
+const snapshot = await createDemoSnapshot({ label: "observation-route-unit" });
 const selection = {
   snapshot,
   finalizedBlockHash: `0x${"a".repeat(64)}`,

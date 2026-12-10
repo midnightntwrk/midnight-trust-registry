@@ -271,14 +271,15 @@ let apiProcess;
 let stdout = "";
 let stderr = "";
 const uiProcesses = [];
+const sourceProcesses = [];
 let primaryError;
 const cleanupProblems = [];
 let retainedWorkspacePath;
 try {
-run("pnpm", ["--filter", "@midnight-ntwrk/trust-registry-cli", "run", "build"]);
-run("pnpm", ["--filter", "@midnight-ntwrk/trust-registry-api", "run", "build"]);
-run("pnpm", ["--filter", "@midnight-ntwrk/trust-registry-admin-console", "run", "build"]);
-run("pnpm", ["--filter", "@midnight-ntwrk/trust-registry-applicant-portal", "run", "build"]);
+run("pnpm", ["--filter", "@midnightntwrk/trust-registry-cli", "run", "build"]);
+run("pnpm", ["--filter", "@midnightntwrk/trust-registry-api", "run", "build"]);
+run("pnpm", ["--filter", "@midnightntwrk/trust-registry-admin-console", "run", "build"]);
+run("pnpm", ["--filter", "@midnightntwrk/trust-registry-applicant-portal", "run", "build"]);
 
 run("node", [
   "packages/trust-registry-cli/bin/trust-registry.mjs",
@@ -333,25 +334,87 @@ const baseUrl = `http://127.0.0.1:${port}`;
     throw new Error(`expected registry label demo-smoke, got ${summary.registryLabel}`);
   }
 
-  const submit = await requestJson(`${baseUrl}/v1/applications`, {
-    method: "POST",
-    headers: {
-      "content-type": "application/json",
-    },
-    body: JSON.stringify({
-      target: "issuer",
-      label: "passport-demo",
-    }),
+  const snapshotPort = await findFreePort();
+  const snapshotProcess = spawn("node", [
+    "packages/trust-registry-api/bin/trust-registry-api.mjs", "serve",
+    "--snapshot", snapshotPath, "--port", String(snapshotPort),
+  ], { cwd: repoRoot, env: process.env, stdio: ["ignore", "pipe", "pipe"] });
+  const snapshotService = { name: "snapshot api", child: snapshotProcess, stdout: "", stderr: "" };
+  snapshotProcess.on("error", (error) => { snapshotProcess.launchError = error; });
+  snapshotProcess.stdout.on("data", (chunk) => { snapshotService.stdout += String(chunk); });
+  snapshotProcess.stderr.on("data", (chunk) => { snapshotService.stderr += String(chunk); });
+  sourceProcesses.push(snapshotService);
+  const snapshotBase = `http://127.0.0.1:${snapshotPort}`;
+  const snapshotHealth = await waitForHealth(snapshotBase, snapshotProcess);
+  if (snapshotHealth.sourceMode !== "snapshot") {
+    throw new Error(`expected snapshot source mode, got ${snapshotHealth.sourceMode}`);
+  }
+  const snapshotSummary = await requestJson(`${snapshotBase}/v1/registry/summary`);
+  if (snapshotSummary.registryLabel !== "demo-smoke-snapshot") {
+    throw new Error("read-only snapshot did not return the expected registry");
+  }
+  const deniedSnapshotMutation = await fetch(`${snapshotBase}/v1/applications`, {
+    method: "POST", headers: { "content-type": "application/json" },
+    body: JSON.stringify({ target: "issuer", label: "must-not-enter-snapshot" }),
   });
-  const issuerId = submit.entry?.authorization?.authorizationId;
-  if (!issuerId) {
-    throw new Error("demo submit did not return an issuer authorization id");
+  const snapshotProblem = await deniedSnapshotMutation.json();
+  if (deniedSnapshotMutation.status !== 403 || !snapshotProblem.type?.endsWith("/signed-mutation-required")) {
+    throw new Error(`read-only snapshot did not reject fixture mutation as signed-mutation-required (HTTP ${deniedSnapshotMutation.status})`);
+  }
+  const snapshotProposed = await requestJson(`${snapshotBase}/v1/authorizations/issuer?status=proposed`);
+  if (snapshotProposed.total !== 0 || snapshotProposed.entries.length !== 0) {
+    throw new Error("read-only snapshot retained a denied fixture application");
   }
 
-  for (const action of ["approve", "activate"]) {
-    await requestJson(`${baseUrl}/v1/applications/issuer/${issuerId}/${action}`, {
+  let issuerId;
+  for (const target of ["issuer", "verifier", "auditor", "recognition"]) {
+    const submit = await requestJson(`${baseUrl}/v1/applications`, {
       method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ target, label: `smoke-${target}` }),
     });
+    const record = target === "recognition" ? submit.entry?.recognition : submit.entry?.authorization;
+    const id = target === "recognition" ? record?.recognitionId : record?.authorizationId;
+    if (!id || record.status !== "proposed") {
+      throw new Error(`${target} submit did not return a proposed record`);
+    }
+    if (target === "issuer") issuerId = id;
+
+    for (const [action, expectedStatus] of [["approve", "authorized"], ["activate", "active"]]) {
+      const result = await requestJson(`${baseUrl}/v1/applications/${target}/${encodeURIComponent(id)}/${action}`, {
+        method: "POST",
+      });
+      const updated = target === "recognition" ? result.entry?.recognition : result.entry?.authorization;
+      if (updated?.status !== expectedStatus) {
+        throw new Error(`${target} ${action} did not return ${expectedStatus}`);
+      }
+    }
+
+    const listPath = target === "recognition" ? "/v1/recognitions?status=active"
+      : `/v1/authorizations/${target}?status=active`;
+    const active = await requestJson(`${baseUrl}${listPath}`);
+    if (!active.entries.some((entry) => {
+      const value = target === "recognition" ? entry.recognition : entry.authorization;
+      return (target === "recognition" ? value?.recognitionId : value?.authorizationId) === id
+        && value.status === "active";
+    })) {
+      throw new Error(`${target} active record did not round-trip through the api`);
+    }
+  }
+
+  for (const [body, expectedStatus, expectedProblem] of [
+    [{ target: "issuer", label: "smoke-issuer" }, 409, "duplicate-application"],
+    [{ target: "maintainer", label: "unsupported-fixture-maintainer" }, 400, "invalid-request"],
+  ]) {
+    const denied = await fetch(`${baseUrl}/v1/applications`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify(body),
+    });
+    const problem = await denied.json();
+    if (denied.status !== expectedStatus || !problem.type?.endsWith(`/${expectedProblem}`)) {
+      throw new Error(`${body.target} negative fixture submission returned HTTP ${denied.status} with ${problem.type ?? "no problem type"}`);
+    }
   }
 
   const epoch = await requestJson(`${baseUrl}/v1/epochs/publish`, {
@@ -370,7 +433,7 @@ const baseUrl = `http://127.0.0.1:${port}`;
   const activeIssuers = await requestJson(
     `${baseUrl}/v1/authorizations/issuer?status=active`,
   );
-  if (activeIssuers.total < 1) {
+  if (activeIssuers.total !== 1) {
     throw new Error("expected at least one active issuer after activation");
   }
 
@@ -423,7 +486,8 @@ const baseUrl = `http://127.0.0.1:${port}`;
 } catch (error) {
   primaryError = error;
 } finally {
-  const children = [...(apiProcess ? [{ name: "api", child: apiProcess }] : []), ...uiProcesses];
+  const children = [...(apiProcess ? [{ name: "api", child: apiProcess }] : []),
+    ...sourceProcesses, ...uiProcesses];
   const stopped = await Promise.allSettled(children.map(({ child }) => stopChild(child)));
   for (const [index, outcome] of stopped.entries()) {
     const name = children[index].name;
@@ -468,7 +532,7 @@ if (primaryError !== undefined || cleanupProblems.length > 0) {
     primaryError === undefined ? "demo smoke cleanup failed" : primaryError instanceof Error ? primaryError.message : String(primaryError),
     stdout && `[demo-smoke] api stdout:\n${stdout}`,
     stderr && `[demo-smoke] api stderr:\n${stderr}`,
-    ...uiProcesses.flatMap((service) => [
+    ...[...sourceProcesses, ...uiProcesses].flatMap((service) => [
       service.stdout && `[demo-smoke] ${service.name} stdout:\n${service.stdout}`,
       service.stderr && `[demo-smoke] ${service.name} stderr:\n${service.stderr}`,
     ]),
@@ -479,5 +543,5 @@ if (primaryError !== undefined || cleanupProblems.length > 0) {
 }
 
 console.log(
-  `[demo-smoke] Verified CLI/API demo flow and both served UI surfaces on ephemeral loopback ports.${keepArtifacts || retainedWorkspacePath !== undefined ? ` Artifacts: ${retainedWorkspacePath ?? workspaceDir}` : ""}`,
+  `[demo-smoke] Verified issuer, verifier, auditor, and recognition fixture journeys, read-only snapshot mutation denial, and both served UI surfaces on ephemeral loopback ports.${keepArtifacts || retainedWorkspacePath !== undefined ? ` Artifacts: ${retainedWorkspacePath ?? workspaceDir}` : ""}`,
 );

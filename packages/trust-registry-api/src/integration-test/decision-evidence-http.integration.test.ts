@@ -1,12 +1,12 @@
 import { afterEach, describe, expect, it } from "vitest";
 
-import { publishSimulatorSnapshot } from "@midnight-ntwrk/trust-registry-cli";
+import { publishSimulatorSnapshot } from "@midnightntwrk/trust-registry-cli";
 import {
   DecisionEvidenceSchema,
   computeIssuerStatusPolicyBindingCommitment,
   issuerGovernedResourceId,
-} from "@midnight-ntwrk/trust-registry-domain";
-import { createIssuerScenarioFixture, LocalTrustRegistryIntegrationHarness } from "@midnight-ntwrk/trust-registry-integration";
+} from "@midnightntwrk/trust-registry-domain";
+import { createIssuerScenarioFixture, LocalTrustRegistryIntegrationHarness } from "@midnightntwrk/trust-registry-integration";
 
 import { createTrustRegistryApiServer } from "../server.js";
 
@@ -77,7 +77,9 @@ const fixture = (harness: LocalTrustRegistryIntegrationHarness) => {
     statusPolicyBinding,
     didMethod: { did: issuer.subjectDid, methodId: `${issuer.subjectDid}#key-1`,
       methodType: "JsonWebKey", controller: issuer.subjectDid, relationship: "assertionMethod",
-      publicKeyJwk: { kty: "EC", crv: "Jubjub", x: `${"A".repeat(42)}Q`, y: `${"B".repeat(42)}g` },
+      publicKeyJwk: { kty: "EC", crv: "Jubjub",
+        x: "CMDAv-iMOlRBRri5B4XolF16-KTSS_fRExMqU7w2CIE",
+        y: "Mu2yluP21UaUJ03HY6FAj9sTCZJuDO2OF3femSe-PAg" },
       stateVersion: "3", stateEvidence: { evidenceType: "ledger-observation",
         blockHash: D, transactionHash: B } },
     policy,
@@ -93,7 +95,7 @@ describe("public decision-evidence query", () => {
     const evidence = fixture(harness);
     let served: unknown = evidence;
     const server = createTrustRegistryApiServer({
-      source: { mode: "memory", loadSnapshot: async () => publishSimulatorSnapshot(harness, { label: "decision-query" }) },
+      source: { mode: "memory", loadSnapshot: async () => await publishSimulatorSnapshot(harness, { label: "decision-query" }) },
       readDecisionEvidence: async () => served,
     });
     servers.push(server);
@@ -113,7 +115,7 @@ describe("public decision-evidence query", () => {
 
   it("fails closed when the source is absent, malformed, missing, or unavailable", async () => {
     const harness = new LocalTrustRegistryIntegrationHarness("decision-query-absent");
-    const snapshot = () => publishSimulatorSnapshot(harness, { label: "decision-query" });
+    const snapshot = async () => await publishSimulatorSnapshot(harness, { label: "decision-query" });
     const cases: {
       readDecisionEvidence?: () => Promise<unknown | null>;
       status: number;

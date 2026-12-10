@@ -5,7 +5,7 @@ import type {
   TrustRegistryApiHealthResponse,
   TrustRegistryApiRecognitionListResponse,
   TrustRegistryApiSummary,
-} from "@midnight-ntwrk/trust-registry-api";
+} from "@midnightntwrk/trust-registry-api";
 
 export type ApplicantTarget = TrustRegistryApiApplicationTarget;
 export type PortalSubmissionTarget = Exclude<ApplicantTarget, "auditor">;
@@ -35,6 +35,8 @@ export type PublicInspection = {
   activeVerifiers: readonly PublicVerifierEntry[];
   summary: TrustRegistryApiSummary;
   sourceMode?: "snapshot" | "workspace" | "memory" | "local-ledger";
+  pendingApplicationRegistrationConfigured?: boolean;
+  pendingApplicationListConfigured?: boolean;
   localPlanSha256?: string;
   deploymentIdentity?: TrustRegistryApiHealthResponse["deploymentIdentity"];
   nodeReportedCheckpointHash?: string;

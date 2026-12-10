@@ -7,7 +7,7 @@ import { join } from "node:path";
 import { after, test } from "node:test";
 import { fileURLToPath } from "node:url";
 
-import { FileVerifierKeyInsertionJournal } from "@midnight-ntwrk/trust-registry-integration";
+import { FileVerifierKeyInsertionJournal } from "@midnightntwrk/trust-registry-integration";
 
 import {
   runLocalVerifierKeyInsertion, validateLocalVerifierKeyInsertionPlan,
@@ -33,8 +33,8 @@ const plan = {
   network: {
     networkId: "undeployed",
     rpcUrl: "http://127.0.0.1:29944",
-    indexerHttpUrl: "http://127.0.0.1:28088/graphql",
-    indexerWsUrl: "ws://127.0.0.1:28088/graphql/ws",
+    indexerHttpUrl: "http://127.0.0.1:28088/api/v4/graphql",
+    indexerWsUrl: "ws://127.0.0.1:28088/api/v4/graphql/ws",
     expectedGenesisHash: `0x${"c".repeat(64)}`,
     allowedHosts: ["127.0.0.1"],
   },

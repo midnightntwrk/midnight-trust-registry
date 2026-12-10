@@ -35,3 +35,23 @@ This pnpm resolution policy is separate from npm CLI publication. Do not set a
 global npm `min-release-age` for the release job: its smoke test must install
 the exact prerelease immediately after publication. npm publication still
 requires the protected workflow and release approval described in #271.
+
+## Official npm scope migration
+
+Publish Registry packages only as `@midnightntwrk`. On Ledger 9, move the
+Midnight JS and testkit `5.0.1` cohort together so provider types and their
+runtime use the same dependency graph. The SDK scope change does not change
+the pinned protocol runtime. Its legacy `compact-js@3.0.2`,
+`compact-runtime@0.21.0`, `platform-js@3.0.0`, and
+`onchain-runtime-v3@3.0.0` edges have no exact official-scope equivalent.
+Do not substitute a different major version or alias a package merely to
+remove a literal from the lockfile.
+
+Treat DID and VC as a separately verified cohort. Before migrating it, compare
+each published artifact and make sure the VC bridge depends on the same
+official DID packages. Keep historical Ledger 8 release records and actual
+dependency names intact until their successor is qualified.
+
+Before moving the DID/VC overrides, update and test proving-input detection
+for the official scope as a separate reviewed gate change. It currently
+matches legacy-scope overrides; this SDK-only migration does not change it.

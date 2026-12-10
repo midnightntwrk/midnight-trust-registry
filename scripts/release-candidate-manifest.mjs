@@ -124,7 +124,8 @@ function keylessContractManifest(tarball, contractInfo, trustedDigest) {
     throw new Error("Keyless contract package contains prover or verifier key bytes");
   }
   const names = proofCircuitNames(contractInfo).sort();
-  const assets = ["compiler/contract-info.json", "contract/index.d.ts", "contract/index.js",
+  const assets = ["compiler/contract-info.json", "compiler/contract-manifest.json",
+    "contract/index.d.ts", "contract/index.js",
     "contract/index.js.map", ...names.flatMap((name) => [`zkir/${name}.zkir`, `zkir/${name}.bzkir`])].sort();
   const keys = names.flatMap((name) => [`${name}.prover`, `${name}.verifier`]).sort();
   const actual = entries.filter((entry) => entry.startsWith(`${CONTRACT_PREFIX}/`) && !entry.endsWith("/"))
@@ -276,8 +277,8 @@ export function buildReleaseCandidateManifest(input) {
         .filter(([name]) => name.endsWith(".prover"))
         .map(([name, hash]) => [name.slice(0, -".prover".length), hash])) } }),
     identityDependencies: Object.fromEntries(Object.entries(dependencies)
-      .filter(([name]) => name.startsWith("@midnight-ntwrk/midnight-did")
-        || name.startsWith("@midnight-ntwrk/credential-"))
+      .filter(([name]) => name.startsWith("@midnightntwrk/midnight-did")
+        || name.startsWith("@midnightntwrk/credential-"))
       .sort(([left], [right]) => left.localeCompare(right))),
     packages,
   };
@@ -289,6 +290,8 @@ export function assertFullPackedContract(paths, contractInfo) {
   const files = paths.map((path) => path.replace(/^package\//u, ""));
   const required = "dist/managed/trust-registry/compiler/contract-info.json";
   if (!files.includes(required)) throw new Error(`Packed contract is missing ${required}`);
+  const contractManifest = "dist/managed/trust-registry/compiler/contract-manifest.json";
+  if (!files.includes(contractManifest)) throw new Error(`Packed contract is missing ${contractManifest}`);
   const missing = missingFullContractArtifacts(files, "trust-registry", proofCircuitNames(contractInfo));
   if (missing.length > 0) throw new Error(`Packed contract has incomplete proof artifacts: ${missing.join(" and ")}`);
 }
@@ -440,6 +443,51 @@ export function verifyReleaseCandidateArtifacts(manifest, artifactDir, workspace
   return manifest.packages.map(({ filename }) => join(artifactDir, filename));
 }
 
+/** Verify approved bytes against the checked-out signed source without regenerating proof keys.
+ * @param {{manifest: unknown, repoRoot: string, artifactDir: string, revision: string,
+ *   workspaces?: readonly string[], publish?: readonly string[]}} input */
+export function verifyPreparedReleaseCandidate(input) {
+  const { manifest, repoRoot, artifactDir, revision, workspaces = artifactWorkspaces,
+    publish = publishWorkspaces } = input;
+  if (!isRecord(manifest) || manifest.format !== "tr-release-candidate-manifest-v2"
+    || manifest.sourceRevision !== revision || !Array.isArray(manifest.packages)
+    || manifest.packages.length !== workspaces.length) {
+    throw new Error("Prepared release is not a full package set for the exact source revision");
+  }
+  const packageRoot = json(join(repoRoot, "package.json"));
+  if (!isRecord(packageRoot) || typeof packageRoot.version !== "string"
+    || typeof packageRoot.packageManager !== "string") {
+    throw new Error("Prepared release root package identity is invalid");
+  }
+  const dependencies = isRecord(packageRoot.dependencies) ? packageRoot.dependencies : {};
+  const identityDependencies = Object.fromEntries(Object.entries(dependencies)
+    .filter(([name]) => name.startsWith("@midnightntwrk/midnight-did")
+      || name.startsWith("@midnightntwrk/credential-"))
+    .sort(([left], [right]) => left.localeCompare(right)));
+  if (manifest.packageVersion !== packageRoot.version
+    || manifest.packageManager !== packageRoot.packageManager
+    || manifest.compactCompilerVersion !== readFileSync(join(repoRoot, ".compact-version"), "utf8").trim()
+    || manifest.lockfileSha256 !== sha256(join(repoRoot, "pnpm-lock.yaml"))
+    || manifest.contractSourceSha256 !== sha256(join(repoRoot,
+      "contracts/trust-registry/src/trust-registry.compact"))
+    || !isDeepStrictEqual(manifest.identityDependencies, identityDependencies)) {
+    throw new Error("Prepared release identity differs from the exact source checkout");
+  }
+  for (const entry of manifest.packages) {
+    if (!isRecord(entry) || typeof entry.workspace !== "string"
+      || !workspaces.includes(entry.workspace)) {
+      throw new Error("Prepared package workspace is not in the release catalog");
+    }
+    const source = json(join(repoRoot, entry.workspace, "package.json"));
+    if (!isRecord(source)) throw new Error("Prepared package source manifest is invalid");
+    if (source.name !== entry.name || source.version !== entry.version
+      || entry.publication !== (publish.includes(entry.workspace) ? "npm" : "local-only")) {
+      throw new Error("Prepared package identity or publication differs from the source catalog");
+    }
+  }
+  return verifyReleaseCandidateArtifacts(manifest, artifactDir, workspaces);
+}
+
 /** @param {string} command @param {string[]} args @param {boolean} [trim] */
 const run = (command, args, trim = true) => {
   const result = spawnSync(command, args, { cwd: root, encoding: "utf8", maxBuffer: 64 * 1024 * 1024 });
@@ -449,15 +497,25 @@ const run = (command, args, trim = true) => {
   return trim ? result.stdout.trim() : result.stdout;
 };
 
-/** @param {string} revision */
-function verifySignedHead(revision) {
+/** @param {string} revision @param {boolean} [allowPullRequestPreparation] */
+export function verifySignedHead(revision, allowPullRequestPreparation = false) {
   if (process.env.TR_MANIFEST_GITHUB_VERIFIED_COMMIT !== "true") {
     run("git", ["verify-commit", "HEAD"]);
     return;
   }
   const repository = process.env.GITHUB_REPOSITORY;
+  let expectedRevision = process.env.GITHUB_SHA;
+  if (allowPullRequestPreparation && process.env.GITHUB_EVENT_NAME === "pull_request") {
+    const event = JSON.parse(readFileSync(process.env.GITHUB_EVENT_PATH ?? "", "utf8"));
+    if (event.pull_request?.head?.repo?.full_name !== repository
+      || event.pull_request?.base?.repo?.full_name !== repository
+      || event.pull_request?.base?.ref !== "develop") {
+      throw new Error("Only same-repository develop pull requests can prepare keyless artifacts");
+    }
+    expectedRevision = event.pull_request.head.sha;
+  }
   if (process.env.GITHUB_ACTIONS !== "true"
-    || process.env.GITHUB_SHA !== revision
+    || expectedRevision !== revision
     || !/^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/u.test(repository ?? "")
     || !process.env.GH_TOKEN) {
     throw new Error("GitHub signature verification requires the exact Actions checkout and token");
@@ -486,20 +544,25 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
   let artifactDir = join(root, artifactDirectory);
   let output;
   let verifyPath;
+  let verifyPreparedPath;
   let keylessManifestSha256;
   for (let index = 2; index < process.argv.length; index += 1) {
     const option = process.argv[index];
-    if (!["--artifact-dir", "--output", "--verify", "--keyless-manifest-sha256"].includes(option)
+    if (!["--artifact-dir", "--output", "--verify", "--verify-prepared", "--keyless-manifest-sha256"].includes(option)
       || !process.argv[index + 1]) {
-      throw new Error("Usage: release-candidate-manifest.mjs [--artifact-dir dir] [--keyless-manifest-sha256 sha256] [--output file | --verify file]");
+      throw new Error("Usage: release-candidate-manifest.mjs [--artifact-dir dir] [--keyless-manifest-sha256 sha256] [--output file | --verify file | --verify-prepared file]");
     }
     const value = process.argv[++index];
     if (option === "--artifact-dir") artifactDir = resolve(value);
     else if (option === "--output") output = resolve(value);
     else if (option === "--verify") verifyPath = resolve(value);
+    else if (option === "--verify-prepared") verifyPreparedPath = resolve(value);
     else keylessManifestSha256 = value;
   }
-  if (output && verifyPath) throw new Error("Choose manifest output or verification, not both");
+  if ([output, verifyPath, verifyPreparedPath].filter(Boolean).length > 1
+    || (verifyPreparedPath && keylessManifestSha256)) {
+    throw new Error("Choose one manifest output or verification mode");
+  }
   if (run("git", ["status", "--porcelain", "--untracked-files=normal"]) !== "") {
     throw new Error("Release candidate source tree must be clean");
   }
@@ -508,24 +571,28 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
   if (!/^Signed-off-by: .+ <[^>]+>$/mu.test(run("git", ["log", "-1", "--format=%B"]))) {
     throw new Error("Release source commit must carry a DCO sign-off");
   }
-  run("node", ["scripts/check-full-contract-artifacts.mjs"]);
-  const manifest = buildReleaseCandidateManifest({
-    repoRoot: root,
-    artifactDir,
-    revision,
-    keylessManifestSha256,
-  });
-  verifyReleaseCandidateArtifacts(manifest, artifactDir);
-  if (verifyPath) {
-    const approved = json(verifyPath);
-    if (!isDeepStrictEqual(approved, manifest)) {
-      throw new Error("Release candidate manifest differs from the exact signed source and packed bytes");
-    }
-    process.stdout.write(`Verified release candidate manifest: ${verifyPath}\n`);
+  if (verifyPreparedPath) {
+    verifyPreparedReleaseCandidate({
+      manifest: json(verifyPreparedPath), repoRoot: root, artifactDir, revision,
+    });
+    process.stdout.write(`Verified prepared release candidate: ${verifyPreparedPath}\n`);
   } else {
-    const destination = output ?? join(root, "artifacts/release-candidate", revision, "manifest.json");
-    mkdirSync(dirname(destination), { recursive: true });
-    writeFileSync(destination, `${JSON.stringify(manifest, null, 2)}\n`, { flag: "w", mode: 0o600 });
-    process.stdout.write(`Release candidate manifest: ${destination}\n`);
+    run("node", ["scripts/check-full-contract-artifacts.mjs"]);
+    const manifest = buildReleaseCandidateManifest({
+      repoRoot: root, artifactDir, revision, keylessManifestSha256,
+    });
+    verifyReleaseCandidateArtifacts(manifest, artifactDir);
+    if (verifyPath) {
+      const approved = json(verifyPath);
+      if (!isDeepStrictEqual(approved, manifest)) {
+        throw new Error("Release candidate manifest differs from the exact signed source and packed bytes");
+      }
+      process.stdout.write(`Verified release candidate manifest: ${verifyPath}\n`);
+    } else {
+      const destination = output ?? join(root, "artifacts/release-candidate", revision, "manifest.json");
+      mkdirSync(dirname(destination), { recursive: true });
+      writeFileSync(destination, `${JSON.stringify(manifest, null, 2)}\n`, { flag: "w", mode: 0o600 });
+      process.stdout.write(`Release candidate manifest: ${destination}\n`);
+    }
   }
 }

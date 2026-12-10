@@ -1,8 +1,9 @@
+import { MidnightNetwork } from "@midnightntwrk/midnight-did";
 import { Buffer } from "node:buffer";
 
-import { signJubjubDigestFromSeed } from "@midnight-ntwrk/midnight-did-jubjub-schnorr";
-import { deriveJubjubPublicKeyFromSeed, encodeJubjubSignature } from "@midnight-ntwrk/trust-registry-contract";
-import { sha256Hex, type RecognitionAccreditorAnchor, type RecognitionAuthorityAssertion } from "@midnight-ntwrk/trust-registry-domain";
+import { signJubjubDigestFromSeed } from "@midnightntwrk/midnight-did-jubjub-schnorr";
+import { deriveJubjubPublicKeyFromSeed, encodeJubjubSignature } from "@midnightntwrk/trust-registry-contract";
+import { sha256Hex, type RecognitionAccreditorAnchor, type RecognitionAuthorityAssertion } from "@midnightntwrk/trust-registry-domain";
 import {
   createMidnightDid,
   createMidnightDidLedgerFixture,
@@ -11,11 +12,11 @@ import {
   recognitionAccreditationSubmissionCommitment,
   LocalTrustRegistryIntegrationHarness,
   verifyRecognitionAccreditationVp,
-} from "@midnight-ntwrk/trust-registry-integration";
+} from "@midnightntwrk/trust-registry-integration";
 import { describe, expect, it, vi } from "vitest";
 
-vi.mock("@midnight-ntwrk/trust-registry-integration", async (importOriginal) => ({
-  ...await importOriginal<typeof import("@midnight-ntwrk/trust-registry-integration")>(),
+vi.mock("@midnightntwrk/trust-registry-integration", async (importOriginal) => ({
+  ...await importOriginal<typeof import("@midnightntwrk/trust-registry-integration")>(),
   verifyRecognitionAccreditationVp: vi.fn(),
 }));
 
@@ -76,19 +77,19 @@ describe("recognition authority DID challenge", () => {
     const signed = signedFor(challenge.challengeHash, {
       issuedAt: new Date(issuedAtMs + 1000).toISOString(),
     });
-    await expect(service.verifyAndConsumeDidAssertion({
+    await expect(service.verifyAndConsumeDidAssertion({ expectedNetwork: MidnightNetwork.Undeployed,
       binding: { ...binding, scopeResourceId: "credential-family:other:v1" },
       nonce: challenge.nonce,
       signed,
       resolver,
     })).rejects.toThrow(/invalid or already consumed/u);
-    await expect(service.verifyAndConsumeDidAssertion({
+    await expect(service.verifyAndConsumeDidAssertion({ expectedNetwork: MidnightNetwork.Undeployed,
       binding,
       nonce: challenge.nonce,
       signed: { ...signed, statement: { ...signed.statement, recognizedRegistryId: "registry:wrong:v1" } },
       resolver,
     })).rejects.toThrow(/does not match/u);
-    await expect(service.verifyAndConsumeDidAssertion({
+    await expect(service.verifyAndConsumeDidAssertion({ expectedNetwork: MidnightNetwork.Undeployed,
       binding,
       nonce: challenge.nonce,
       signed: {
@@ -97,9 +98,9 @@ describe("recognition authority DID challenge", () => {
       },
       resolver,
     })).rejects.toThrow(/signature is invalid/u);
-    const verified = await service.verifyAndConsumeDidAssertion({ binding, nonce: challenge.nonce, signed, resolver });
+    const verified = await service.verifyAndConsumeDidAssertion({ expectedNetwork: MidnightNetwork.Undeployed, binding, nonce: challenge.nonce, signed, resolver });
     expect(verified.statement).toEqual(signed.statement);
-    await expect(service.verifyAndConsumeDidAssertion({ binding, nonce: challenge.nonce, signed, resolver }))
+    await expect(service.verifyAndConsumeDidAssertion({ expectedNetwork: MidnightNetwork.Undeployed, binding, nonce: challenge.nonce, signed, resolver }))
       .rejects.toThrow(/already consumed/u);
   });
 
@@ -110,34 +111,34 @@ describe("recognition authority DID challenge", () => {
     );
     const challenge = await service.issue(binding);
     const signed = signedFor(challenge.challengeHash);
-    await expect(service.verifyAndConsumeDidAssertion({
+    await expect(service.verifyAndConsumeDidAssertion({ expectedNetwork: MidnightNetwork.Undeployed,
       binding,
       nonce: `0x${"00".repeat(32)}`,
       signed,
       resolver,
     })).rejects.toThrow(/nonce or hash/u);
     nowMs += 1000;
-    await expect(service.verifyAndConsumeDidAssertion({
+    await expect(service.verifyAndConsumeDidAssertion({ expectedNetwork: MidnightNetwork.Undeployed,
       binding,
       nonce: challenge.nonce,
       signed: signedFor(challenge.challengeHash, { issuedAt: new Date(issuedAtMs - 1000).toISOString() }),
       resolver,
     })).rejects.toThrow(/outside the challenge window/u);
-    await expect(service.verifyAndConsumeDidAssertion({
+    await expect(service.verifyAndConsumeDidAssertion({ expectedNetwork: MidnightNetwork.Undeployed,
       binding,
       nonce: challenge.nonce,
       signed: signedFor(challenge.challengeHash, { issuedAt: new Date(nowMs + 1000).toISOString() }),
       resolver,
     })).rejects.toThrow(/outside the challenge window/u);
     const results = await Promise.allSettled([
-      service.verifyAndConsumeDidAssertion({ binding, nonce: challenge.nonce, signed, resolver }),
-      service.verifyAndConsumeDidAssertion({ binding, nonce: challenge.nonce, signed, resolver }),
+      service.verifyAndConsumeDidAssertion({ expectedNetwork: MidnightNetwork.Undeployed, binding, nonce: challenge.nonce, signed, resolver }),
+      service.verifyAndConsumeDidAssertion({ expectedNetwork: MidnightNetwork.Undeployed, binding, nonce: challenge.nonce, signed, resolver }),
     ]);
     expect(results.filter((result) => result.status === "fulfilled")).toHaveLength(1);
     expect(results.filter((result) => result.status === "rejected")).toHaveLength(1);
     const expired = await service.issue(binding);
     nowMs += 5 * 60_000;
-    await expect(service.verifyAndConsumeDidAssertion({
+    await expect(service.verifyAndConsumeDidAssertion({ expectedNetwork: MidnightNetwork.Undeployed,
       binding, nonce: expired.nonce, signed: signedFor(expired.challengeHash), resolver,
     })).rejects.toThrow(/invalid or already consumed/u);
   });
@@ -147,7 +148,7 @@ describe("recognition authority DID challenge", () => {
       new InMemoryApplicationChallengeStore(), () => issuedAtMs,
     );
     const challenge = await service.issue(binding);
-    await expect(service.verifyAndConsumeDidAssertion({
+    await expect(service.verifyAndConsumeDidAssertion({ expectedNetwork: MidnightNetwork.Undeployed,
       binding,
       nonce: challenge.nonce,
       signed: signedFor(challenge.challengeHash, {
@@ -156,7 +157,7 @@ describe("recognition authority DID challenge", () => {
       resolver,
     })).rejects.toThrow(/outside the challenge window/u);
 
-    await expect(service.verifyAndConsumeDidAssertion({
+    await expect(service.verifyAndConsumeDidAssertion({ expectedNetwork: MidnightNetwork.Undeployed,
       binding,
       nonce: challenge.nonce,
       signed: signedFor(challenge.challengeHash, {
@@ -175,7 +176,7 @@ describe("recognition authority DID challenge", () => {
     });
     const service = new RecognitionAuthorityChallengeService(store, () => issuedAtMs);
     const challenge = await service.issue(binding);
-    await expect(service.verifyAndConsumeDidAssertion({
+    await expect(service.verifyAndConsumeDidAssertion({ expectedNetwork: MidnightNetwork.Undeployed,
       binding, nonce: challenge.nonce, signed: signedFor(challenge.challengeHash), resolver,
     })).rejects.toThrow(/invalid or already consumed/u);
   });
@@ -188,7 +189,7 @@ describe("recognition authority DID challenge", () => {
       format: "tr-recognition-accreditor-anchor-v1",
       targetRegistryId: binding.targetRegistryId,
       policyId: harness.policyId,
-      policyVersion: `v${(harness.simulator.getLedger().governancePolicyVersion + 1n).toString()}`,
+      policyVersion: `v${((await harness.simulator.getLedger()).governancePolicyVersion + 1n).toString()}`,
       accreditorDid: createMidnightDid("accreditor"),
       accreditorAssertionMethodId: `${createMidnightDid("accreditor")}#assertion-1`,
       credentialFamilyId: "credential-family:accreditation:v1",
@@ -202,7 +203,7 @@ describe("recognition authority DID challenge", () => {
       effectiveFrom: "2026-05-20T00:00:00.000Z",
       effectiveUntil: "2026-05-21T00:00:00.000Z",
     };
-    harness.governRecognitionAccreditorAnchor(anchor);
+    await harness.governRecognitionAccreditorAnchor(anchor);
     const evaluatedAtMs = Math.max(issuedAtMs + 1000, Date.parse(harness.policyRecord.effectiveFrom) + 1000);
     const commitment = sha256Hex("verified-accreditation-evidence");
     const verifiedAccreditation = {
@@ -236,7 +237,7 @@ describe("recognition authority DID challenge", () => {
       accreditationSubmissionCommitment: recognitionAccreditationSubmissionCommitment(accreditation),
       issuedAt: new Date(evaluatedAtMs).toISOString(),
     });
-    const activePolicyCommitment = `0x${Buffer.from(harness.simulator.getLedger().governancePolicyCommitment).toString("hex")}`;
+    const activePolicyCommitment = `0x${Buffer.from((await harness.simulator.getLedger()).governancePolicyCommitment).toString("hex")}`;
     let currentPolicy = harness.policyRecord;
     let currentPolicyCommitment = activePolicyCommitment;
     const request = {
@@ -246,6 +247,7 @@ describe("recognition authority DID challenge", () => {
       accreditation,
       readCurrentGovernance: async () => ({ governancePolicy: currentPolicy, activePolicyCommitment: currentPolicyCommitment }),
       resolver,
+      expectedNetwork: MidnightNetwork.Undeployed,
       statusSource: { verifyPinnedStatus: vi.fn() },
     };
     verifier.mockRejectedValueOnce(new Error("accreditation VP is invalid"));

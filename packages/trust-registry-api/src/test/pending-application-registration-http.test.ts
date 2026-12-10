@@ -1,9 +1,9 @@
 import { Buffer } from "node:buffer";
 import type { Server } from "node:http";
 
-import { createOperatorWorkspace } from "@midnight-ntwrk/trust-registry-cli";
-import { TrustRegistrySimulatorClient } from "@midnight-ntwrk/trust-registry-client/simulator";
-import { deriveJubjubPublicKeyFromSeed, encodeJubjubSignature, signJubjubPayloadFromSeed } from "@midnight-ntwrk/midnight-did-jubjub-schnorr";
+import { createOperatorWorkspace } from "@midnightntwrk/trust-registry-cli";
+import { TrustRegistrySimulatorClient } from "@midnightntwrk/trust-registry-client/simulator";
+import { deriveJubjubPublicKeyFromSeed, encodeJubjubSignature, signJubjubPayloadFromSeed } from "@midnightntwrk/midnight-did-jubjub-schnorr";
 import {
   computeAuthorizationScopeCommitment,
   computePendingApplicationPayloadCommitment,
@@ -13,7 +13,7 @@ import {
   type AuthorizationScope,
   type GovernedResource,
   type MutationIntent,
-} from "@midnight-ntwrk/trust-registry-domain";
+} from "@midnightntwrk/trust-registry-domain";
 import {
   bytes32Commitment,
   createIssuerAuthorizationScopeFixture,
@@ -22,7 +22,7 @@ import {
   createMidnightDidLedgerFixture,
   createMidnightDidResolver,
   LocalTrustRegistryIntegrationHarness,
-} from "@midnight-ntwrk/trust-registry-integration";
+} from "@midnightntwrk/trust-registry-integration";
 import { afterEach, describe, expect, it } from "vitest";
 
 import { InMemoryApplicationChallengeStore } from "../application-challenges.js";
@@ -117,7 +117,7 @@ describe("pending application registration over private HTTP", () => {
 
   it("fails closed without an injected registration port and never advertises private CORS", async () => {
     server = createTrustRegistryApiServer({
-      source: createInMemorySource(createOperatorWorkspace({ label: "no-registration-port" }).snapshot),
+      source: createInMemorySource((await createOperatorWorkspace({ label: "no-registration-port" })).snapshot),
     });
     const base = await listen(server);
     const path = `${base}/v1/pending-applications`;
@@ -143,7 +143,7 @@ describe("pending application registration over private HTTP", () => {
     const issuerScope = createIssuerAuthorizationScopeFixture(issuer);
     const issuerResource = { type: "credentialFamily" as const, id: issuer.resourceId };
     const state: PendingApplicationRegistrationState = {
-      workspace: createOperatorWorkspace({ label }), applications: [], consumedNonces: [],
+      workspace: await createOperatorWorkspace({ label }), applications: [], consumedNonces: [],
     };
     const registration = new InMemoryPendingApplicationRegistrationPort(state, evidenceVerifierDid, resolver);
     server = createTrustRegistryApiServer({
@@ -170,17 +170,17 @@ describe("pending application registration over private HTTP", () => {
       governedResource: issuerResource,
     });
     expect((await post(replacement)).status).toBe(409);
-    harness.proposeIssuer(issuer);
-    const eventHash = harness.archiveIssuer(issuer);
-    const bundle = harness.buildIssuerHistoricalEvidence(issuer);
+    await harness.proposeIssuer(issuer);
+    const eventHash = await harness.archiveIssuer(issuer);
+    const bundle = await harness.buildIssuerHistoricalEvidence(issuer);
     const observation = {
       authorizationId: pending.authorizationId,
       binding: pending.binding,
       status: "archived" as const,
       archiveEventHash: `0x${Buffer.from(eventHash).toString("hex")}`,
     };
-    const verify = () => {
-      new TrustRegistrySimulatorClient(harness.simulator).verifyIssuerAuthorizationBundle(
+    const verify = async () => {
+      await new TrustRegistrySimulatorClient(harness.simulator).verifyIssuerAuthorizationBundle(
         bundle, { expectedRegistryId: harness.registryId, requireActive: false },
       );
       return bundle.authorization?.status === "archived"
@@ -198,7 +198,7 @@ describe("pending application registration over private HTTP", () => {
 
   it("registers a DID-signed exact scope, then admits one challenge-bound VP for that pending record", async () => {
     const state: PendingApplicationRegistrationState = {
-      workspace: createOperatorWorkspace({ label: "auditor-http-registration" }),
+      workspace: await createOperatorWorkspace({ label: "auditor-http-registration" }),
       applications: [],
       consumedNonces: [],
     };
@@ -307,7 +307,7 @@ describe("pending application registration over private HTTP", () => {
 
   it("registers issuer, verifier, and maintainer applications over the same signed endpoint", async () => {
     const state: PendingApplicationRegistrationState = {
-      workspace: createOperatorWorkspace({ label: "multi-role-http-registration" }),
+      workspace: await createOperatorWorkspace({ label: "multi-role-http-registration" }),
       applications: [], consumedNonces: [],
     };
     const registration = new InMemoryPendingApplicationRegistrationPort(state, evidenceVerifierDid, resolver);
