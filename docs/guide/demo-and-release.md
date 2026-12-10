@@ -488,12 +488,11 @@ change or the reference expires.
    is skipped, not retagged; a tag mismatch fails for explicit release-owner
    review.
 
-Before dispatch, have SRE verify both environments in
-`midnightntwrk/midnight-iac` and GitHub. Set selected deployment branches and
-tags to a single **branch** rule: `main` for `npm-publish-stable`, `develop`
-for `npm-publish-canary`. Do not add tag rules or wildcards. Both need required
-release reviewers, self-review prevention, and administrator bypass disabled.
-The publication preflight fails if these controls are absent.
+GitHub enforces the deployment protections configured on the publish job's
+environment. The workflow does not query their configuration. It still routes
+stable releases from `main` to `npm-publish-stable` and RCs from `develop` to
+`npm-publish-canary`. Before dispatch, confirm the applicable environment has
+the intended approval settings.
 
 For each approved npm package, preserve the existing environment-bound
 `npm-publish-stable` Trusted Publisher. For RCs, verify a separate

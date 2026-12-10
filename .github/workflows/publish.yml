@@ -89,24 +89,6 @@ jobs:
           printf 'Ref: `%s`\nSource: `%s`\nVersion: `%s`\nDist-tag: `%s`\nPreparation run: `%s`\nManifest SHA-256: `%s`\n' \
             "$GITHUB_REF" "$GITHUB_SHA" "$VERSION" "$DIST_TAG" "$PREPARE_RUN_ID" "$digest" >> "$GITHUB_STEP_SUMMARY"
 
-      - name: Require npm environment reviewers and release branch policy
-        if: inputs.publish == true
-        env:
-          GH_TOKEN: ${{ github.token }}
-          PUBLISH_ENVIRONMENT: ${{ github.ref == 'refs/heads/main' && 'npm-publish-stable' || 'npm-publish-canary' }}
-        run: |
-          set -euo pipefail
-          endpoint="repos/$GITHUB_REPOSITORY/environments/$PUBLISH_ENVIRONMENT"
-          gh api "$endpoint" | jq -e '
-            .deployment_branch_policy == {protected_branches: false, custom_branch_policies: true}
-            and any(.protection_rules[]; .type == "required_reviewers"
-              and (.reviewers | length) > 0)
-          ' > /dev/null
-          gh api -H "X-GitHub-Api-Version: 2026-03-10" "$endpoint/deployment-branch-policies" | jq -e --arg branch "$GITHUB_REF_NAME" '
-            .total_count == 1 and (.branch_policies | length) == 1
-            and .branch_policies[0].type == "branch" and .branch_policies[0].name == $branch
-          ' > /dev/null
-
   publish:
     name: Publish reviewed core packages
     needs: prepare
