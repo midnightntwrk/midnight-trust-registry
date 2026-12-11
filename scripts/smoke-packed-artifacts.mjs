@@ -5,7 +5,7 @@ import { createHash } from "node:crypto";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { fileURLToPath, pathToFileURL } from "node:url";
+import { fileURLToPath } from "node:url";
 
 import {
   artifactDirectory,
@@ -197,12 +197,13 @@ try {
     if (installed.platform !== platform || installed.sourceRevision !== receipt.sourceRevision) {
       throw new Error("Regeneration runner does not match the keyless release platform");
     }
-    const { materializeRegistryProofKeys } = await import(pathToFileURL(path.resolve(managed, "../../proof-keys.js")).href);
-    const options = { cacheDirectory: path.join(smokeRoot, "proof-key-cache"),
-      manifestSha256: receipt.manifestSha256, generatorPath: findZkirBinary(installed.compilerVersion) };
-    for (const circuit of REGENERATION_CIRCUITS) {
-      await materializeRegistryProofKeys(circuit, options);
-      await materializeRegistryProofKeys(circuit, { ...options, generatorPath: "/missing-generator" });
+    const bootstrap = path.join(smokeRoot, "node_modules/.bin/trust-registry-bootstrap-keys");
+    const evidence = JSON.parse(run(bootstrap, ["verify", findZkirBinary(installed.compilerVersion),
+      receipt.manifestSha256, ...REGENERATION_CIRCUITS], { cwd: smokeRoot }));
+    if (evidence.matched !== true || evidence.circuitCount !== REGENERATION_CIRCUITS.length
+      || evidence.sourceRevision !== receipt.sourceRevision || evidence.generatorPlatform !== platform
+      || evidence.keygenSha256 !== installed.keygenSha256) {
+      throw new Error("Bootstrap verification receipt differs from the installed release");
     }
     fs.writeFileSync(path.join(resolvedArtifactsDir, "key-regeneration.json"), `${JSON.stringify({
       sourceRevision: receipt.sourceRevision,
@@ -210,7 +211,7 @@ try {
       manifestSha256: receipt.manifestSha256, keygenSha256: installed.keygenSha256,
       platform, circuits: REGENERATION_CIRCUITS,
     }, null, 2)}\n`, { flag: "wx" });
-    console.log(`[smoke-packed-artifacts] Regenerated and reused ${REGENERATION_CIRCUITS.length} installed proof-key pairs.`);
+    console.log(`[smoke-packed-artifacts] Bootstrap verified ${evidence.circuitCount} installed proof-key pairs.`);
   }
   if (actorJourney) {
     for (const script of [

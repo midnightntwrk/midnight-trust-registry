@@ -457,8 +457,9 @@ reference implementation, not a public-network security claim.
 `Prepare Keyless Release` compares freshly compiled Compact output with the
 digest-pinned Linux reference. It does not restore proving-key shards. A clean
 consumer installs the packed tarballs, checks VC interoperability, and uses the
-published key module to generate and verify one governance write and one read
-circuit, then tests cache reuse. The artifact contains the tarballs, checksums,
+packaged `trust-registry-bootstrap-keys verify` command to generate and check
+one governance write and one read circuit. Operators use its `materialize`
+command to bootstrap the complete key set before use. The artifact contains the tarballs, checksums,
 receipts, and the npm release manifest, but no prover or verifier keys. A
 changed Compact output or expired reference still requires a reviewed refresh.
 

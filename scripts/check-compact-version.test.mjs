@@ -69,6 +69,8 @@ test("a pinned cache hit bypasses network setup and only verified installs are s
       assert.ok(steps.indexOf(verify) < steps.indexOf(verifyPaths), `${path} must verify before checking cache paths`);
       assert.ok(steps.indexOf(verifyPaths) < steps.indexOf(save), `${path} must check cache paths before save`);
       if (job["runs-on"] === "${{ vars.TR_LINUX_X64_HEAVY_RUNNER || 'ubuntu-24.04' }}") {
+        assert.equal(steps[0].if, "runner.environment != 'github-hosted'", path);
+        assert.equal(steps[0].run, "exit 1", path);
         const checkRunner = steps.find((step) => step.run === "bash scripts/check-heavy-runner.sh");
         assert.ok(checkRunner && steps.indexOf(checkRunner) < steps.indexOf(restore), path);
       } else {

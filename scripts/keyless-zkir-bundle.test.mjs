@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { chmod, lstat, mkdir, mkdtemp, readFile, readdir, rm, symlink, writeFile } from "node:fs/promises";
+import { chmod, copyFile, lstat, mkdir, mkdtemp, readFile, readdir, rename, rm, symlink, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
@@ -54,6 +55,28 @@ test("keyless bundle excludes keys and regenerates only verified outputs", async
     "sample-zkir\n");
   assert.equal((await readFile(join(paths.restored, "keys/demoCircuit.verifier"), "utf8")),
     "sample-zkir\n");
+});
+
+test("the packaged bootstrap materializes keys outside the installed package", async (t) => {
+  const paths = await fixture(t);
+  const { manifestSha256 } = await createKeylessZkirBundle(paths.full, paths.keyless, revision, paths.generator);
+  const installed = join(paths.root, "installed");
+  const scripts = join(installed, "scripts");
+  const managed = join(installed, "dist/managed");
+  await mkdir(managed, { recursive: true });
+  await mkdir(scripts);
+  await rename(paths.keyless, join(managed, "trust-registry"));
+  for (const name of ["bootstrap-keys.mjs", "keyless-zkir-bundle.mjs", "proof-circuit-names.mjs"]) {
+    await copyFile(new URL(`../contracts/trust-registry/scripts/${name}`, import.meta.url), join(scripts, name));
+  }
+  const bootstrap = () => spawnSync(process.execPath, [join(scripts, "bootstrap-keys.mjs"), "materialize",
+    paths.restored, paths.generator, manifestSha256], { encoding: "utf8" });
+  const result = bootstrap();
+  assert.equal(result.status, 0, result.stderr);
+  assert.equal(JSON.parse(result.stdout).circuitCount, 1);
+  assert.equal(await readFile(join(paths.restored, "keys/demoCircuit.verifier"), "utf8"), "sample-zkir\n");
+  assert.ok(!(await readdir(join(managed, "trust-registry"))).includes("keys"));
+  assert.match(bootstrap().stderr, /Output already exists/u);
 });
 
 const lightJs = "export const expectedVk = {};\n";

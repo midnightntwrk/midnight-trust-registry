@@ -7,7 +7,9 @@ on:
       - ".github/workflows/prepare-keyless-release.yaml"
       - "scripts/prepare-keyless-reference.mjs"
       - "scripts/keyless-zkir-bundle.mjs"
-      - "contracts/trust-registry/src/proof-keys.ts"
+      - "contracts/trust-registry/scripts/**"
+      - "scripts/download-keyless-npm-artifact.sh"
+      - "scripts/check-keyless-npm-archive-list.mjs"
       - "contracts/trust-registry/package.json"
       - "scripts/download-keyless-release-reference.sh"
       - "scripts/package-contents-policy.test.mjs"
@@ -30,11 +32,18 @@ jobs:
     runs-on: ${{ vars.TR_LINUX_X64_HEAVY_RUNNER || 'ubuntu-24.04' }}
     timeout-minutes: 30
     steps:
+      - name: Require GitHub-hosted runner
+        if: runner.environment != 'github-hosted'
+        run: exit 1
+
       - name: Checkout source
         uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
         with:
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
           persist-credentials: false
+
+      - name: Verify Linux x64 runner image
+        run: bash scripts/check-heavy-runner.sh
 
       - name: Enable Corepack
         run: corepack enable
@@ -53,9 +62,6 @@ jobs:
       - name: Read checked-in Compact version
         id: compact-version
         run: node scripts/check-compact-version.mjs --github-output
-
-      - name: Verify Linux x64 runner image
-        run: bash scripts/check-heavy-runner.sh
 
       - name: Restore pinned Compact installation
         id: compact-cache
