@@ -107,7 +107,7 @@
     "refresh:identity-dependencies": "node scripts/refresh-identity-dependencies.mjs"
   },
   "dependencies": {
-    "@midnight-ntwrk/compact-runtime": "0.21.0",
+    "@midnight-ntwrk/compact-runtime": "0.22.0",
     "@midnightntwrk/credential-compact": "1.0.0",
     "@midnightntwrk/credential-did-midnight": "1.0.0",
     "@midnightntwrk/midnight-did": "1.0.0",
@@ -118,13 +118,13 @@
     "@midnightntwrk/onchain-runtime-v4": "4.0.2"
   },
   "devDependencies": {
-    "@axe-core/playwright": "4.14.0",
+    "@axe-core/playwright": "4.14.1",
     "@eslint/js": "^9.29.0",
-    "@midnightntwrk/midnight-js-http-client-proof-provider": "5.0.1",
-    "@midnightntwrk/midnight-js-indexer-public-data-provider": "5.0.1",
-    "@midnightntwrk/midnight-js-node-zk-config-provider": "5.0.1",
-    "@midnightntwrk/midnight-js-protocol": "5.0.1",
-    "@midnightntwrk/testkit-js": "5.0.1",
+    "@midnightntwrk/midnight-js-http-client-proof-provider": "5.0.3",
+    "@midnightntwrk/midnight-js-indexer-public-data-provider": "5.0.3",
+    "@midnightntwrk/midnight-js-node-zk-config-provider": "5.0.3",
+    "@midnightntwrk/midnight-js-protocol": "5.0.3",
+    "@midnightntwrk/testkit-js": "5.0.3",
     "@midnightntwrk/trust-registry-admin-console": "workspace:*",
     "@midnightntwrk/trust-registry-api": "workspace:*",
     "@midnightntwrk/trust-registry-applicant-portal": "workspace:*",

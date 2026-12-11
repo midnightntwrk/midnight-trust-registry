@@ -57,7 +57,7 @@
     "test:light": "pnpm run test"
   },
   "dependencies": {
-    "@midnight-ntwrk/compact-runtime": "0.21.0",
+    "@midnight-ntwrk/compact-runtime": "0.22.0",
     "@midnightntwrk/midnight-did": "1.0.0",
     "@midnightntwrk/trust-registry-contract": "workspace:0.1.0-rc4",
     "@midnightntwrk/trust-registry-domain": "workspace:0.1.0-rc4"
