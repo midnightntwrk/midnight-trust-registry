@@ -87,7 +87,7 @@
     "test:light": "pnpm run test"
   },
   "dependencies": {
-    "@midnight-ntwrk/compact-runtime": "0.21.0",
+    "@midnight-ntwrk/compact-runtime": "0.22.0",
     "@midnightntwrk/midnight-did-jubjub-schnorr": "1.0.0"
   },
   "files": [

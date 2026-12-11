@@ -54,7 +54,7 @@
     "integration:light": "pnpm run integration"
   },
   "dependencies": {
-    "@midnight-ntwrk/compact-runtime": "0.21.0",
+    "@midnight-ntwrk/compact-runtime": "0.22.0",
     "@midnightntwrk/midnight-did": "1.0.0",
     "@midnightntwrk/midnight-did-domain": "1.0.0",
     "@midnightntwrk/midnight-did-jubjub-schnorr": "1.0.0",
@@ -67,6 +67,6 @@
     "zod": "^4.6.6"
   },
   "devDependencies": {
-    "@midnightntwrk/midnight-js-contracts": "5.0.1"
+    "@midnightntwrk/midnight-js-contracts": "5.0.3"
   }
 }

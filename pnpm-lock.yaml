@@ -34,8 +34,8 @@ importers:
   .:
     dependencies:
       '@midnight-ntwrk/compact-runtime':
-        specifier: 0.21.0
-        version: 0.21.0
+        specifier: 0.22.0
+        version: 0.22.0
       '@midnightntwrk/credential-compact':
         specifier: 1.0.0
         version: 1.0.0
@@ -62,26 +62,26 @@ importers:
         version: 4.0.2
     devDependencies:
       '@axe-core/playwright':
-        specifier: 4.14.0
-        version: 4.14.0(playwright-core@1.65.1)
+        specifier: 4.14.1
+        version: 4.14.1(playwright-core@1.65.1)
       '@eslint/js':
         specifier: ^9.29.0
         version: 9.39.5
       '@midnightntwrk/midnight-js-http-client-proof-provider':
-        specifier: 5.0.1
-        version: 5.0.1
+        specifier: 5.0.3
+        version: 5.0.3
       '@midnightntwrk/midnight-js-indexer-public-data-provider':
-        specifier: 5.0.1
-        version: 5.0.1
+        specifier: 5.0.3
+        version: 5.0.3
       '@midnightntwrk/midnight-js-node-zk-config-provider':
-        specifier: 5.0.1
-        version: 5.0.1
+        specifier: 5.0.3
+        version: 5.0.3
       '@midnightntwrk/midnight-js-protocol':
-        specifier: 5.0.1
-        version: 5.0.1
+        specifier: 5.0.3
+        version: 5.0.3
       '@midnightntwrk/testkit-js':
-        specifier: 5.0.1
-        version: 5.0.1(@effect/platform@0.97.2(effect@3.22.3))(tar-stream@3.2.2)
+        specifier: 5.0.3
+        version: 5.0.3(@effect/platform@0.97.2(effect@3.22.3))(tar-stream@3.2.2)
       '@midnightntwrk/trust-registry-admin-console':
         specifier: workspace:*
         version: link:packages/trust-registry-admin-console
@@ -193,8 +193,8 @@ importers:
   contracts/trust-registry:
     dependencies:
       '@midnight-ntwrk/compact-runtime':
-        specifier: 0.21.0
-        version: 0.21.0
+        specifier: 0.22.0
+        version: 0.22.0
       '@midnightntwrk/midnight-did-jubjub-schnorr':
         specifier: 1.0.0
         version: 1.0.0
@@ -206,7 +206,7 @@ importers:
         version: 11.17.2
       vitepress:
         specifier: ^1.6.4
-        version: 1.6.4(@algolia/client-search@5.60.0)(@types/node@26.6.6)(axios@1.20.0)(postcss@8.5.33)(search-insights@2.17.3)(typescript@5.9.3)(yaml@2.9.1)
+        version: 1.6.4(@algolia/client-search@5.60.0)(@types/node@26.6.6)(axios@1.22.0)(postcss@8.5.33)(search-insights@2.17.3)(typescript@5.9.3)(yaml@2.9.1)
       vue:
         specifier: ^3.5.44
         version: 3.5.46(typescript@5.9.3)
@@ -227,8 +227,8 @@ importers:
   packages/trust-registry-api:
     dependencies:
       '@midnight-ntwrk/compact-runtime':
-        specifier: 0.21.0
-        version: 0.21.0
+        specifier: 0.22.0
+        version: 0.22.0
       '@midnightntwrk/midnight-did':
         specifier: 1.0.0
         version: 1.0.0
@@ -261,8 +261,8 @@ importers:
         version: 4.6.7
     devDependencies:
       '@midnightntwrk/midnight-js-contracts':
-        specifier: 5.0.1
-        version: 5.0.1
+        specifier: 5.0.3
+        version: 5.0.3
 
   packages/trust-registry-applicant-portal:
     dependencies:
@@ -298,8 +298,8 @@ importers:
   packages/trust-registry-client:
     dependencies:
       '@midnight-ntwrk/compact-runtime':
-        specifier: 0.21.0
-        version: 0.21.0
+        specifier: 0.22.0
+        version: 0.22.0
       '@midnightntwrk/midnight-did':
         specifier: 1.0.0
         version: 1.0.0
@@ -346,17 +346,17 @@ importers:
         specifier: 1.0.0
         version: 1.0.0
       '@midnightntwrk/midnight-js-contracts':
-        specifier: 5.0.1
-        version: 5.0.1
+        specifier: 5.0.3
+        version: 5.0.3
       '@midnightntwrk/midnight-js-indexer-public-data-provider':
-        specifier: 5.0.1
-        version: 5.0.1
+        specifier: 5.0.3
+        version: 5.0.3
       '@midnightntwrk/midnight-js-protocol':
-        specifier: 5.0.1
-        version: 5.0.1
+        specifier: 5.0.3
+        version: 5.0.3
       '@midnightntwrk/midnight-js-types':
-        specifier: 5.0.1
-        version: 5.0.1
+        specifier: 5.0.3
+        version: 5.0.3
       '@midnightntwrk/trust-registry-client':
         specifier: workspace:0.1.0-rc4
         version: link:../trust-registry-client
@@ -374,8 +374,8 @@ importers:
         version: 4.6.7
     devDependencies:
       '@midnight-ntwrk/compact-runtime':
-        specifier: 0.21.0
-        version: 0.21.0
+        specifier: 0.22.0
+        version: 0.22.0
 
 packages:
 
@@ -458,8 +458,8 @@ packages:
   '@antfu/install-pkg@2.1.0':
     resolution: {integrity: sha512-sdg9NxU3zR4Mnawfbc/x6GB5Wf17WYud5qOuEuxXjaKpYpMkISSJEjItGebXJ2bQ4DIcly4NYH23mtkGJjvKUw==}
 
-  '@apollo/client@4.3.3':
-    resolution: {integrity: sha512-wMfOUaFKLgNsu0OMCg50gfhEHTV9/GyO7DxQvut7iSBUoePy0kvll3oWeY8KVPRfnVhYEzcwPJ/Jwz4uSe3fQA==}
+  '@apollo/client@4.3.9':
+    resolution: {integrity: sha512-frItgRgkvKsnoxU+U8aaiZgDw3VNIlkVuGZRfcZ3Qm0pxcmWuTYNWvZhRjoe9HZC0r5pEtHyo2OILHydRqwGzQ==}
     peerDependencies:
       graphql: ^16.0.0 || ^17.0.0
       graphql-ws: ^5.5.5 || ^6.0.3
@@ -477,8 +477,8 @@ packages:
       subscriptions-transport-ws:
         optional: true
 
-  '@axe-core/playwright@4.14.0':
-    resolution: {integrity: sha512-SGUhG5PIHd2eMdpgBF2PyQLOhX+qyDR2PT4cmoS4Qk2ak+jX/rrSvst9l0PGv5WTHolKpUMvVmoHpr4cZgf1RQ==}
+  '@axe-core/playwright@4.14.1':
+    resolution: {integrity: sha512-cSN1ijrWLnlOof22sPN4RtWGSoPpt7GzOVyOKomyhnPsy1fPNoRdBiJAUziuCRs8KoK50kKufiMUFt7itAuwOg==}
     engines: {node: '>=22.12.0'}
     peerDependencies:
       playwright-core: '>= 1.0.0'
@@ -956,6 +956,7 @@ packages:
 
   '@midnight-ntwrk/compact-js@3.0.2':
     resolution: {integrity: sha512-QBngS83B/pg4qfh+AHMuQB8S7SFBvcTtCTPSvs9PsUngDT/LTv+BrVer9SR9F9k/bNd1IiXdrohdg0KHP4+kZg==}
+    deprecated: Moved to @midnightntwrk/compact-js. Install @midnightntwrk/compact-js instead; this package gets no further releases.
 
   '@midnight-ntwrk/compact-runtime@0.16.0':
     resolution: {integrity: sha512-UR8+MI5zol+gkne17ZZru8xmZNf11xMgQJkiLT9KWsF+QD8Wuz1WONaqQLL0RAZ2aN2XlRsBFd0ViKDVh8prFw==}
@@ -963,14 +964,15 @@ packages:
   '@midnight-ntwrk/compact-runtime@0.21.0':
     resolution: {integrity: sha512-M0tAjLul3nUhdAz8ZLV7BrNGR59Rg2l05pMOBwywPKlyJGqxsVhwB6+mpXXb6hnsgIJlwNQoezqLmaqnFM4S0g==}
 
-  '@midnight-ntwrk/onchain-runtime-v3@3.0.0':
-    resolution: {integrity: sha512-HbFbUOsvgpEFy1OT0Ni2LMFk4jnMQS1em+H+Mof/B3DpnNKl0Lkx5QiulKOc6pyU4KPEagOqx4fYNyVXFwgZ7g==}
+  '@midnight-ntwrk/compact-runtime@0.22.0':
+    resolution: {integrity: sha512-U8Sz0pPIAwzvslgYRp/u5oBemtsE1yp4YZVr0onIqKRFp9EuBD6CkTFmzf5JtFK7f8yM94pKRkuL3/kCx6NRDg==}
 
   '@midnight-ntwrk/onchain-runtime-v3@3.1.2':
     resolution: {integrity: sha512-BQjmK6yVbHnRt9/l013ek3doLbmjaP08fbwSsphhIbEKIhaUZ5eW7oj8mc7DFDU7qtK35oLNr9GaiujHMXKZvQ==}
 
   '@midnight-ntwrk/platform-js@3.0.0':
     resolution: {integrity: sha512-cAOpmWURUELDKmcNf8/mZjDtxkqg6ShjV6v0KY7mmwMWkieDEERq/TRmK5cMJgUqMi6nCWjwLZqOmPB07B8Y4A==}
+    deprecated: Moved to @midnightntwrk/platform-js. Install @midnightntwrk/platform-js instead; this package gets no further releases.
 
   '@midnightntwrk/credential-compact@1.0.0':
     resolution: {integrity: sha512-mxOTDmRI4Eac1PsdpUjizlInWf1oW8eqy3zRYureYG4qgxfZHqhSOiN8k6VB3KkqwUEdxFSF6eAmO0iJBXAF2Q==}
@@ -1005,51 +1007,48 @@ packages:
     resolution: {integrity: sha512-q9rshF1N3Q2+wCIC+GgHEOdbjkHUAsg3odW+7f10grL5XSRRbshqCumxVRgc1tlbNzEdHUb5GTAhqkL9UQNHmA==}
     engines: {node: '>=24', pnpm: '>=10'}
 
-  '@midnightntwrk/midnight-js-compact@5.0.1':
-    resolution: {integrity: sha512-JSmI3r64MGv63wgHTeAP1Ntc8Nxlw3ghs9qB5kPwmKcToaKTrXkr5XGACPGFYG6FlcXT4mxsrhdRKAgeEZVMag==}
+  '@midnightntwrk/midnight-js-compact@5.0.3':
+    resolution: {integrity: sha512-v7giUZ1mLVmPyy1qHRIjFKaJBt1rdMMXPtygZiJJGWUJutk0lyhw4SY5c/MqUlmhTqK0pX+JH1Ts4hkfmOWspQ==}
     engines: {node: '>=22.12'}
     hasBin: true
 
-  '@midnightntwrk/midnight-js-contracts@5.0.1':
-    resolution: {integrity: sha512-+gEHM+NGu6ICy0KXm2byx0h7mW5CPclUzudBA4aXFTXPRzjJYgUwl4r8FFv805elbjDvTRo2MnF4j1shSL+ocw==}
+  '@midnightntwrk/midnight-js-contracts@5.0.3':
+    resolution: {integrity: sha512-OSo1Tzo/FkjfmQKMqxVAhwjiLZUF2C8h/CWeMZ8OSs0nVSMQmOvDkyloRk68G+4d1zt18ZejnzzWo4wEwUPz1A==}
     engines: {node: '>=22.12'}
 
-  '@midnightntwrk/midnight-js-http-client-proof-provider@5.0.1':
-    resolution: {integrity: sha512-bHg5i+HC1EdlSxW41oFkLkwW8MqDTrfMhqSWJM0w9MtxcsHKFA/Y8TkDqpxc0FPtpibTY65S0Chry7TGYH9DjQ==}
+  '@midnightntwrk/midnight-js-http-client-proof-provider@5.0.3':
+    resolution: {integrity: sha512-omAXq+/9XekqfiRw1qm/mvv2+HqHFB3DhEmeDiWZimHUQgkUhBspGvPS2gfa/yohlpzbJSWnH4ace/FmurqTuA==}
     engines: {node: '>=22.12'}
 
-  '@midnightntwrk/midnight-js-indexer-public-data-provider@5.0.1':
-    resolution: {integrity: sha512-AzsqCcNAQ1VmNQ8GSonfN9HCP8WDiSriGwBHUY934hQvajUICUpgvQen307+WlTsrVBG+AFAprMBu4lxkAicEA==}
+  '@midnightntwrk/midnight-js-indexer-public-data-provider@5.0.3':
+    resolution: {integrity: sha512-ra+J8nuSdCps/o4posONY/7zFOYr0jldqU/9nyWjEyJCtd/XJfeLNblVBT7QUgZC4PecsATkrZMWh1oF2z/5Jg==}
     engines: {node: '>=22.12'}
 
-  '@midnightntwrk/midnight-js-level-private-state-provider@5.0.1':
-    resolution: {integrity: sha512-erHxs+gVOInA2dQSJCTKpq+/fu84x7iky75cwEDNKS7Gp285On3LHrT8zLgWbRsggd3icxcOqa9gOBx4spAhLA==}
+  '@midnightntwrk/midnight-js-level-private-state-provider@5.0.3':
+    resolution: {integrity: sha512-XuIwSDSl1UNmcqdtJKxCgBUMqBxHJNstaTPDFEgQLTtQUZnR8/7MhlzBEL264LihzQthdmrZP/RmcJGcHj6YpA==}
     engines: {node: '>=22.12'}
 
-  '@midnightntwrk/midnight-js-node-zk-config-provider@5.0.1':
-    resolution: {integrity: sha512-fkiAfVuPxQ2OufANdub0xNpycHTmFdxVbU+6hAa2jhFSQg3nQRqix30HR7Ij0v+QYmHVgH/5/YSehrGKwUUbPg==}
+  '@midnightntwrk/midnight-js-node-zk-config-provider@5.0.3':
+    resolution: {integrity: sha512-5L3Bph3cZtGbWlYlagOexKqvyz8TPsOjOUfKbvwYgdsQVXcTeP8fqTWc4+vhU2jlHtOU4y4tTnmE5aHN6kndBA==}
     engines: {node: '>=22.12'}
 
-  '@midnightntwrk/midnight-js-protocol@5.0.1':
-    resolution: {integrity: sha512-IebO+/LtBwnzPbYI5YAqOVUzjZ6UrF9C5NxE5CQJcFIit84V5jprqtXHxN6rB8YYcwjRao6Y7mms4dnHx6xxuA==}
+  '@midnightntwrk/midnight-js-protocol@5.0.3':
+    resolution: {integrity: sha512-+N5g98LB3cVavGuwzIBTPBONeqBcsLCDH6VM/cvvT6KivlQPaKBDUzA3bhClNv1bh4C1kCo7U6F3ZMyqO41FnQ==}
     engines: {node: '>=22.12'}
 
-  '@midnightntwrk/midnight-js-types@5.0.1':
-    resolution: {integrity: sha512-S2ELGn7Ep1EFyBmrz0kpCeqjI7H6886yDW5qw2QQWEd3AD7dEf7Mb9TLamoHn+ouhZq/o31yAsoP+qrsZBNPlA==}
+  '@midnightntwrk/midnight-js-types@5.0.3':
+    resolution: {integrity: sha512-R/HNf5BJ6/dhLADasMDywOXTdI4OH6IktB9XPRav/i2K7IlNp7+rshO9wWaLa/bilGwgEZiP4BgglLgDl1HXsQ==}
     engines: {node: '>=22.12'}
 
-  '@midnightntwrk/midnight-js-utils@5.0.1':
-    resolution: {integrity: sha512-70ZobRfUpbFxIJ0WXEoBzvyMsvgivE4YcRA1jkGv0jPjZMAGbvBiS954+tsB9Rn1c22xErbf7oHSl0tJv6JtcQ==}
+  '@midnightntwrk/midnight-js-utils@5.0.3':
+    resolution: {integrity: sha512-cYL4cDk6tV3oBRGlIezYkvH2mjVTX0eS4MATjoy1y/hlYFUHs12SdUejr4Tkqj/MZbBGWGLqcHit+UPkAXFCcw==}
     engines: {node: '>=22.12'}
-
-  '@midnightntwrk/onchain-runtime-v4@4.0.1':
-    resolution: {integrity: sha512-drKRjU8FfrjXFuQXnTvoTwy2/MqBOUDKmJ2mJApcjHTfy4Og/OvYJ0pWm5+aJ7rhAFVyWn9yrIuz6zJPyAa0RQ==}
 
   '@midnightntwrk/onchain-runtime-v4@4.0.2':
     resolution: {integrity: sha512-Y5IcEZjr3LvQbQSGaiZsaVjGtHSLWS5rF9HsYZnjKDmbPxmW3XzjvHrHOkKxVKLmNohb8NPUrFTx1USwsE7jWw==}
 
-  '@midnightntwrk/testkit-js@5.0.1':
-    resolution: {integrity: sha512-MR6hXo1x1px6DCPMsCXDNtUeTNJEzClx+68E/PfSJ1RfmZQRgw6ToURowuO45B/DQGxG9TghoIwcdo4zoRdN1g==}
+  '@midnightntwrk/testkit-js@5.0.3':
+    resolution: {integrity: sha512-LGFt0YIh/cS3qcWEVh6cKRfudbwm1CtTD1uOZd/w1JgRBAASq1U8MGkkRkrqmFjW7fC6hrhtl1ufEcOienFFaw==}
     engines: {node: '>=22.12'}
 
   '@midnightntwrk/wallet-sdk-abstractions@3.0.0':
@@ -2063,12 +2062,12 @@ packages:
     resolution: {integrity: sha512-kNOjDqAh7px0XWNI+4QbzoiR/nTkHAWNud2uvnJquD1/x5a7EQZMJT0AczqK0Qn67oY/TTQ1LbUKajZpp3I9tQ==}
     engines: {node: '>=8.0.0'}
 
-  axe-core@4.14.0:
-    resolution: {integrity: sha512-9WTZxEjsZ7b13TH8JPmbV2z8CHbl80/2hm3XPEG4JgNdQLK81IBRXmSxHfMAOkSqQeRxT/0dwNDz2GOm3zzpcQ==}
+  axe-core@4.14.1:
+    resolution: {integrity: sha512-FHfa+lmNjQZfJz1q8wKqIDwC6DExcHt/pkjNQb09a3NPjCKg2rhu5qb2S4r76ASyFNNtuFooJpZe37OgudVGtQ==}
     engines: {node: '>=4'}
 
-  axios@1.20.0:
-    resolution: {integrity: sha512-r8aOh8j9cGKpgQAqpzrUHnSIc6a59Y3Xf/cv8sy1DrHCkZHzQGEuoq1tARk6qSyDdtQGSDgpb9kFlruzPvrgwg==}
+  axios@1.22.0:
+    resolution: {integrity: sha512-lVasoE0YvI6ep7jo1dAsukB7lV6VO7uqQZv03ylIc4g7Y2Vamnl0Fim+EBPgp24gUPgqbDXRAMvynAW4KK119g==}
 
   b4a@1.9.0:
     resolution: {integrity: sha512-dpfcF9fDNR6++cthXR67iyhgqWy9CBouAvIWhIntzBG6cvK/cnIPiZQjBwi/ZqjjBEDGfoNDtmB0kTjroOJ3pQ==}
@@ -2653,9 +2652,6 @@ packages:
     resolution: {integrity: sha512-7yAQpD2UMJzLi1Dqv7qFYnPbaPx7ZfFK6PiIxQ4PfkGPyNyl2Ugx+a/umUonmKqjhM4DnfbMvdX6otXq83soQQ==}
     engines: {node: ^12.20 || >= 14.13}
 
-  fetch-retry@6.0.0:
-    resolution: {integrity: sha512-BUFj1aMubgib37I3v4q78fYo63Po7t4HUPTpQ6/QE6yK6cIQrP+W43FYToeTEyg5m2Y7eFUtijUuAv/PDlWuag==}
-
   fflate@0.8.3:
     resolution: {integrity: sha512-tbZNuJrLwGUp3zshBtdy4W+ORxZuIh8a5ilyIEQDC5rY1f3U20JMry0Ll3WBzU58EZKsEuJFXhb5gwv8CsPvgA==}
 
@@ -2757,6 +2753,22 @@ packages:
 
   graphql-ws@6.4.1:
     resolution: {integrity: sha512-a3MzY5u+tCHHwuyimzxMAHZQ6TY7bOpkQURtKXE5kKIkBdsZ2axlb7sLzMpzGFO4guhws9FyMVB1onyX58pO4w==}
+    engines: {node: '>=20'}
+    peerDependencies:
+      '@fastify/websocket': ^10 || ^11
+      crossws: ~0.3 || ~0.4
+      graphql: ^15.10.1 || ^16 || ^17
+      ws: 8.23.0
+    peerDependenciesMeta:
+      '@fastify/websocket':
+        optional: true
+      crossws:
+        optional: true
+      ws:
+        optional: true
+
+  graphql-ws@6.4.3:
+    resolution: {integrity: sha512-wdnv6+iQF0U3rPeaoCALqyFHLE7zansTAqBnsrbwyzgj/Iu0kaglAsA8k3nGDHu9AmeGOQI3uH6C+ojz3DO9AA==}
     engines: {node: '>=20'}
     peerDependencies:
       '@fastify/websocket': ^10 || ^11
@@ -3108,10 +3120,6 @@ packages:
     resolution: {integrity: sha512-6eZs5Ls3WtCisHWp9S2GUy8dqkpGi4BVSz3GaqiE6ezub0512ESztXUwUB6C6IKbQkY2Pnb/mD4WYojCRwcwLA==}
     engines: {node: '>=0.10.0'}
 
-  object-inspect@1.13.4:
-    resolution: {integrity: sha512-W67iLl4J2EXEGTbfeHCffrjDfitvLANg0UlX3wFUUSTx92KXRFegMHUVgSqE+wvhAbi4WqjGg9czysTV2Epbew==}
-    engines: {node: '>= 0.4'}
-
   object-inspect@1.14.0:
     resolution: {integrity: sha512-IVgHNlp/jwQX271+Xzoq9LZNTWXxZK+cEOrGBOBxXNbn7fapnZ+Ts6TVMgNOuAezwG2wdtnMX97tTPK6VEnuOQ==}
     engines: {node: '>= 0.4'}
@@ -3257,10 +3265,6 @@ packages:
   protobufjs@7.6.6:
     resolution: {integrity: sha512-dYDWdjSl5RNb7SgPxGQcRU+GtvP7s2fpkrY0r432PcOIaZ0/rBcxEZnQN67iJhFuQiVw754JDoPruPCNdGsbjg==}
     engines: {node: '>=12.0.0'}
-
-  proxy-from-env@2.1.0:
-    resolution: {integrity: sha512-cJ+oHTW1VAEa8cJslgmUZrc+sjRKgAKl3Zyse6+PV38hZe/V6Z14TbCuXcan9F9ghlz4QrFr2c92TNF82UkYHA==}
-    engines: {node: '>=10'}
 
   pump@3.0.4:
     resolution: {integrity: sha512-VS7sjc6KR7e1ukRFhQSY5LM2uBWAUPiOPa/A3mkKmiMwSmRFUITt0xuj+/lesgnCv+dPIEYlkzrcyXgquIHMcA==}
@@ -3935,7 +3939,7 @@ snapshots:
       package-manager-detector: 1.9.0
       tinyexec: 1.3.1
 
-  '@apollo/client@4.3.3(graphql-ws@6.4.1(graphql@17.1.0)(ws@8.23.0))(graphql@17.1.0)(rxjs@7.8.2)':
+  '@apollo/client@4.3.9(graphql-ws@6.4.3(graphql@17.1.0)(ws@8.23.0))(graphql@17.1.0)(rxjs@7.8.2)':
     dependencies:
       '@graphql-typed-document-node/core': 3.2.0(graphql@17.1.0)
       '@wry/caches': 1.0.1
@@ -3947,11 +3951,11 @@ snapshots:
       rxjs: 7.8.2
       tslib: 2.8.1
     optionalDependencies:
-      graphql-ws: 6.4.1(graphql@17.1.0)(ws@8.23.0)
+      graphql-ws: 6.4.3(graphql@17.1.0)(ws@8.23.0)
 
-  '@axe-core/playwright@4.14.0(playwright-core@1.65.1)':
+  '@axe-core/playwright@4.14.1(playwright-core@1.65.1)':
     dependencies:
-      axe-core: 4.14.0
+      axe-core: 4.14.1
       playwright-core: 1.65.1
 
   '@babel/helper-string-parser@7.29.15': {}
@@ -4297,13 +4301,19 @@ snapshots:
 
   '@midnight-ntwrk/compact-runtime@0.21.0':
     dependencies:
-      '@midnightntwrk/onchain-runtime-v4': 4.0.1
+      '@midnightntwrk/onchain-runtime-v4': 4.0.2
       '@noble/curves': 2.4.0
       '@noble/hashes': 2.4.0
       '@types/object-inspect': 1.13.0
-      object-inspect: 1.13.4
+      object-inspect: 1.14.0
 
-  '@midnight-ntwrk/onchain-runtime-v3@3.0.0': {}
+  '@midnight-ntwrk/compact-runtime@0.22.0':
+    dependencies:
+      '@midnightntwrk/onchain-runtime-v4': 4.0.2
+      '@noble/curves': 2.4.0
+      '@noble/hashes': 2.4.0
+      '@types/object-inspect': 1.13.0
+      object-inspect: 1.14.0
 
   '@midnight-ntwrk/onchain-runtime-v3@3.1.2': {}
 
@@ -4356,38 +4366,37 @@ snapshots:
       '@midnightntwrk/midnight-did-jubjub-schnorr': 1.0.0
       zod: 4.6.7
 
-  '@midnightntwrk/midnight-js-compact@5.0.1':
+  '@midnightntwrk/midnight-js-compact@5.0.3':
     dependencies:
-      '@midnightntwrk/midnight-js-utils': 5.0.1
+      '@midnightntwrk/midnight-js-utils': 5.0.3
 
-  '@midnightntwrk/midnight-js-contracts@5.0.1':
+  '@midnightntwrk/midnight-js-contracts@5.0.3':
     dependencies:
-      '@midnightntwrk/midnight-js-protocol': 5.0.1
-      '@midnightntwrk/midnight-js-types': 5.0.1
-      '@midnightntwrk/midnight-js-utils': 5.0.1
+      '@midnightntwrk/midnight-js-protocol': 5.0.3
+      '@midnightntwrk/midnight-js-types': 5.0.3
+      '@midnightntwrk/midnight-js-utils': 5.0.3
       effect: 3.22.3
 
-  '@midnightntwrk/midnight-js-http-client-proof-provider@5.0.1':
+  '@midnightntwrk/midnight-js-http-client-proof-provider@5.0.3':
     dependencies:
-      '@midnightntwrk/midnight-js-protocol': 5.0.1
-      '@midnightntwrk/midnight-js-types': 5.0.1
-      '@midnightntwrk/midnight-js-utils': 5.0.1
+      '@midnightntwrk/midnight-js-protocol': 5.0.3
+      '@midnightntwrk/midnight-js-types': 5.0.3
+      '@midnightntwrk/midnight-js-utils': 5.0.3
       cross-fetch: 4.1.0
-      fetch-retry: 6.0.0
     transitivePeerDependencies:
       - encoding
 
-  '@midnightntwrk/midnight-js-indexer-public-data-provider@5.0.1':
+  '@midnightntwrk/midnight-js-indexer-public-data-provider@5.0.3':
     dependencies:
-      '@apollo/client': 4.3.3(graphql-ws@6.4.1(graphql@17.1.0)(ws@8.23.0))(graphql@17.1.0)(rxjs@7.8.2)
+      '@apollo/client': 4.3.9(graphql-ws@6.4.3(graphql@17.1.0)(ws@8.23.0))(graphql@17.1.0)(rxjs@7.8.2)
       '@graphql-typed-document-node/core': 3.2.0(graphql@17.1.0)
-      '@midnightntwrk/midnight-js-protocol': 5.0.1
-      '@midnightntwrk/midnight-js-types': 5.0.1
-      '@midnightntwrk/midnight-js-utils': 5.0.1
+      '@midnightntwrk/midnight-js-protocol': 5.0.3
+      '@midnightntwrk/midnight-js-types': 5.0.3
+      '@midnightntwrk/midnight-js-utils': 5.0.3
       buffer: 6.0.3
       cross-fetch: 4.1.0
       graphql: 17.1.0
-      graphql-ws: 6.4.1(graphql@17.1.0)(ws@8.23.0)
+      graphql-ws: 6.4.3(graphql@17.1.0)(ws@8.23.0)
       isomorphic-ws: 5.0.0(ws@8.23.0)
       rxjs: 7.8.2
       ws: 8.23.0
@@ -4401,11 +4410,11 @@ snapshots:
       - subscriptions-transport-ws
       - utf-8-validate
 
-  '@midnightntwrk/midnight-js-level-private-state-provider@5.0.1':
+  '@midnightntwrk/midnight-js-level-private-state-provider@5.0.3':
     dependencies:
-      '@midnightntwrk/midnight-js-protocol': 5.0.1
-      '@midnightntwrk/midnight-js-types': 5.0.1
-      '@midnightntwrk/midnight-js-utils': 5.0.1
+      '@midnightntwrk/midnight-js-protocol': 5.0.3
+      '@midnightntwrk/midnight-js-types': 5.0.3
+      '@midnightntwrk/midnight-js-utils': 5.0.3
       '@noble/ciphers': 2.4.0
       '@noble/hashes': 2.4.0
       abstract-level: 3.1.1
@@ -4413,17 +4422,17 @@ snapshots:
       level: 10.0.0
       superjson: 2.2.6
 
-  '@midnightntwrk/midnight-js-node-zk-config-provider@5.0.1':
+  '@midnightntwrk/midnight-js-node-zk-config-provider@5.0.3':
     dependencies:
-      '@midnightntwrk/midnight-js-protocol': 5.0.1
-      '@midnightntwrk/midnight-js-types': 5.0.1
-      '@midnightntwrk/midnight-js-utils': 5.0.1
+      '@midnightntwrk/midnight-js-protocol': 5.0.3
+      '@midnightntwrk/midnight-js-types': 5.0.3
+      '@midnightntwrk/midnight-js-utils': 5.0.3
 
-  '@midnightntwrk/midnight-js-protocol@5.0.1':
+  '@midnightntwrk/midnight-js-protocol@5.0.3':
     dependencies:
       '@midnight-ntwrk/compact-js': 3.0.2
       '@midnight-ntwrk/compact-runtime': 0.21.0
-      '@midnight-ntwrk/onchain-runtime-v3': 3.0.0
+      '@midnight-ntwrk/onchain-runtime-v3': 3.1.2
       '@midnight-ntwrk/platform-js': 3.0.0
       '@midnightntwrk/ledger-v8': 8.1.3
       '@midnightntwrk/ledger-v9': 1.0.2
@@ -4431,41 +4440,39 @@ snapshots:
       compact-runtime-ledger8: '@midnight-ntwrk/compact-runtime@0.16.0'
       effect: 3.22.3
 
-  '@midnightntwrk/midnight-js-types@5.0.1':
+  '@midnightntwrk/midnight-js-types@5.0.3':
     dependencies:
-      '@midnightntwrk/midnight-js-protocol': 5.0.1
+      '@midnightntwrk/midnight-js-protocol': 5.0.3
       effect: 3.22.3
       pino: 10.4.0
       rxjs: 7.8.2
 
-  '@midnightntwrk/midnight-js-utils@5.0.1':
+  '@midnightntwrk/midnight-js-utils@5.0.3':
     dependencies:
-      '@midnightntwrk/midnight-js-protocol': 5.0.1
-      '@midnightntwrk/midnight-js-types': 5.0.1
+      '@midnightntwrk/midnight-js-protocol': 5.0.3
+      '@midnightntwrk/midnight-js-types': 5.0.3
       '@midnightntwrk/wallet-sdk-address-format': 4.0.1
       '@noble/hashes': 2.4.0
 
-  '@midnightntwrk/onchain-runtime-v4@4.0.1': {}
-
   '@midnightntwrk/onchain-runtime-v4@4.0.2': {}
 
-  '@midnightntwrk/testkit-js@5.0.1(@effect/platform@0.97.2(effect@3.22.3))(tar-stream@3.2.2)':
+  '@midnightntwrk/testkit-js@5.0.3(@effect/platform@0.97.2(effect@3.22.3))(tar-stream@3.2.2)':
     dependencies:
       '@midnightntwrk/dapp-connector-api': 4.1.0
-      '@midnightntwrk/midnight-js-compact': 5.0.1
-      '@midnightntwrk/midnight-js-contracts': 5.0.1
-      '@midnightntwrk/midnight-js-http-client-proof-provider': 5.0.1
-      '@midnightntwrk/midnight-js-indexer-public-data-provider': 5.0.1
-      '@midnightntwrk/midnight-js-level-private-state-provider': 5.0.1
-      '@midnightntwrk/midnight-js-node-zk-config-provider': 5.0.1
-      '@midnightntwrk/midnight-js-protocol': 5.0.1
-      '@midnightntwrk/midnight-js-types': 5.0.1
-      '@midnightntwrk/midnight-js-utils': 5.0.1
+      '@midnightntwrk/midnight-js-compact': 5.0.3
+      '@midnightntwrk/midnight-js-contracts': 5.0.3
+      '@midnightntwrk/midnight-js-http-client-proof-provider': 5.0.3
+      '@midnightntwrk/midnight-js-indexer-public-data-provider': 5.0.3
+      '@midnightntwrk/midnight-js-level-private-state-provider': 5.0.3
+      '@midnightntwrk/midnight-js-node-zk-config-provider': 5.0.3
+      '@midnightntwrk/midnight-js-protocol': 5.0.3
+      '@midnightntwrk/midnight-js-types': 5.0.3
+      '@midnightntwrk/midnight-js-utils': 5.0.3
       '@midnightntwrk/wallet-sdk': 2.0.1(@effect/platform@0.97.2(effect@3.22.3))(tar-stream@3.2.2)(testcontainers@12.2.1)(ws@8.23.0)
       '@midnightntwrk/wallet-sdk-prover-client': 2.0.1
       '@midnightntwrk/zkir-v3': 3.2.1
       '@scure/bip39': 2.4.0
-      axios: 1.20.0
+      axios: 1.22.0
       buffer: 6.0.3
       cross-fetch: 4.1.0
       effect: 3.22.3
@@ -5727,13 +5734,13 @@ snapshots:
     transitivePeerDependencies:
       - typescript
 
-  '@vueuse/integrations@12.8.2(axios@1.20.0)(focus-trap@7.8.0)(typescript@5.9.3)':
+  '@vueuse/integrations@12.8.2(axios@1.22.0)(focus-trap@7.8.0)(typescript@5.9.3)':
     dependencies:
       '@vueuse/core': 12.8.2(typescript@5.9.3)
       '@vueuse/shared': 12.8.2(typescript@5.9.3)
       vue: 3.5.46(typescript@5.9.3)
     optionalDependencies:
-      axios: 1.20.0
+      axios: 1.22.0
       focus-trap: 7.8.0
     transitivePeerDependencies:
       - typescript
@@ -5857,14 +5864,13 @@ snapshots:
 
   atomic-sleep@1.0.0: {}
 
-  axe-core@4.14.0: {}
+  axe-core@4.14.1: {}
 
-  axios@1.20.0:
+  axios@1.22.0:
     dependencies:
       follow-redirects: 1.16.3
       form-data: 4.0.6
       https-proxy-agent: 5.0.1
-      proxy-from-env: 2.1.0
     transitivePeerDependencies:
       - debug
       - supports-color
@@ -6515,8 +6521,6 @@ snapshots:
       node-domexception: 1.0.0
       web-streams-polyfill: 3.3.3
 
-  fetch-retry@6.0.0: {}
-
   fflate@0.8.3: {}
 
   file-entry-cache@8.0.0:
@@ -6610,6 +6614,12 @@ snapshots:
       tslib: 2.8.1
 
   graphql-ws@6.4.1(graphql@17.1.0)(ws@8.23.0):
+    dependencies:
+      graphql: 17.1.0
+    optionalDependencies:
+      ws: 8.23.0
+
+  graphql-ws@6.4.3(graphql@17.1.0)(ws@8.23.0):
     dependencies:
       graphql: 17.1.0
     optionalDependencies:
@@ -6939,8 +6949,6 @@ snapshots:
 
   normalize-path@3.0.0: {}
 
-  object-inspect@1.13.4: {}
-
   object-inspect@1.14.0: {}
 
   obug@2.2.1: {}
@@ -7103,8 +7111,6 @@ snapshots:
       '@protobufjs/utf8': 1.1.2
       '@types/node': 24.19.2
       long: 5.3.2
-
-  proxy-from-env@2.1.0: {}
 
   pump@3.0.4:
     dependencies:
@@ -7546,7 +7552,7 @@ snapshots:
       fsevents: 2.3.3
       yaml: 2.9.1
 
-  vitepress@1.6.4(@algolia/client-search@5.60.0)(@types/node@26.6.6)(axios@1.20.0)(postcss@8.5.33)(search-insights@2.17.3)(typescript@5.9.3)(yaml@2.9.1):
+  vitepress@1.6.4(@algolia/client-search@5.60.0)(@types/node@26.6.6)(axios@1.22.0)(postcss@8.5.33)(search-insights@2.17.3)(typescript@5.9.3)(yaml@2.9.1):
     dependencies:
       '@docsearch/css': 3.8.2
       '@docsearch/js': 3.8.2(@algolia/client-search@5.60.0)(search-insights@2.17.3)
@@ -7559,7 +7565,7 @@ snapshots:
       '@vue/devtools-api': 7.7.10
       '@vue/shared': 3.5.44
       '@vueuse/core': 12.8.2(typescript@5.9.3)
-      '@vueuse/integrations': 12.8.2(axios@1.20.0)(focus-trap@7.8.0)(typescript@5.9.3)
+      '@vueuse/integrations': 12.8.2(axios@1.22.0)(focus-trap@7.8.0)(typescript@5.9.3)
       focus-trap: 7.8.0
       mark.js: 8.11.1
       minisearch: 7.2.0
