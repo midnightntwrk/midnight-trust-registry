@@ -14,6 +14,7 @@ on:
       - "scripts/download-keyless-release-reference.sh"
       - "scripts/package-contents-policy.test.mjs"
       - "scripts/keyless-npm-release.mjs"
+      - "scripts/pack-keyless-contract.mjs"
       - "scripts/smoke-packed-artifacts.mjs"
       - ".github/workflows/publish.yml"
   workflow_dispatch: {}

@@ -459,7 +459,10 @@ digest-pinned Linux reference. It does not restore proving-key shards. A clean
 consumer installs the packed tarballs, checks VC interoperability, and uses the
 packaged `trust-registry-bootstrap-keys verify` command to generate and check
 one governance write and one read circuit. Operators use its `materialize`
-command to bootstrap the complete key set before use. The artifact contains the tarballs, checksums,
+command to bootstrap the complete key set before use. The contract tarball
+embeds the verified manifest digest in `package.json`; consumers can read it
+with `trust-registry-bootstrap-keys manifest-sha256` after authenticating the
+npm package, even after the Prepare artifact expires. The artifact contains the tarballs, checksums,
 receipts, and the npm release manifest, but no prover or verifier keys. A
 changed Compact output or expired reference still requires a reviewed refresh.
 
