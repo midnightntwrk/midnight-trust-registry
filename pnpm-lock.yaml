@@ -65,7 +65,7 @@ importers:
         specifier: 4.14.0
         version: 4.14.0(playwright-core@1.65.1)
       '@eslint/js':
-        specifier: ^9.29.0
+        specifier: 9.39.5
         version: 9.39.5
       '@midnightntwrk/midnight-js-http-client-proof-provider':
         specifier: 5.0.1
@@ -116,22 +116,22 @@ importers:
         specifier: 1.65.1
         version: 1.65.1
       '@types/node':
-        specifier: ^24.19.2
+        specifier: 24.19.2
         version: 24.19.2
       '@typescript-eslint/eslint-plugin':
-        specifier: ^8.73.0
+        specifier: 8.73.0
         version: 8.73.0(@typescript-eslint/parser@8.73.0(eslint@9.39.4)(typescript@5.9.3))(eslint@9.39.4)(typescript@5.9.3)
       '@typescript-eslint/parser':
-        specifier: ^8.73.0
+        specifier: 8.73.0
         version: 8.73.0(eslint@9.39.4)(typescript@5.9.3)
       esbuild:
         specifier: 0.28.2
         version: 0.28.2
       eslint:
-        specifier: ^9.39.4
+        specifier: 9.39.4
         version: 9.39.4
       eslint-config-prettier:
-        specifier: ^10.1.5
+        specifier: 10.1.8
         version: 10.1.8(eslint@9.39.4)
       js-yaml:
         specifier: 4.3.2
@@ -140,16 +140,16 @@ importers:
         specifier: 10.4.0
         version: 10.4.0
       semver:
-        specifier: ^7.8.1
+        specifier: 7.8.6
         version: 7.8.6
       turbo:
-        specifier: ^2.10.13
+        specifier: 2.11.13
         version: 2.11.13
       typescript:
-        specifier: ^5.8.3
+        specifier: 5.9.3
         version: 5.9.3
       vitest:
-        specifier: ^4.1.12
+        specifier: 4.1.12
         version: 4.1.12(@types/node@24.19.2)(happy-dom@21.0.4)(vite@7.3.8(@types/node@24.19.2)(yaml@2.9.1))
       ws:
         specifier: 8.23.0
@@ -202,13 +202,13 @@ importers:
   docs-site:
     devDependencies:
       mermaid:
-        specifier: ^11.13.0
+        specifier: 11.17.2
         version: 11.17.2
       vitepress:
-        specifier: ^1.6.4
+        specifier: 1.6.4
         version: 1.6.4(@algolia/client-search@5.60.0)(@types/node@26.6.6)(axios@1.20.0)(postcss@8.5.33)(search-insights@2.17.3)(typescript@5.9.3)(yaml@2.9.1)
       vue:
-        specifier: ^3.5.44
+        specifier: 3.5.46
         version: 3.5.46(typescript@5.9.3)
 
   packages/trust-registry-admin-console:
@@ -956,6 +956,7 @@ packages:
 
   '@midnight-ntwrk/compact-js@3.0.2':
     resolution: {integrity: sha512-QBngS83B/pg4qfh+AHMuQB8S7SFBvcTtCTPSvs9PsUngDT/LTv+BrVer9SR9F9k/bNd1IiXdrohdg0KHP4+kZg==}
+    deprecated: Moved to @midnightntwrk/compact-js. Install @midnightntwrk/compact-js instead; this package gets no further releases.
 
   '@midnight-ntwrk/compact-runtime@0.16.0':
     resolution: {integrity: sha512-UR8+MI5zol+gkne17ZZru8xmZNf11xMgQJkiLT9KWsF+QD8Wuz1WONaqQLL0RAZ2aN2XlRsBFd0ViKDVh8prFw==}
@@ -971,6 +972,7 @@ packages:
 
   '@midnight-ntwrk/platform-js@3.0.0':
     resolution: {integrity: sha512-cAOpmWURUELDKmcNf8/mZjDtxkqg6ShjV6v0KY7mmwMWkieDEERq/TRmK5cMJgUqMi6nCWjwLZqOmPB07B8Y4A==}
+    deprecated: Moved to @midnightntwrk/platform-js. Install @midnightntwrk/platform-js instead; this package gets no further releases.
 
   '@midnightntwrk/credential-compact@1.0.0':
     resolution: {integrity: sha512-mxOTDmRI4Eac1PsdpUjizlInWf1oW8eqy3zRYureYG4qgxfZHqhSOiN8k6VB3KkqwUEdxFSF6eAmO0iJBXAF2Q==}
@@ -1722,9 +1724,6 @@ packages:
   '@types/estree@1.0.10':
     resolution: {integrity: sha512-lTyOMnOcmRBzdCv6/4zUZCrEhV0xrqQiUZBZtVcbmLHBXKLnN8q89v/wKRF/Q0HbwVsqbIG3o5HDoFl9sduM+g==}
 
-  '@types/estree@1.0.9':
-    resolution: {integrity: sha512-GhdPgy1el4/ImP05X05Uw4cw2/M93BCUmnEvWZNStlCzEKME4Fkk+YpoA5OiHNQmoS7Cafb8Xa3Pya8m1Qrzeg==}
-
   '@types/geojson@7946.0.16':
     resolution: {integrity: sha512-6C8nqWur3j98U6+lXDfTUWIfgvZU+EumvpHKcYjujKH7woYyLj2sUmff0tRhrqM7BohUw7Pz3ZB1jj2gW9Fvmg==}
 
@@ -1922,9 +1921,6 @@ packages:
 
   '@vue/server-renderer@3.5.46':
     resolution: {integrity: sha512-4mc0YWREc6OZ5pDCigvKPDzIUV+aciiH92yvyTS6xaHHxW/80rMceQQn11pYe7OEEBt2YQgYWR9zF8QF30GJUQ==}
-
-  '@vue/shared@3.5.44':
-    resolution: {integrity: sha512-H82XLH0DjmSOdbEwO15x3QTo1f5PWEtv237eLpYKc0mqLu+B8hnq16lFWmuBmNurkeiG3wr+oM1FhOll/YVFRg==}
 
   '@vue/shared@3.5.46':
     resolution: {integrity: sha512-P1WePbdzHrcIciWtmY2Im9EFhdakd3rZxYqvalOa3SfoxtF35Q8Uhmj1tKn6bWP4utcOpN8ao6BoJUItq0Uf+g==}
@@ -3176,10 +3172,6 @@ packages:
   picocolors@1.1.1:
     resolution: {integrity: sha512-xceH2snhtb5M9liqDsmEw56le376mTZkEX/jEb/RxNFyegNul7eNslCXP9FDj/Lcu0X8KEyMceP2ntpaHrDEVA==}
 
-  picomatch@4.0.4:
-    resolution: {integrity: sha512-QP88BAKvMam/3NxH6vj2o21R6MjxZUAd6nlwAS/pnGvN9IVLocLHxGYIzFhg6fUQ+5th6P4dv4eW9jX3DSIj7A==}
-    engines: {node: '>=12'}
-
   picomatch@4.0.7:
     resolution: {integrity: sha512-qcJu88Q2IWqJsDD529JKMdwGm/dvInW4HvQnRwiH9JtihJvzGOscDtHE3x1pBKeUOTysQ8kVmLnJ2kJu7yhcGA==}
     engines: {node: '>=12'}
@@ -3495,10 +3487,6 @@ packages:
   tinyexec@1.3.1:
     resolution: {integrity: sha512-GCvB3aoys96IuDFBMcTB46JOR6mdMtAToqwiW8JlWhsoh1mhHi/xn9ss/Dg7N555GiJyEt2qzoG/NHCwM6h1EA==}
     engines: {node: '>=18'}
-
-  tinyglobby@0.2.16:
-    resolution: {integrity: sha512-pn99VhoACYR8nFHhxqix+uvsbXineAasWm5ojXoN8xEwK5Kd3/TrhNn1wByuD52UxWRLy8pu+kRMniEi6Eq9Zg==}
-    engines: {node: '>=12.0.0'}
 
   tinyglobby@0.2.17:
     resolution: {integrity: sha512-wXR/dYpcqKmfWpEdZjiKJOwCNFndD0DMnrW/cYjVGttEkBfVgcLFHoNrlj47mjOVic9yyNu65alsgF4NQyTa2g==}
@@ -5428,8 +5416,6 @@ snapshots:
 
   '@types/estree@1.0.10': {}
 
-  '@types/estree@1.0.9': {}
-
   '@types/geojson@7946.0.16': {}
 
   '@types/hast@3.0.5':
@@ -5713,8 +5699,6 @@ snapshots:
       '@vue/compiler-ssr': 3.5.46
       '@vue/runtime-dom': 3.5.46
       '@vue/shared': 3.5.46
-
-  '@vue/shared@3.5.44': {}
 
   '@vue/shared@3.5.46': {}
 
@@ -6464,7 +6448,7 @@ snapshots:
 
   estree-walker@3.0.3:
     dependencies:
-      '@types/estree': 1.0.9
+      '@types/estree': 1.0.10
 
   esutils@2.0.3: {}
 
@@ -6501,10 +6485,6 @@ snapshots:
   fastdom@1.0.12:
     dependencies:
       strictdom: 1.0.1
-
-  fdir@6.5.0(picomatch@4.0.4):
-    optionalDependencies:
-      picomatch: 4.0.4
 
   fdir@6.5.0(picomatch@4.0.7):
     optionalDependencies:
@@ -7004,8 +6984,6 @@ snapshots:
 
   picocolors@1.1.1: {}
 
-  picomatch@4.0.4: {}
-
   picomatch@4.0.7: {}
 
   pino-abstract-transport@3.0.0:
@@ -7425,11 +7403,6 @@ snapshots:
 
   tinyexec@1.3.1: {}
 
-  tinyglobby@0.2.16:
-    dependencies:
-      fdir: 6.5.0(picomatch@4.0.4)
-      picomatch: 4.0.4
-
   tinyglobby@0.2.17:
     dependencies:
       fdir: 6.5.0(picomatch@4.0.7)
@@ -7557,7 +7530,7 @@ snapshots:
       '@types/markdown-it': 14.2.0
       '@vitejs/plugin-vue': 5.2.4(vite@6.4.6(@types/node@26.6.6)(yaml@2.9.1))(vue@3.5.46(typescript@5.9.3))
       '@vue/devtools-api': 7.7.10
-      '@vue/shared': 3.5.44
+      '@vue/shared': 3.5.46
       '@vueuse/core': 12.8.2(typescript@5.9.3)
       '@vueuse/integrations': 12.8.2(axios@1.20.0)(focus-trap@7.8.0)(typescript@5.9.3)
       focus-trap: 7.8.0
@@ -7613,11 +7586,11 @@ snapshots:
       magic-string: 0.30.21
       obug: 2.2.1
       pathe: 2.0.3
-      picomatch: 4.0.4
+      picomatch: 4.0.7
       std-env: 4.3.0
       tinybench: 2.9.0
       tinyexec: 1.3.1
-      tinyglobby: 0.2.16
+      tinyglobby: 0.2.17
       tinyrainbow: 3.2.0
       vite: 7.3.8(@types/node@24.19.2)(yaml@2.9.1)
       why-is-node-running: 2.3.0
