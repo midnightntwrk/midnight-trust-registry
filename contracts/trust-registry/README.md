@@ -11,6 +11,30 @@ The full package content gate also requires matching ZK IR, proving keys, and
 verification keys for every circuit so a light or partial build cannot be
 published as a release artifact. Release light tests run before the full build.
 
+### Keyless npm releases
+
+Official keyless tarballs include circuit resources but no `.prover` or
+`.verifier` files. In Node.js, resolve an installed resource with
+`import.meta.resolve("@midnightntwrk/trust-registry-contract/resources/zkir/<circuit>.zkir")`,
+or materialize the proving assets before starting the application:
+
+```bash
+./node_modules/.bin/trust-registry-bootstrap-keys materialize \
+  /absolute/path/to/new-managed-output \
+  /absolute/path/to/compact/zkir-v3 \
+  "$KEYLESS_MANIFEST_SHA256"
+```
+
+Get the manifest digest from the reviewed npm release manifest. Use the exact
+Linux x64 Compact `zkir-v3` binary identified by that release; the module checks
+its hash before running it. Generation uses no network and does not write into
+`node_modules`. Use a new destination under a private writable directory and
+point your local ZK configuration provider at that materialized directory.
+An optional final argument sets parallel jobs (1-4; default 1). The command
+refuses to overwrite existing output. It does not deploy verifier keys or
+alter an existing contract. Use `verify` with selected circuit names for a
+temporary digest check that leaves no generated keys behind.
+
 Current scope:
 
 - registry initialization

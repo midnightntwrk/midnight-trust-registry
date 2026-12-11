@@ -150,17 +150,24 @@ jobs:
     name: Proving Keys (shard ${{ matrix.shard }})
     needs: quality
     if: needs.quality.outputs.proving_required == 'true' && !inputs.keyless_linux
-    runs-on: ubuntu-24.04
+    runs-on: ${{ vars.TR_LINUX_X64_HEAVY_RUNNER || 'ubuntu-24.04' }}
     timeout-minutes: 90
     strategy:
       fail-fast: false
       matrix:
         shard: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]
     steps:
+      - name: Require GitHub-hosted runner
+        if: runner.environment != 'github-hosted'
+        run: exit 1
+
       - name: Checkout repository
         uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
         with:
           persist-credentials: false
+
+      - name: Verify Linux x64 runner image
+        run: bash scripts/check-heavy-runner.sh
 
       - name: Enable Corepack
         run: corepack enable
@@ -247,13 +254,20 @@ jobs:
     name: Linux keyless ZKIR candidate
     needs: quality
     if: github.event_name == 'workflow_dispatch' && inputs.keyless_linux
-    runs-on: ubuntu-24.04
+    runs-on: ${{ vars.TR_LINUX_X64_HEAVY_RUNNER || 'ubuntu-24.04' }}
     timeout-minutes: 240
     steps:
+      - name: Require GitHub-hosted runner
+        if: runner.environment != 'github-hosted'
+        run: exit 1
+
       - name: Checkout exact source
         uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
         with:
           persist-credentials: false
+
+      - name: Verify Linux x64 runner image
+        run: bash scripts/check-heavy-runner.sh
 
       - name: Enable Corepack
         run: corepack enable

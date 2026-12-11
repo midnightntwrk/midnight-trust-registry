@@ -244,22 +244,20 @@ test("release gate requires a successful push for the exact branch and commit", 
   assert.equal(check("{malformed").status, 1);
 });
 
-test("keyless prepare verifies twelve exact cache hits and has no publish job", () => {
+test("keyless prepare verifies the pinned reference without proving caches or publish credentials", () => {
   const candidate = yaml.load(readFileSync(join(root, ".github/workflows/prepare-keyless-release.yaml"), "utf8"));
-  assert.deepEqual(Object.keys(candidate.jobs), ["restore", "prepare"]);
+  assert.deepEqual(Object.keys(candidate.jobs), ["prepare"]);
   assert.deepEqual(candidate.permissions, { contents: "read", actions: "read" });
-  assert.deepEqual(candidate.jobs.restore.strategy.matrix.shard, Array.from({ length: 12 }, (_, i) => i));
-  const restore = candidate.jobs.restore.steps.find((step) => step.id === "proving-cache");
-  const context = candidate.jobs.restore.steps.find((step) => step.name === "Require committed version on the release ref");
+  const { steps } = candidate.jobs.prepare;
+  const context = steps.find((step) => step.name === "Require committed version on the release ref");
   assert.equal(context.if, "github.event_name == 'workflow_dispatch'");
   assert.equal(context.run, "node scripts/select-publish-version.mjs --github-output");
-  assert.ok(candidate.jobs.restore.steps.indexOf(context) < candidate.jobs.restore.steps.indexOf(restore));
-  assert.equal(restore.with["fail-on-cache-miss"], true);
-  assert.equal(restore.with["restore-keys"], undefined);
-  assert.equal(candidate.jobs.prepare.needs, "restore");
-  assert.ok(candidate.jobs.restore.steps.some((step) => step.name === "Upload shard receipt only"));
+  const download = steps.find((step) => step.name === "Download authenticated Linux keyless reference");
+  assert.match(download.run, /download-keyless-release-reference\.sh/u);
+  assert.ok(steps.indexOf(context) < steps.indexOf(download));
   const workflowText = JSON.stringify(candidate);
-  assert.doesNotMatch(workflowText, /secrets\.|id-token|npm publish|proving-key-cache\.mjs/u);
+  assert.doesNotMatch(workflowText, /secrets\.|id-token|npm publish|proving-key-cache\.mjs|sharded-keys/u);
+  assert.match(workflowText, /prepare-keyless-reference\.mjs/u);
   assert.match(workflowText, /--keyless-manifest-sha256/u);
   assert.match(workflowText, /--keyless-regeneration/u);
   assert.match(workflowText, /keyless-npm-release\.mjs create/u);

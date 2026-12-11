@@ -15,7 +15,7 @@ import {
 import { verifyReleaseCandidateArtifacts } from "./release-candidate-manifest.mjs";
 import { snapshotReleaseTarballs } from "./snapshot-release-tarballs.mjs";
 import { findZkirBinary } from "./proving-key-cache.mjs";
-import { verifyKeylessZkirBundle, verifyKeylessZkirStreaming } from "./keyless-zkir-bundle.mjs";
+import { verifyKeylessZkirBundle } from "./keyless-zkir-bundle.mjs";
 import { REGENERATION_CIRCUITS } from "./keyless-npm-release.mjs";
 
 const repoRoot = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
@@ -187,25 +187,31 @@ try {
     console.log("[smoke-packed-artifacts] Packed Ledger 9 consumer fixture passed.");
   }
   if (keylessRegeneration) {
-    const cache = JSON.parse(fs.readFileSync(path.join(resolvedArtifactsDir, "cache-receipt.json"), "utf8"));
+    const receipt = JSON.parse(fs.readFileSync(path.join(resolvedArtifactsDir, "reference-receipt.json"), "utf8"));
     const contract = tarballPaths.find((file) => path.basename(file).startsWith("midnightntwrk-trust-registry-contract-"));
     if (!contract) throw new Error("Missing keyless contract tarball for regeneration");
     const managed = path.join(smokeRoot,
       "node_modules/@midnightntwrk/trust-registry-contract/dist/managed/trust-registry");
-    const { manifest: installed } = await verifyKeylessZkirBundle(managed, cache.manifestSha256);
-    if (installed.platform !== `${process.platform}/${process.arch}`) {
+    const { manifest: installed } = await verifyKeylessZkirBundle(managed, receipt.manifestSha256);
+    const platform = `${process.platform}/${process.arch}`;
+    if (installed.platform !== platform || installed.sourceRevision !== receipt.sourceRevision) {
       throw new Error("Regeneration runner does not match the keyless release platform");
     }
-    const evidence = await verifyKeylessZkirStreaming(managed, cache.manifestSha256,
-      findZkirBinary(installed.compilerVersion), installed.keygenSha256, cache.sourceRevision,
-      REGENERATION_CIRCUITS);
+    const bootstrap = path.join(smokeRoot, "node_modules/.bin/trust-registry-bootstrap-keys");
+    const evidence = JSON.parse(run(bootstrap, ["verify", findZkirBinary(installed.compilerVersion),
+      receipt.manifestSha256, ...REGENERATION_CIRCUITS], { cwd: smokeRoot }));
+    if (evidence.matched !== true || evidence.circuitCount !== REGENERATION_CIRCUITS.length
+      || evidence.sourceRevision !== receipt.sourceRevision || evidence.generatorPlatform !== platform
+      || evidence.keygenSha256 !== installed.keygenSha256) {
+      throw new Error("Bootstrap verification receipt differs from the installed release");
+    }
     fs.writeFileSync(path.join(resolvedArtifactsDir, "key-regeneration.json"), `${JSON.stringify({
-      sourceRevision: evidence.sourceRevision,
+      sourceRevision: receipt.sourceRevision,
       contractTarballSha256: createHash("sha256").update(fs.readFileSync(contract)).digest("hex"),
-      manifestSha256: cache.manifestSha256, keygenSha256: evidence.keygenSha256,
-      platform: evidence.generatorPlatform, circuits: REGENERATION_CIRCUITS,
+      manifestSha256: receipt.manifestSha256, keygenSha256: installed.keygenSha256,
+      platform, circuits: REGENERATION_CIRCUITS,
     }, null, 2)}\n`, { flag: "wx" });
-    console.log(`[smoke-packed-artifacts] Regenerated and matched ${evidence.circuitCount} installed proof-key pairs.`);
+    console.log(`[smoke-packed-artifacts] Bootstrap verified ${evidence.circuitCount} installed proof-key pairs.`);
   }
   if (actorJourney) {
     for (const script of [

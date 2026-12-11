@@ -11,6 +11,7 @@
   "main": "./dist/index.js",
   "module": "./dist/index.js",
   "types": "./dist/index.d.ts",
+  "bin": { "trust-registry-bootstrap-keys": "./scripts/bootstrap-keys.mjs" },
   "repository": {
     "type": "git",
     "url": "git+https://github.com/midnightntwrk/midnight-trust-registry.git",
@@ -44,6 +45,8 @@
       "import": "./dist/testing.js",
       "default": "./dist/testing.js"
     },
+    "./resources/zkir/*": "./dist/managed/trust-registry/zkir/*",
+    "./resources/keyless-manifest.json": "./dist/managed/trust-registry/keyless-manifest.json",
     "./managed/trust-registry/contract/index.js": {
       "types": "./dist/managed/trust-registry/contract/index.d.ts",
       "import": "./dist/managed/trust-registry/contract/index.js",

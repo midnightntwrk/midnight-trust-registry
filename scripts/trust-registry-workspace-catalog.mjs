@@ -16,6 +16,7 @@ export const workspaceCatalog = [
     compactManagedDirectory: "trust-registry",
     manifest: {
       name: "@midnightntwrk/trust-registry-contract",
+      bin: ["trust-registry-bootstrap-keys"],
       files: [
         "dist/**",
         "src/**/*.compact",
@@ -30,6 +31,8 @@ export const workspaceCatalog = [
         "./contract",
         "./signing",
         "./testing",
+        "./resources/zkir/*",
+        "./resources/keyless-manifest.json",
         "./managed/trust-registry/contract/index.js",
       ],
       requiredPackedPaths: [
