@@ -198,8 +198,12 @@ try {
       throw new Error("Regeneration runner does not match the keyless release platform");
     }
     const bootstrap = path.join(smokeRoot, "node_modules/.bin/trust-registry-bootstrap-keys");
+    const packagedDigest = run(bootstrap, ["manifest-sha256"], { cwd: smokeRoot }).trim();
+    if (packagedDigest !== receipt.manifestSha256) {
+      throw new Error("Installed digest metadata differs from trusted Prepare evidence");
+    }
     const evidence = JSON.parse(run(bootstrap, ["verify", findZkirBinary(installed.compilerVersion),
-      receipt.manifestSha256, ...REGENERATION_CIRCUITS], { cwd: smokeRoot }));
+      packagedDigest, ...REGENERATION_CIRCUITS], { cwd: smokeRoot }));
     if (evidence.matched !== true || evidence.circuitCount !== REGENERATION_CIRCUITS.length
       || evidence.sourceRevision !== receipt.sourceRevision || evidence.generatorPlatform !== platform
       || evidence.keygenSha256 !== installed.keygenSha256) {

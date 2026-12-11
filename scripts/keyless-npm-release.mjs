@@ -7,6 +7,7 @@ import { fileURLToPath } from "node:url";
 import { isDeepStrictEqual } from "node:util";
 
 import { verifyKeylessContractPackage } from "./pack-keyless-contract.mjs";
+import { KEYLESS_MANIFEST_DIGEST_FIELD } from "./keyless-zkir-bundle.mjs";
 import { assertCanonicalPackedPaths, assertRequiredPackedPaths, hashPackedTarEntry,
   packedEntries, verifySignedHead } from "./release-candidate-manifest.mjs";
 import { selectPublishVersion } from "./select-publish-version.mjs";
@@ -55,6 +56,9 @@ export async function buildKeylessNpmRelease(directory, revision) {
       throw new Error(`Packed package identity differs for ${workspace}`);
     }
     if (workspace === CONTRACT) {
+      if (packed[KEYLESS_MANIFEST_DIGEST_FIELD] !== receipt.manifestSha256) {
+        throw new Error("Published package metadata must bind the trusted keyless manifest digest");
+      }
       const verified = await verifyKeylessContractPackage(path, sha256, receipt.manifestSha256);
       const embedded = JSON.parse(execFileSync("tar", ["-xOzf", path, `${MANAGED}/keyless-manifest.json`],
         { encoding: "utf8", maxBuffer: 1024 * 1024 }));

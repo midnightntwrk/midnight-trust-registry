@@ -69,8 +69,17 @@ test("the packaged bootstrap materializes keys outside the installed package", a
   for (const name of ["bootstrap-keys.mjs", "keyless-zkir-bundle.mjs", "proof-circuit-names.mjs"]) {
     await copyFile(new URL(`../contracts/trust-registry/scripts/${name}`, import.meta.url), join(scripts, name));
   }
+  const packagePath = join(installed, "package.json");
+  const digest = () => spawnSync(process.execPath, [join(scripts, "bootstrap-keys.mjs"), "manifest-sha256"],
+    { encoding: "utf8" });
+  await writeFile(packagePath, JSON.stringify({ trustRegistryKeylessManifestSha256: "b".repeat(64) }));
+  assert.match(digest().stderr, /differs from the trusted release digest/u);
+  await writeFile(packagePath, JSON.stringify({ trustRegistryKeylessManifestSha256: manifestSha256 }));
+  const metadata = digest();
+  assert.equal(metadata.status, 0, metadata.stderr);
+  assert.equal(metadata.stdout.trim(), manifestSha256);
   const bootstrap = () => spawnSync(process.execPath, [join(scripts, "bootstrap-keys.mjs"), "materialize",
-    paths.restored, paths.generator, manifestSha256], { encoding: "utf8" });
+    paths.restored, paths.generator, metadata.stdout.trim()], { encoding: "utf8" });
   const result = bootstrap();
   assert.equal(result.status, 0, result.stderr);
   assert.equal(JSON.parse(result.stdout).circuitCount, 1);

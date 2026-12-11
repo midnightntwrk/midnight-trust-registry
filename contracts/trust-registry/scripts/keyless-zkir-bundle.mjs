@@ -21,6 +21,7 @@ const BASE_ASSETS = ["compiler/contract-info.json", "compiler/contract-manifest.
   "contract/index.d.ts", "contract/index.js",
   "contract/index.js.map"];
 const FORMAT = "tr-keyless-zkir-v1";
+export const KEYLESS_MANIFEST_DIGEST_FIELD = "trustRegistryKeylessManifestSha256";
 /** @typedef {{type: "file", size: number, hash: string}} CompilerFile */
 /** @typedef {{format: string, sourceRevision: string, compilerVersion: string,
  * platform: string, keygenSha256: string, assets: Record<string, string>,
