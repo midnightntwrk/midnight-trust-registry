@@ -69,6 +69,6 @@
     "zod": "^4.6.6"
   },
   "devDependencies": {
-    "@midnight-ntwrk/compact-runtime": "0.21.0"
+    "@midnight-ntwrk/compact-runtime": "0.22.0"
   }
 }
