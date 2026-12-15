@@ -4,7 +4,7 @@ import { execFile } from "node:child_process";
 import console from "node:console";
 import { createHash } from "node:crypto";
 import { createReadStream } from "node:fs";
-import { chmod, copyFile, link, lstat, mkdir, mkdtemp, readFile, rename, rm } from "node:fs/promises";
+import { chmod, copyFile, link, lstat, mkdir, mkdtemp, readFile, rename, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { dirname, isAbsolute, join, resolve } from "node:path";
 import process from "node:process";
@@ -12,7 +12,7 @@ import { promisify } from "node:util";
 import { fileURLToPath } from "node:url";
 
 import { assertCanonicalPackedPaths, packedEntries } from "./release-candidate-manifest.mjs";
-import { materializeKeylessZkirBundle, verifyKeylessZkirBundle } from "./keyless-zkir-bundle.mjs";
+import { KEYLESS_MANIFEST_DIGEST_FIELD, materializeKeylessZkirBundle, verifyKeylessZkirBundle } from "./keyless-zkir-bundle.mjs";
 
 const runFile = promisify(execFile);
 const KEY_PREFIX = "dist/managed/trust-registry/keys/";
@@ -54,6 +54,9 @@ export async function packKeylessContract(packageDirectory, keylessDirectory,
   const packageJson = JSON.parse(await readFile(await regularFile(join(source, "package.json")), "utf8"));
   if (packageJson.name !== CONTRACT_NAME || typeof packageJson.version !== "string") {
     throw new Error("Contract package name or version is invalid");
+  }
+  if (Object.hasOwn(packageJson, KEYLESS_MANIFEST_DIGEST_FIELD)) {
+    throw new Error("Keyless manifest digest must be set by the packer, not the source package");
   }
   for (const asset of assets) {
     if (await hashFile(await regularFile(join(source, MANAGED_PREFIX, asset))) !== manifest.assets[asset]) {
@@ -101,6 +104,17 @@ export async function packKeylessContract(packageDirectory, keylessDirectory,
     }
     const embedded = join(stage, "package", MANAGED_PREFIX, "keyless-manifest.json");
     await copyFile(await regularFile(join(keyless, "keyless-manifest.json")), embedded);
+    if (await hashFile(embedded) !== trustedManifestSha256) {
+      throw new Error("Copied keyless manifest differs from the trusted release digest");
+    }
+    const stagedPackage = join(stage, "package", "package.json");
+    const packedMetadata = JSON.parse(await readFile(stagedPackage, "utf8"));
+    if (packedMetadata.name !== packageJson.name || packedMetadata.version !== packageJson.version
+      || Object.hasOwn(packedMetadata, KEYLESS_MANIFEST_DIGEST_FIELD)) {
+      throw new Error("Staged contract package identity or metadata differs from the source");
+    }
+    await writeFile(stagedPackage, `${JSON.stringify({ ...packedMetadata,
+      [KEYLESS_MANIFEST_DIGEST_FIELD]: trustedManifestSha256 }, null, 2)}\n`);
     await runFile("tar", ["--no-xattrs", "-czf", partial, "-C", stage, "package"],
       { timeout: 120_000, maxBuffer: 1024 * 1024,
         env: { ...process.env, COPYFILE_DISABLE: "1" } });
@@ -139,6 +153,10 @@ async function inspectPackageArchive(tarball, stage, trustedTarballSha256,
   const packageJson = JSON.parse(await readFile(join(packageRoot, "package.json"), "utf8"));
   if (packageJson.name !== CONTRACT_NAME || typeof packageJson.version !== "string") {
     throw new Error("Keyless package identity is invalid");
+  }
+  if (Object.hasOwn(packageJson, KEYLESS_MANIFEST_DIGEST_FIELD)
+    && packageJson[KEYLESS_MANIFEST_DIGEST_FIELD] !== trustedManifestSha256) {
+    throw new Error("Package keyless manifest digest differs from the trusted release digest");
   }
   const managed = join(packageRoot, MANAGED_PREFIX);
   const { manifest, names } = await verifyKeylessZkirBundle(managed, trustedManifestSha256);
@@ -186,6 +204,12 @@ export async function materializeKeylessContractPackage(tarball, destination, ke
     await chmod(fullManaged, 0o755);
     await rm(managed, { recursive: true });
     await rename(fullManaged, managed);
+    const metadataPath = join(packageRoot, "package.json");
+    const metadata = JSON.parse(await readFile(metadataPath, "utf8"));
+    if (Object.hasOwn(metadata, KEYLESS_MANIFEST_DIGEST_FIELD)) {
+      delete metadata[KEYLESS_MANIFEST_DIGEST_FIELD];
+      await writeFile(metadataPath, `${JSON.stringify(metadata, null, 2)}\n`);
+    }
     await rename(packageRoot, target);
     return { ...result, tarballSha256: trustedTarballSha256, packageDirectory: target };
   } finally {

@@ -8,7 +8,7 @@ import { join } from "node:path";
 import test from "node:test";
 import { gunzipSync } from "node:zlib";
 
-import { createKeylessZkirBundle } from "./keyless-zkir-bundle.mjs";
+import { createKeylessZkirBundle, KEYLESS_MANIFEST_DIGEST_FIELD } from "./keyless-zkir-bundle.mjs";
 import { materializeKeylessContractPackage, packKeylessContract,
   verifyKeylessContractPackage } from "./pack-keyless-contract.mjs";
 
@@ -62,6 +62,10 @@ test("keyless contract package excludes keys and restores a verified local packa
   assert.match(listing, /package\/dist\/managed\/trust-registry\/compiler\/contract-manifest\.json/u);
   assert.match(listing, /package\/LICENSE/u);
   assert.doesNotMatch(listing, /\.prover|\.verifier/u);
+  const packageBytes = execFileSync("tar", ["-xOzf", paths.tarball, "package/package.json"]);
+  assert.equal(JSON.parse(packageBytes)[KEYLESS_MANIFEST_DIGEST_FIELD], paths.manifestSha256);
+  assert.equal(Object.hasOwn(JSON.parse(await readFile(join(paths.source, "package.json"), "utf8")),
+    KEYLESS_MANIFEST_DIGEST_FIELD), false);
   const rawArchive = gunzipSync(await readFile(paths.tarball));
   assert.equal(rawArchive.includes(Buffer.from("LIBARCHIVE.xattr.")), false);
   assert.equal(rawArchive.includes(Buffer.from("._package")), false);
@@ -80,6 +84,24 @@ test("keyless contract package excludes keys and restores a verified local packa
     "export const packageReady = true;\n");
   await assert.rejects(lstat(join(paths.restored,
     "dist/managed/trust-registry/keyless-manifest.json")), { code: "ENOENT" });
+  assert.equal(Object.hasOwn(JSON.parse(await readFile(join(paths.restored, "package.json"), "utf8")),
+    KEYLESS_MANIFEST_DIGEST_FIELD), false);
+});
+
+test("verification rejects a package that advertises a different keyless digest", async (t) => {
+  const paths = await fixture(t);
+  await packKeylessContract(paths.source, paths.keyless, paths.manifestSha256, paths.tarball);
+  const extracted = join(paths.root, "extract");
+  await mkdir(extracted);
+  execFileSync("tar", ["-xzf", paths.tarball, "-C", extracted]);
+  const metadataPath = join(extracted, "package/package.json");
+  const metadata = JSON.parse(await readFile(metadataPath, "utf8"));
+  metadata[KEYLESS_MANIFEST_DIGEST_FIELD] = "b".repeat(64);
+  await writeFile(metadataPath, JSON.stringify(metadata));
+  const changed = join(paths.root, "changed.tgz");
+  execFileSync("tar", ["-czf", changed, "-C", extracted, "package"]);
+  await assert.rejects(verifyKeylessContractPackage(changed, sha256(await readFile(changed)), paths.manifestSha256),
+    /Package keyless manifest digest differs/u);
 });
 
 test("untrusted archive, manifest, or keygen cannot produce an accepted package", async (t) => {

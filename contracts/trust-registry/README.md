@@ -16,16 +16,27 @@ published as a release artifact. Release light tests run before the full build.
 Official keyless tarballs include circuit resources but no `.prover` or
 `.verifier` files. In Node.js, resolve an installed resource with
 `import.meta.resolve("@midnightntwrk/trust-registry-contract/resources/zkir/<circuit>.zkir")`,
-or materialize the proving assets before starting the application:
+or materialize the proving assets before starting the application. First pin
+the exact package version in your lockfile, verify the npm tarball integrity and
+[provenance](https://docs.npmjs.com/generating-provenance-statements/#verifying-provenance-attestations)
+against `midnightntwrk/midnight-trust-registry` and your expected release, and
+install from that trusted lockfile. With npm, `npm audit signatures` verifies
+available registry signatures and attestations. Check the provenance is present
+for this package version and names the expected repository and revision.
 
 ```bash
+KEYLESS_MANIFEST_SHA256="$(./node_modules/.bin/trust-registry-bootstrap-keys manifest-sha256)"
 ./node_modules/.bin/trust-registry-bootstrap-keys materialize \
   /absolute/path/to/new-managed-output \
   /absolute/path/to/compact/zkir-v3 \
   "$KEYLESS_MANIFEST_SHA256"
 ```
 
-Get the manifest digest from the reviewed npm release manifest. Use the exact
+The command reads `trustRegistryKeylessManifestSha256` from the installed
+contract `package.json` and checks it against the bundled manifest and ZKIR
+inventory. It does not authenticate the tarball itself. No Actions artifact is
+needed. You can also supply the digest from an independently trusted release
+manifest. Use the exact
 Linux x64 Compact `zkir-v3` binary identified by that release; the module checks
 its hash before running it. Generation uses no network and does not write into
 `node_modules`. Use a new destination under a private writable directory and
