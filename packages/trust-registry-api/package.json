@@ -67,6 +67,6 @@
     "zod": "^4.6.6"
   },
   "devDependencies": {
-    "@midnightntwrk/midnight-js-contracts": "5.0.1"
+    "@midnightntwrk/midnight-js-contracts": "5.0.3"
   }
 }
