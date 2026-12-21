@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 
 import { readFileSync, readdirSync, statSync } from "node:fs";
+import { createHash } from "node:crypto";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -25,6 +26,19 @@ export const checkFullContractArtifacts = (root = repoRoot) => {
   ];
   for (const file of required) {
     if (!files.includes(file)) throw new Error(`Full contract artifact is missing ${file}`);
+  }
+  const managed = path.join(dist, "managed", managedDirectory);
+  const manifestPath = path.join(managed, "compiler/contract-manifest.json");
+  if (!files.includes(`dist/managed/${managedDirectory}/compiler/contract-manifest.json`)) {
+    throw new Error("Full contract artifact is missing compiler/contract-manifest.json");
+  }
+  const manifest = JSON.parse(readFileSync(manifestPath, "utf8"));
+  const jsPath = path.join(managed, "contract/index.js");
+  const js = readFileSync(jsPath);
+  const expectedJs = manifest.contract?.["index.js"];
+  if (expectedJs?.type !== "file" || expectedJs.size !== js.length
+    || expectedJs.hash !== createHash("sha256").update(js).digest("hex")) {
+    throw new Error("Full contract JavaScript differs from the Compact compiler manifest");
   }
   const source = readFileSync(path.join(root, "contracts/trust-registry/src/trust-registry.compact"));
   const packagedSource = readFileSync(path.join(dist, "trust-registry.compact"));

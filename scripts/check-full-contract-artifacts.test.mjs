@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
 import { mkdtempSync, mkdirSync, rmSync, writeFileSync, unlinkSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
@@ -24,11 +25,20 @@ test("full artifact gate rejects light output, missing keys, and empty keys", ()
     write("managed/trust-registry/compiler/contract-info.json", JSON.stringify({ circuits: [
       { name: "proposeIssuerAuthorization", proof: true },
     ] }));
+    const js = "export {};\n//# sourceMappingURL=index.js.map\n";
+    write("managed/trust-registry/contract/index.js", js);
+    write("managed/trust-registry/compiler/contract-manifest.json", JSON.stringify({ contract: {
+      "index.js": { type: "file", size: Buffer.byteLength(js),
+        hash: createHash("sha256").update(js).digest("hex") },
+    } }));
     write("managed/trust-registry/zkir/proposeIssuerAuthorization.zkir", "zkir");
     write("managed/trust-registry/keys/proposeIssuerAuthorization.prover", "prover");
     assert.throws(() => checkFullContractArtifacts(root), /verification key/);
     write("managed/trust-registry/keys/proposeIssuerAuthorization.verifier", "verifier");
     assert.equal(checkFullContractArtifacts(root), 1);
+    write("managed/trust-registry/contract/index.js", "export {};\n");
+    assert.throws(() => checkFullContractArtifacts(root), /JavaScript differs from the Compact compiler manifest/u);
+    write("managed/trust-registry/contract/index.js", js);
     writeFileSync(source, "new contract");
     assert.throws(() => checkFullContractArtifacts(root), /Compact source differs/u);
     writeFileSync(source, "contract");

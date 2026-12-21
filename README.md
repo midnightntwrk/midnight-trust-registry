@@ -149,6 +149,9 @@ pnpm run packed-artifacts:smoke
 
 After a full `pnpm run build`, use `pnpm run packages:check-contents` instead;
 the release gate requires proving keys and ZK IR in the contract package.
+The full contract build retains Compact's generated JavaScript and source map
+unchanged, so `contracts/trust-registry/dist/managed/trust-registry` can be
+checked against `compiler/contract-manifest.json` as a compiler artifact.
 
 Artifact tarballs are written to `artifacts/npm/`. The current local artifact
 set is:
