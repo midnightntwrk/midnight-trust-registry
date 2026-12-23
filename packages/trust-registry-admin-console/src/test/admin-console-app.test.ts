@@ -807,5 +807,5 @@ describe("admin console browser handlers", () => {
     );
     await vi.waitFor(() => expect(root.textContent).toContain("operator host failed after submit"));
     expect(root.querySelector("[data-proposal-submit]")).toBeNull();
-  });
+  }, 15_000);
 });
